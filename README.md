@@ -1,6 +1,6 @@
 # Operation: Fir Home
 
-A small, single-player holiday platform game built with HTML Canvas and the Web Audio API. The game is implemented in `index.html`; reusable scoring and end-state rules live in `game-logic.js` so they can also be tested outside a browser.
+A small, single-player holiday platform game built with HTML Canvas and the Web Audio API. The game is implemented in `index.html`; reusable scoring and end-state rules live in `game-logic.js` so they can also be tested outside a browser. The page includes a small fallback for those rules so gameplay still boots if the companion script is unavailable.
 
 ## Run locally
 
