@@ -12,7 +12,7 @@ const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script
   .map(match => match[1]).filter(script => script.trim());
 const helperScript = fs.readFileSync(path.join(root, 'game-logic.js'), 'utf8');
 
-function createContext(includeHelper) {
+function createContext(helperMode) {
   const windowHandlers = new Map();
   const documentHandlers = new Map();
   const frameQueue = [];
@@ -94,18 +94,29 @@ function createContext(includeHelper) {
   };
   context.window = context;
   context.globalThis = context;
-  if (includeHelper) vm.runInNewContext(helperScript, context, { timeout: 2000 });
+  if (helperMode === 'current') {
+    vm.runInNewContext(helperScript, context, { timeout: 2000 });
+  } else if (helperMode === 'stale') {
+    vm.runInNewContext(`window.GameLogic = {
+      canEndRun: state => state === 'PLAYING',
+      getDifficulty: () => ({ name: 'Normal', damageMultiplier: 1 }),
+      scaleDamage: amount => amount,
+      calculateScore: () => ({ fullnessPoints: 0, baublePoints: 0, timePoints: 0, starPoints: 0, extraPoints: 0, isPerfect: false, total: 0 })
+    };`, context, { timeout: 2000 });
+  }
   for (const script of inlineScripts) vm.runInNewContext(script, context, { timeout: 2000 });
+  vm.runInNewContext('window.__testBaubles = baubles; window.__testPlayer = player; window.__testLogic = gameLogic; window.__testState = () => gameState;', context);
 
-  return { elements, frameQueue, windowHandlers, documentHandlers };
+  return { elements, frameQueue, windowHandlers, documentHandlers, context };
 }
 
-for (const includeHelper of [true, false]) {
-  test(`game boots and pause/resume works (helper script ${includeHelper ? 'present' : 'missing'})`, () => {
-    const { elements, frameQueue, windowHandlers } = createContext(includeHelper);
+for (const helperMode of ['current', 'missing', 'stale']) {
+  test(`game boots, pauses, and collects baubles with ${helperMode} helper`, () => {
+    const { elements, frameQueue, windowHandlers, context } = createContext(helperMode);
     assert.equal(frameQueue.length, 1, 'game loop should start');
 
     elements.get('startBtn').dispatch('click');
+    vm.runInNewContext('window.__testBaubles = baubles;', context);
     assert.equal(elements.get('startOverlay').classList.contains('hidden'), true);
     assert.equal(elements.get('pauseBtn').classList.contains('hidden'), false);
 
@@ -119,5 +130,12 @@ for (const includeHelper of [true, false]) {
 
     for (const handler of windowHandlers.get('blur') || []) handler();
     assert.equal(elements.get('pauseOverlay').classList.contains('hidden'), false, 'losing focus should pause');
+    elements.get('resumeBtn').dispatch('click');
+
+    context.__testPlayer.x = 420;
+    frameQueue.shift()(33.4);
+    assert.equal(context.__testBaubles[0].collected, true, 'player should collect the first bauble without crashing');
+    assert.equal(context.__testPlayer.baubleCombo, 1);
+    assert.equal(typeof context.__testLogic.registerBaubleCombo, 'function');
   });
 }
