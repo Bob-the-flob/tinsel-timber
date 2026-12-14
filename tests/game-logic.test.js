@@ -2,13 +2,22 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { canEndRun, calculateScore } = require('../game-logic.js');
+const { canEndRun, getDifficulty, scaleDamage, calculateScore } = require('../game-logic.js');
 
 test('only an active run can transition to an end screen', () => {
   assert.equal(canEndRun('PLAYING'), true);
   assert.equal(canEndRun('GAMEOVER'), false);
   assert.equal(canEndRun('VICTORY'), false);
+  assert.equal(canEndRun('PAUSED'), false);
   assert.equal(canEndRun('START'), false);
+});
+
+test('difficulty scales hazard damage and unknown settings fall back to normal', () => {
+  assert.equal(scaleDamage(20, getDifficulty('easy')), 14);
+  assert.equal(scaleDamage(20, getDifficulty('normal')), 20);
+  assert.equal(scaleDamage(20, getDifficulty('hard')), 27);
+  assert.equal(getDifficulty('unexpected').name, 'Normal');
+  assert.equal(scaleDamage(0, getDifficulty('easy')), 1);
 });
 
 test('score breakdown includes every awarded bonus and sums to the total', () => {
