@@ -12,7 +12,10 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 
 - **Move:** A/D or Left/Right arrow keys.
 - **Jump:** W, Up arrow, or Space; on touch devices, use the on-screen buttons. A swipe up on the game canvas also jumps.
+- **Pause / resume:** P, Escape, or the pause button. Switching tabs or minimizing the window also pauses the run.
 - **Sound effects:** M or the sound button.
+- Choose Easy, Normal, or Hard before starting. Higher difficulty increases hazard damage; Easy reduces it.
+- Your personal-best score is saved in this browser when storage is available.
 - The route includes mandatory rests, hazards, crossings, and collectibles; the title screen summarizes these rules.
 
 ## Tests
@@ -27,6 +30,8 @@ node --test
 
 1. Open the start screen and start a run; check that the canvas resizes with the browser window.
 2. Test movement and jumping with keyboard and, on a touch device, with the on-screen controls.
-3. Toggle sound, complete or fail a run, and check that only the relevant end screen appears.
-4. On victory, verify that the displayed score rows—including cocoa bonus points—sum to the final score.
-5. While holding a movement key, switch away from the page and return; input should not remain stuck.
+3. Pause and resume with P, Escape, and the pause button; switch tabs and return to confirm the run auto-pauses.
+4. Start runs at each difficulty and verify hazards remove less/more tree fullness as expected.
+5. Toggle sound, complete or fail a run, and check that only the relevant end screen appears.
+6. On victory, verify that the displayed score rows—including cocoa bonus points—sum to the final score and that a new best is saved.
+7. While holding a movement key, switch away from the page and return; input should not remain stuck.

@@ -4,8 +4,25 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = logic;
   if (root) root.GameLogic = logic;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const DIFFICULTIES = Object.freeze({
+    easy: Object.freeze({ name: 'Easy', damageMultiplier: 0.7 }),
+    normal: Object.freeze({ name: 'Normal', damageMultiplier: 1 }),
+    hard: Object.freeze({ name: 'Hard', damageMultiplier: 1.35 })
+  });
+
   function canEndRun(gameState) {
     return gameState === 'PLAYING';
+  }
+
+  function getDifficulty(key) {
+    return DIFFICULTIES[key] || DIFFICULTIES.normal;
+  }
+
+  function scaleDamage(amount, difficulty) {
+    const multiplier = difficulty && Number.isFinite(difficulty.damageMultiplier)
+      ? difficulty.damageMultiplier
+      : 1;
+    return Math.max(1, Math.round(amount * multiplier));
   }
 
   function calculateScore({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints }) {
@@ -26,5 +43,5 @@
     };
   }
 
-  return { canEndRun, calculateScore };
+  return { DIFFICULTIES, canEndRun, getDifficulty, scaleDamage, calculateScore };
 });

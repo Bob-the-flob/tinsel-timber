@@ -64,6 +64,7 @@
       display: none;
       pointer-events: none;
     }
+    .hidden { display: none !important; }
     .visually-hidden {
       position: absolute;
       width: 1px;
@@ -227,8 +228,43 @@
       cursor: pointer;
       backdrop-filter: blur(4px);
     }
-    #muteBtn:hover {
+    #muteBtn:hover,
+    #pauseBtn:hover {
       background: rgba(30, 41, 59, 0.95);
+    }
+    #pauseBtn {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(122px, calc(env(safe-area-inset-right) + 116px));
+      z-index: 30;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+    #pauseBtn.hidden { display: none; }
+    .difficulty-picker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 auto 14px;
+      color: #e2e8f0;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .difficulty-picker select {
+      color: #f8fafc;
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font: inherit;
     }
 
     /* Touch Controls for mobile/tablet */
@@ -310,6 +346,7 @@
     <canvas id="gameCanvas" tabindex="0" role="img" aria-label="Operation: Fir Home game. Use A and D or the arrow keys to move, W, Up, or Space to jump, and M to toggle sound. On touchscreens, use the on-screen controls or swipe up to jump." aria-describedby="gameInstructions"></canvas>
     <p class="visually-hidden" id="gameInstructions">Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights.</p>
 
+    <button id="pauseBtn" class="hidden" type="button" aria-label="Pause game (P)">⏸ Pause</button>
     <button id="muteBtn" title="Toggle Sound (M)">🔊 SFX: ON</button>
 
     <!-- Touch controls for touchscreens -->
@@ -331,6 +368,15 @@
         <p class="subtitle">
           Carry your freshly bought Christmas tree across the bustling snowy city from the Festive Market back to your cozy house!
         </p>
+        <p class="subtitle" id="startBestScore" aria-live="polite">Personal best: 0</p>
+        <label class="difficulty-picker" for="difficultySelect">
+          Challenge
+          <select id="difficultySelect">
+            <option value="easy">Easy — gentler damage</option>
+            <option value="normal" selected>Normal — balanced</option>
+            <option value="hard">Hard — more damage</option>
+          </select>
+        </label>
         <div class="rules-grid">
           <div class="rule-item">
             <strong>🎮 Move &amp; Mandatory 10s Rest</strong>
@@ -353,6 +399,18 @@
       </div>
     </div>
 
+    <!-- Pause Screen -->
+    <div id="pauseOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="card" style="max-width: 480px;">
+        <h1 class="title" id="pauseTitle">PAUSED</h1>
+        <p class="subtitle" id="pauseSummary">Take a breather. Your run is waiting right here.</p>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
+          <button id="resumeBtn" class="btn btn-green" type="button">▶ Resume</button>
+          <button id="restartPausedBtn" class="btn" type="button">↻ Restart Run</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Game Over Screen (if tree reaches 0% fullness) -->
     <div id="gameOverOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
       <div class="card" style="max-width: 480px;">
@@ -372,6 +430,7 @@
       <div class="card">
         <div id="perfectBadge" class="badge-perfect hidden">⭐ Master Tree Carrier — Golden Star Awarded! ⭐</div>
         <h1 class="title" id="victoryTitle" tabindex="-1">HOME SWEET HOLIDAY HOME!</h1>
+        <div id="newRecordNotice" class="badge-perfect hidden" aria-live="polite">🏆 NEW PERSONAL BEST! 🏆</div>
         <p class="subtitle" id="victorySubtitle">You made it back from the market with your Christmas tree!</p>
 
         <div class="victory-layout">
@@ -396,6 +455,10 @@
             <div class="stat-row" id="starBonusRow" style="display: none; color: #fde047;">
               <span>⭐ Perfect Tree Star Bonus</span>
               <strong>+1,500</strong>
+            </div>
+            <div class="stat-row">
+              <span>🏆 Personal Best</span>
+              <strong id="statBestScore">0</strong>
             </div>
             <div class="stat-row">
               <span>FINAL SCORE</span>
@@ -572,6 +635,15 @@
 
     const sfx = new SoundEngine();
     const gameLogic = window.GameLogic;
+    let currentDifficulty = gameLogic.getDifficulty('normal');
+    let bestScore = 0;
+    try {
+      const storedBest = Number(window.localStorage.getItem('firHomeBestScore'));
+      if (Number.isFinite(storedBest) && storedBest > 0) bestScore = storedBest;
+    } catch (error) {
+      // Storage can be unavailable in private or restricted browsing contexts.
+    }
+    document.getElementById('startBestScore').textContent = `Personal best: ${bestScore.toLocaleString()}`;
 
     // ----------------------------------------------------------------------------
     // 2. LEVEL & GAME CONSTANTS
@@ -662,11 +734,16 @@
     };
 
     window.addEventListener('keydown', (e) => {
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key) || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' ', 'Escape'].includes(e.key) || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
         e.preventDefault();
       }
       sfx.unlock();
 
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (!e.repeat && gameState === 'PLAYING') pauseGame();
+        else if (!e.repeat && gameState === 'PAUSED') resumeGame();
+        return;
+      }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
       if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
@@ -794,9 +871,15 @@
       btnJump.classList.remove('pressed');
     }
 
-    window.addEventListener('blur', clearInputState);
+    window.addEventListener('blur', () => {
+      clearInputState();
+      if (gameState === 'PLAYING') pauseGame();
+    });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) clearInputState();
+      if (document.hidden) {
+        clearInputState();
+        if (gameState === 'PLAYING') pauseGame();
+      }
     });
 
     document.getElementById('muteBtn').addEventListener('click', () => {
@@ -1096,6 +1179,7 @@
 
     function applyTreeDamage(amount, reasonText, knockbackVx = -140) {
       if (player.invulnTimer > 0 || gameState !== 'PLAYING') return;
+      amount = gameLogic.scaleDamage(amount, currentDifficulty);
 
       player.treeFullness = Math.max(0, Math.round(player.treeFullness - amount));
       player.invulnTimer = 1.15;
@@ -1148,6 +1232,8 @@
     function triggerGameOver(reason) {
       if (!gameLogic.canEndRun(gameState)) return;
       gameState = 'GAMEOVER';
+      clearInputState();
+      document.getElementById('pauseBtn').classList.add('hidden');
       const reasonEl = document.getElementById('gameOverReason');
       if (reasonEl) {
         reasonEl.textContent = `Your tree lost all its branches (${reason})—all you're carrying is a bare wooden stick!`;
@@ -1159,6 +1245,8 @@
     function triggerVictory() {
       if (!gameLogic.canEndRun(gameState)) return;
       gameState = 'VICTORY';
+      clearInputState();
+      document.getElementById('pauseBtn').classList.add('hidden');
       sfx.sfxVictory();
 
       const score = gameLogic.calculateScore({
@@ -1173,6 +1261,18 @@
       const timePts = score.timePoints;
       const isPerfect = score.isPerfect;
       const totalScore = score.total;
+      const newRecord = totalScore > bestScore;
+      if (newRecord) {
+        bestScore = totalScore;
+        try {
+          window.localStorage.setItem('firHomeBestScore', String(bestScore));
+        } catch (error) {
+          // Keep the session's best score even if persistent storage is blocked.
+        }
+      }
+      document.getElementById('startBestScore').textContent = `Personal best: ${bestScore.toLocaleString()}`;
+      document.getElementById('statBestScore').textContent = bestScore.toLocaleString();
+      document.getElementById('newRecordNotice').classList.toggle('hidden', !newRecord);
 
       document.getElementById('statFullnessPct').textContent = `${player.treeFullness}%`;
       document.getElementById('statFullnessPts').textContent = `+${fullnessPts.toLocaleString()}`;
@@ -2574,18 +2674,42 @@
     // ----------------------------------------------------------------------------
     // 12. UI BUTTON WIRING & MAIN LOOP
     // ----------------------------------------------------------------------------
+    function pauseGame() {
+      if (!gameLogic.canEndRun(gameState)) return;
+      gameState = 'PAUSED';
+      clearInputState();
+      document.getElementById('pauseBtn').classList.add('hidden');
+      document.getElementById('pauseSummary').textContent = `Challenge: ${currentDifficulty.name}. Your run is waiting right here.`;
+      document.getElementById('pauseOverlay').classList.remove('hidden');
+      document.getElementById('resumeBtn').focus();
+    }
+
+    function resumeGame() {
+      if (gameState !== 'PAUSED') return;
+      gameState = 'PLAYING';
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('pauseBtn').classList.remove('hidden');
+      canvas.focus();
+    }
+
     function startNewRun() {
       sfx.unlock();
       clearInputState();
+      currentDifficulty = gameLogic.getDifficulty(document.getElementById('difficultySelect').value);
       resetGame();
       document.getElementById('startOverlay').classList.add('hidden');
+      document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
       document.getElementById('victoryOverlay').classList.add('hidden');
+      document.getElementById('pauseBtn').classList.remove('hidden');
       gameState = 'PLAYING';
       canvas.focus();
     }
 
     document.getElementById('startBtn').addEventListener('click', startNewRun);
+    document.getElementById('pauseBtn').addEventListener('click', pauseGame);
+    document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+    document.getElementById('restartPausedBtn').addEventListener('click', startNewRun);
     document.getElementById('retryBtn').addEventListener('click', startNewRun);
     document.getElementById('playAgainBtn').addEventListener('click', startNewRun);
 
