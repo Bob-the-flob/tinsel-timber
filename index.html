@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Operation: Fir Home — Holiday Platformer</title>
   <style>
     * {
@@ -63,6 +63,17 @@
     .overlay.hidden {
       display: none;
       pointer-events: none;
+    }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
     .card {
       background: linear-gradient(160deg, #16223f 0%, #0e162b 100%);
@@ -296,7 +307,8 @@
 </head>
 <body>
   <div id="game-container">
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="gameCanvas" tabindex="0" role="img" aria-label="Operation: Fir Home game. Use A and D or the arrow keys to move, W, Up, or Space to jump, and M to toggle sound. On touchscreens, use the on-screen controls or swipe up to jump." aria-describedby="gameInstructions"></canvas>
+    <p class="visually-hidden" id="gameInstructions">Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights.</p>
 
     <button id="muteBtn" title="Toggle Sound (M)">🔊 SFX: ON</button>
 
@@ -312,10 +324,10 @@
     </div>
 
     <!-- Start / Title Screen -->
-    <div id="startOverlay" class="overlay">
+    <div id="startOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
       <div class="card">
         <div style="font-size: 2.2rem; margin-bottom: 4px;">🎄👫❄️</div>
-        <h1 class="title">OPERATION: FIR HOME</h1>
+        <h1 class="title" id="startTitle">OPERATION: FIR HOME</h1>
         <p class="subtitle">
           Carry your freshly bought Christmas tree across the bustling snowy city from the Festive Market back to your cozy house!
         </p>
@@ -342,13 +354,13 @@
     </div>
 
     <!-- Game Over Screen (if tree reaches 0% fullness) -->
-    <div id="gameOverOverlay" class="overlay hidden">
+    <div id="gameOverOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
       <div class="card" style="max-width: 480px;">
         <div style="font-size: 3rem; margin-bottom: 6px;">🪵💦</div>
-        <h1 class="title" style="background: linear-gradient(90deg, #f87171, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
+        <h1 class="title" id="gameOverTitle" tabindex="-1" style="background: linear-gradient(90deg, #f87171, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
           TREE COMPLETELY STRIPPED!
         </h1>
-        <p class="subtitle" id="gameOverReason">
+        <p class="subtitle" id="gameOverReason" aria-live="polite">
           Every single pine needle fell off along the journey—all you're carrying is a bare wooden stick!
         </p>
         <button id="retryBtn" class="btn">↻ Try Again</button>
@@ -356,10 +368,10 @@
     </div>
 
     <!-- Victory Screen -->
-    <div id="victoryOverlay" class="overlay hidden">
+    <div id="victoryOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
       <div class="card">
         <div id="perfectBadge" class="badge-perfect hidden">⭐ Master Tree Carrier — Golden Star Awarded! ⭐</div>
-        <h1 class="title" id="victoryTitle">HOME SWEET HOLIDAY HOME!</h1>
+        <h1 class="title" id="victoryTitle" tabindex="-1">HOME SWEET HOLIDAY HOME!</h1>
         <p class="subtitle" id="victorySubtitle">You made it back from the market with your Christmas tree!</p>
 
         <div class="victory-layout">
@@ -377,6 +389,10 @@
               <span>⏱️ Time Bonus (<span id="statTimeSec">0s</span>)</span>
               <strong id="statTimePts">+0</strong>
             </div>
+            <div class="stat-row" id="extraBonusRow" style="display: none;">
+              <span>☕ Cocoa &amp; Pine Bonus</span>
+              <strong id="statExtraPts">+0</strong>
+            </div>
             <div class="stat-row" id="starBonusRow" style="display: none; color: #fde047;">
               <span>⭐ Perfect Tree Star Bonus</span>
               <strong>+1,500</strong>
@@ -393,6 +409,7 @@
     </div>
   </div>
 
+  <script src="game-logic.js"></script>
   <script>
     /**
      * ============================================================================
@@ -554,6 +571,7 @@
     }
 
     const sfx = new SoundEngine();
+    const gameLogic = window.GameLogic;
 
     // ----------------------------------------------------------------------------
     // 2. LEVEL & GAME CONSTANTS
@@ -764,6 +782,22 @@
     canvas.addEventListener('touchend', () => {
       swipeStartY = null;
     }, { passive: true });
+
+    function clearInputState() {
+      keys.left = false;
+      keys.right = false;
+      keys.up = false;
+      keys.jumpJustPressed = false;
+      swipeStartY = null;
+      btnLeft.classList.remove('pressed');
+      btnRight.classList.remove('pressed');
+      btnJump.classList.remove('pressed');
+    }
+
+    window.addEventListener('blur', clearInputState);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearInputState();
+    });
 
     document.getElementById('muteBtn').addEventListener('click', () => {
       sfx.unlock();
@@ -1112,24 +1146,33 @@
     }
 
     function triggerGameOver(reason) {
+      if (!gameLogic.canEndRun(gameState)) return;
       gameState = 'GAMEOVER';
       const reasonEl = document.getElementById('gameOverReason');
       if (reasonEl) {
         reasonEl.textContent = `Your tree lost all its branches (${reason})—all you're carrying is a bare wooden stick!`;
       }
       document.getElementById('gameOverOverlay').classList.remove('hidden');
+      document.getElementById('gameOverTitle').focus();
     }
 
     function triggerVictory() {
+      if (!gameLogic.canEndRun(gameState)) return;
       gameState = 'VICTORY';
       sfx.sfxVictory();
 
-      const fullnessPts = player.treeFullness * 20;
-      const baublesPts = player.collectedBaubles.length * 150;
-      const timePts = Math.max(0, Math.round(player.timeBonus));
-      const isPerfect = player.treeFullness >= 100 && player.collectedBaubles.length === baubles.length;
-      const starPts = isPerfect ? 1500 : 0;
-      const totalScore = fullnessPts + baublesPts + timePts + starPts + player.bonusPoints;
+      const score = gameLogic.calculateScore({
+        treeFullness: player.treeFullness,
+        collectedBaubleCount: player.collectedBaubles.length,
+        totalBaubleCount: baubles.length,
+        timeBonus: player.timeBonus,
+        bonusPoints: player.bonusPoints
+      });
+      const fullnessPts = score.fullnessPoints;
+      const baublesPts = score.baublePoints;
+      const timePts = score.timePoints;
+      const isPerfect = score.isPerfect;
+      const totalScore = score.total;
 
       document.getElementById('statFullnessPct').textContent = `${player.treeFullness}%`;
       document.getElementById('statFullnessPts').textContent = `+${fullnessPts.toLocaleString()}`;
@@ -1137,6 +1180,8 @@
       document.getElementById('statBaublesPts').textContent = `+${baublesPts.toLocaleString()}`;
       document.getElementById('statTimeSec').textContent = `${player.elapsedTime.toFixed(1)}s`;
       document.getElementById('statTimePts').textContent = `+${timePts.toLocaleString()}`;
+      document.getElementById('statExtraPts').textContent = `+${score.extraPoints.toLocaleString()}`;
+      document.getElementById('extraBonusRow').style.display = score.extraPoints > 0 ? 'flex' : 'none';
 
       const starRow = document.getElementById('starBonusRow');
       const badge = document.getElementById('perfectBadge');
@@ -1151,6 +1196,7 @@
       document.getElementById('statTotalScore').textContent = totalScore.toLocaleString();
       renderVictoryTreeIllustration(player.treeFullness, player.collectedBaubles, isPerfect);
       document.getElementById('victoryOverlay').classList.remove('hidden');
+      document.getElementById('victoryTitle').focus();
     }
 
     // ----------------------------------------------------------------------------
@@ -1596,7 +1642,7 @@
       const targetCamX = Math.max(0, Math.min(WORLD_WIDTH - viewWidth, player.x - viewWidth * 0.34));
       cameraX += (targetCamX - cameraX) * Math.min(1, 8 * dt);
 
-      if (player.x + player.w >= HOME_X + 35) {
+      if (gameLogic.canEndRun(gameState) && player.x + player.w >= HOME_X + 35) {
         triggerVictory();
       }
     }
@@ -2530,11 +2576,13 @@
     // ----------------------------------------------------------------------------
     function startNewRun() {
       sfx.unlock();
+      clearInputState();
       resetGame();
       document.getElementById('startOverlay').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
       document.getElementById('victoryOverlay').classList.add('hidden');
       gameState = 'PLAYING';
+      canvas.focus();
     }
 
     document.getElementById('startBtn').addEventListener('click', startNewRun);
