@@ -25,7 +25,22 @@
     return Math.max(1, Math.round(amount * multiplier));
   }
 
-  function calculateScore({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints }) {
+  function registerBaubleCombo(combo, remainingTime, comboWindow = 5) {
+    const nextCombo = remainingTime > 0 ? combo + 1 : 1;
+    return {
+      combo: nextCombo,
+      timer: comboWindow,
+      points: nextCombo > 1 ? nextCombo * 50 : 0
+    };
+  }
+
+  function absorbShield(shieldCharges) {
+    return shieldCharges > 0
+      ? { absorbed: true, remainingCharges: shieldCharges - 1 }
+      : { absorbed: false, remainingCharges: 0 };
+  }
+
+  function calculateScore({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints, comboPoints = 0 }) {
     const fullnessPoints = treeFullness * 20;
     const baublePoints = collectedBaubleCount * 150;
     const timePoints = Math.max(0, Math.round(timeBonus));
@@ -38,10 +53,11 @@
       timePoints,
       starPoints,
       extraPoints,
+      comboPoints,
       isPerfect,
-      total: fullnessPoints + baublePoints + timePoints + starPoints + extraPoints
+      total: fullnessPoints + baublePoints + timePoints + starPoints + extraPoints + comboPoints
     };
   }
 
-  return { DIFFICULTIES, canEndRun, getDifficulty, scaleDamage, calculateScore };
+  return { DIFFICULTIES, canEndRun, getDifficulty, scaleDamage, registerBaubleCombo, absorbShield, calculateScore };
 });
