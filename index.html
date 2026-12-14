@@ -653,7 +653,7 @@
       normal: { name: 'Normal', damageMultiplier: 1 },
       hard: { name: 'Hard', damageMultiplier: 1.35 }
     };
-    const gameLogic = window.GameLogic || {
+    const fallbackGameLogic = {
       canEndRun: state => state === 'PLAYING',
       getDifficulty: key => fallbackDifficulties[key] || fallbackDifficulties.normal,
       scaleDamage: (amount, difficulty) => Math.max(1, Math.round(amount * (difficulty && difficulty.damageMultiplier || 1))),
@@ -682,6 +682,12 @@
         };
       }
     };
+    const loadedGameLogic = window.GameLogic || {};
+    const gameLogic = Object.assign({}, fallbackGameLogic, loadedGameLogic);
+    if (typeof loadedGameLogic.registerBaubleCombo !== 'function' || typeof loadedGameLogic.absorbShield !== 'function') {
+      // A cached older helper may not know about the newest pickups or score fields.
+      gameLogic.calculateScore = fallbackGameLogic.calculateScore;
+    }
     let currentDifficulty = gameLogic.getDifficulty('normal');
     let bestScore = 0;
     try {
