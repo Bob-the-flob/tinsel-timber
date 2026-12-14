@@ -344,7 +344,7 @@
 <body>
   <div id="game-container">
     <canvas id="gameCanvas" tabindex="0" role="img" aria-label="Operation: Fir Home game. Use A and D or the arrow keys to move, W, Up, or Space to jump, and M to toggle sound. On touchscreens, use the on-screen controls or swipe up to jump." aria-describedby="gameInstructions"></canvas>
-    <p class="visually-hidden" id="gameInstructions">Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights.</p>
+    <p class="visually-hidden" id="gameInstructions">Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights. Shield stars block one hit each, and collecting baubles within five seconds builds a score streak.</p>
 
     <button id="pauseBtn" class="hidden" type="button" aria-label="Pause game (P)">⏸ Pause</button>
     <button id="muteBtn" title="Toggle Sound (M)">🔊 SFX: ON</button>
@@ -393,6 +393,10 @@
           <div class="rule-item">
             <strong>☕ Cocoa Stands &amp; 15 Baubles</strong>
             Pass <b>Cocoa &amp; Pine Care</b> stalls to restore +15% tree fullness, and collect all <b>15 baubles</b> at 100% fullness for the Golden Star!
+          </div>
+          <div class="rule-item">
+            <strong>🛡 Shield Stars &amp; Bauble Streaks</strong>
+            Pick up glowing shield stars to block one hit each. Collect baubles within five seconds of each other to build a streak and earn bonus points!
           </div>
         </div>
         <button id="startBtn" class="btn btn-green">▶ Start Carrying Tree</button>
@@ -451,6 +455,10 @@
             <div class="stat-row" id="extraBonusRow" style="display: none;">
               <span>☕ Cocoa &amp; Pine Bonus</span>
               <strong id="statExtraPts">+0</strong>
+            </div>
+            <div class="stat-row" id="comboBonusRow" style="display: none;">
+              <span>✨ Bauble Streak Bonus</span>
+              <strong id="statComboPts">+0</strong>
             </div>
             <div class="stat-row" id="starBonusRow" style="display: none; color: #fde047;">
               <span>⭐ Perfect Tree Star Bonus</span>
@@ -607,6 +615,11 @@
         this.playTone(1046, 'triangle', 0.26, 0.15, null, 0.24);
       }
 
+      sfxShield() {
+        this.playTone(740, 'sine', 0.12, 0.12, 980, 0);
+        this.playTone(1110, 'triangle', 0.18, 0.10, 1480, 0.08);
+      }
+
       sfxVictory() {
         const notes = [
           [392, 0.18, 0.00],
@@ -644,7 +657,14 @@
       canEndRun: state => state === 'PLAYING',
       getDifficulty: key => fallbackDifficulties[key] || fallbackDifficulties.normal,
       scaleDamage: (amount, difficulty) => Math.max(1, Math.round(amount * (difficulty && difficulty.damageMultiplier || 1))),
-      calculateScore: ({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints }) => {
+      registerBaubleCombo: (combo, remainingTime, comboWindow = 5) => {
+        const nextCombo = remainingTime > 0 ? combo + 1 : 1;
+        return { combo: nextCombo, timer: comboWindow, points: nextCombo > 1 ? nextCombo * 50 : 0 };
+      },
+      absorbShield: charges => charges > 0
+        ? { absorbed: true, remainingCharges: charges - 1 }
+        : { absorbed: false, remainingCharges: 0 },
+      calculateScore: ({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints, comboPoints = 0 }) => {
         const fullnessPoints = treeFullness * 20;
         const baublePoints = collectedBaubleCount * 150;
         const timePoints = Math.max(0, Math.round(timeBonus));
@@ -656,8 +676,9 @@
           timePoints,
           starPoints,
           extraPoints: bonusPoints,
+          comboPoints,
           isPerfect,
-          total: fullnessPoints + baublePoints + timePoints + starPoints + bonusPoints
+          total: fullnessPoints + baublePoints + timePoints + starPoints + bonusPoints + comboPoints
         };
       }
     };
@@ -717,6 +738,10 @@
       treeFullness: 100,
       invulnTimer: 0,
       collectedBaubles: [],
+      baubleCombo: 0,
+      baubleComboTimer: 0,
+      baubleComboPoints: 0,
+      shieldCharges: 0,
       onIce: false,
 
       workTimer: 0,
@@ -936,6 +961,7 @@
     let pedestrians = [];
     let fallingHazards = [];
     let baubles = [];
+    let shieldPickups = [];
     let buildings = [];
     let lampPosts = [];
     let snowflakes = [];
@@ -968,6 +994,10 @@
       player.treeFullness = 100;
       player.invulnTimer = 0;
       player.collectedBaubles = [];
+      player.baubleCombo = 0;
+      player.baubleComboTimer = 0;
+      player.baubleComboPoints = 0;
+      player.shieldCharges = 0;
       player.onIce = false;
 
       player.workTimer = 0;
@@ -1127,6 +1157,15 @@
         bobPhase: idx * 0.65
       }));
 
+      // Protective shield stars add one hit-absorbing charge each.
+      shieldPickups = [920, 2480, 4140, 5880, 6800].map((x, idx) => ({
+        x,
+        yOffset: 54 + (idx % 2) * 14,
+        r: 14,
+        collected: false,
+        bobPhase: idx * 0.9
+      }));
+
       // City skyline & festive storefronts
       buildings = [];
       let bx = -120;
@@ -1205,6 +1244,17 @@
 
     function applyTreeDamage(amount, reasonText, knockbackVx = -140) {
       if (player.invulnTimer > 0 || gameState !== 'PLAYING') return;
+      if (player.shieldCharges > 0) {
+        const shield = gameLogic.absorbShield(player.shieldCharges);
+        player.shieldCharges = shield.remainingCharges;
+        player.invulnTimer = 0.65;
+        sfx.sfxShield();
+        const cx = player.x + player.w * 0.5;
+        const cy = player.y + player.h * 0.45;
+        spawnParticles(cx, cy, 18, '#67e8f9', 190, false);
+        spawnFloatingText(cx, player.y - 14, '🛡 SHIELD BLOCK!', '#67e8f9');
+        return;
+      }
       amount = gameLogic.scaleDamage(amount, currentDifficulty);
 
       player.treeFullness = Math.max(0, Math.round(player.treeFullness - amount));
@@ -1280,7 +1330,8 @@
         collectedBaubleCount: player.collectedBaubles.length,
         totalBaubleCount: baubles.length,
         timeBonus: player.timeBonus,
-        bonusPoints: player.bonusPoints
+        bonusPoints: player.bonusPoints,
+        comboPoints: player.baubleComboPoints
       });
       const fullnessPts = score.fullnessPoints;
       const baublesPts = score.baublePoints;
@@ -1308,6 +1359,8 @@
       document.getElementById('statTimePts').textContent = `+${timePts.toLocaleString()}`;
       document.getElementById('statExtraPts').textContent = `+${score.extraPoints.toLocaleString()}`;
       document.getElementById('extraBonusRow').style.display = score.extraPoints > 0 ? 'flex' : 'none';
+      document.getElementById('statComboPts').textContent = `+${score.comboPoints.toLocaleString()}`;
+      document.getElementById('comboBonusRow').style.display = score.comboPoints > 0 ? 'flex' : 'none';
 
       const starRow = document.getElementById('starBonusRow');
       const badge = document.getElementById('perfectBadge');
@@ -1358,6 +1411,10 @@
       player.elapsedTime += dt;
       player.timeBonus = Math.max(0, player.timeBonus - dt * 28);
       if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+      if (player.baubleComboTimer > 0) {
+        player.baubleComboTimer = Math.max(0, player.baubleComboTimer - dt);
+        if (player.baubleComboTimer === 0) player.baubleCombo = 0;
+      }
       if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
 
       // --------------------------------------------------------------------------
@@ -1736,9 +1793,29 @@
         if (rectsOverlap(player.x, player.y, player.w, player.h, b.x - b.r, by - b.r, b.r * 2, b.r * 2)) {
           b.collected = true;
           player.collectedBaubles.push(b.color);
+          const combo = gameLogic.registerBaubleCombo(player.baubleCombo, player.baubleComboTimer);
+          player.baubleCombo = combo.combo;
+          player.baubleComboTimer = combo.timer;
+          player.baubleComboPoints += combo.points;
           sfx.sfxBauble();
           spawnParticles(b.x, by, 14, b.color.light, 150, false);
-          spawnFloatingText(b.x, by - 14, `+150 ${b.color.name} Bauble!`, b.color.light);
+          const comboNotice = combo.points > 0 ? ` • STREAK x${combo.combo} +${combo.points}` : '';
+          spawnFloatingText(b.x, by - 14, `+150 ${b.color.name}${comboNotice}`, b.color.light);
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // SHIELD STAR PICKUPS (one hit blocked per star)
+      // --------------------------------------------------------------------------
+      for (const pickup of shieldPickups) {
+        if (pickup.collected) continue;
+        const py = gy - pickup.yOffset + Math.sin(globalTime * 3 + pickup.bobPhase) * 5;
+        if (rectsOverlap(player.x, player.y, player.w, player.h, pickup.x - pickup.r, py - pickup.r, pickup.r * 2, pickup.r * 2)) {
+          pickup.collected = true;
+          player.shieldCharges += 1;
+          sfx.sfxShield();
+          spawnParticles(pickup.x, py, 18, '#67e8f9', 170, false);
+          spawnFloatingText(pickup.x, py - 18, `+1 SHIELD (${player.shieldCharges})`, '#67e8f9');
         }
       }
 
@@ -1949,6 +2026,14 @@
         if (b.x < cameraX - 50 || b.x > cameraX + viewWidth + 50) continue;
         const by = gy - b.yOffset + Math.sin(globalTime * 3.4 + b.bobPhase) * 5;
         drawBauble(ctx, b.x, by, b.r, b.color);
+      }
+
+      // Shield star pickups
+      for (const pickup of shieldPickups) {
+        if (pickup.collected) continue;
+        if (pickup.x < cameraX - 50 || pickup.x > cameraX + viewWidth + 50) continue;
+        const py = gy - pickup.yOffset + Math.sin(globalTime * 3 + pickup.bobPhase) * 5;
+        drawShieldPickup(ctx, pickup.x, py, pickup.r);
       }
 
       // 11. Falling Hazards
@@ -2311,6 +2396,33 @@
       c.fill();
     }
 
+    function drawShieldPickup(c, x, y, r) {
+      c.save();
+      c.globalAlpha = 0.25;
+      c.fillStyle = '#67e8f9';
+      c.beginPath();
+      c.arc(x, y, r + 6, 0, Math.PI * 2);
+      c.fill();
+      c.globalAlpha = 1;
+      c.fillStyle = '#0891b2';
+      c.strokeStyle = '#cffafe';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(x, y - r);
+      c.lineTo(x + r * 0.78, y - r * 0.58);
+      c.lineTo(x + r * 0.62, y + r * 0.32);
+      c.quadraticCurveTo(x, y + r * 1.15, x - r * 0.62, y + r * 0.32);
+      c.lineTo(x - r * 0.78, y - r * 0.58);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#ecfeff';
+      c.font = '900 12px sans-serif';
+      c.textAlign = 'center';
+      c.fillText('✦', x, y + 4);
+      c.restore();
+    }
+
     function drawTrafficWarden(c, w) {
       const swing = Math.sin(w.step) * 5;
       // Dark trousers
@@ -2404,6 +2516,17 @@
       // Flashing invulnerability effect
       if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 16) % 2 === 0) {
         return;
+      }
+
+      if (p.shieldCharges > 0) {
+        c.save();
+        c.globalAlpha = 0.4 + Math.sin(globalTime * 5) * 0.12;
+        c.strokeStyle = '#67e8f9';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(p.x + p.w * 0.5, p.y + p.h * 0.5, p.w * 0.72, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
       }
 
       const bob = p.isResting ? 6 : (p.onGround ? Math.abs(Math.sin(p.walkCycle)) * 3 : -2);
@@ -2513,7 +2636,7 @@
 
       // Top-Left Panel: Tree Fullness & Baubles
       const leftW = isCompact ? Math.min(205, viewWidth * 0.48) : 245;
-      const leftH = isCompact ? 66 : 74;
+      const leftH = isCompact ? 88 : 100;
 
       c.fillStyle = 'rgba(15, 23, 42, 0.84)';
       c.strokeStyle = 'rgba(255, 255, 255, 0.16)';
@@ -2548,6 +2671,13 @@
       c.fillStyle = '#93c5fd';
       c.textAlign = 'right';
       c.fillText(`⏱ ${Math.round(player.timeBonus)}`, pad + leftW - 10, pad + (isCompact ? 53 : 59));
+
+      c.fillStyle = '#67e8f9';
+      c.textAlign = 'left';
+      c.fillText(`🛡 ${player.shieldCharges}`, pad + 10, pad + (isCompact ? 77 : 88));
+      c.fillStyle = player.baubleCombo > 1 ? '#f0abfc' : '#94a3b8';
+      c.textAlign = 'right';
+      c.fillText(player.baubleCombo > 1 ? `✨ STREAK x${player.baubleCombo}` : '✨ STREAK —', pad + leftW - 10, pad + (isCompact ? 77 : 88));
 
       // Top-Center / Mobile-Docked Panel: Mandatory 10-Second Rest Gauge
       const centerW = isCompact ? Math.min(185, viewWidth - leftW - pad * 3) : 240;

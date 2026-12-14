@@ -15,6 +15,7 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 - **Pause / resume:** P, Escape, or the pause button. Switching tabs or minimizing the window also pauses the run.
 - **Sound effects:** M or the sound button.
 - Choose Easy, Normal, or Hard before starting. Higher difficulty increases hazard damage; Easy reduces it.
+- Collect glowing shield stars to absorb one hit each, and collect baubles within five seconds to build score-boosting streaks.
 - Your personal-best score is saved in this browser when storage is available.
 - The route includes mandatory rests, hazards, crossings, and collectibles; the title screen summarizes these rules.
 
