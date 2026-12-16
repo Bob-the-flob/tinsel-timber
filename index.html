@@ -110,6 +110,35 @@
       text-align: left;
       margin-bottom: 18px;
     }
+    .level-roadmap {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      margin: 0 0 14px;
+      text-align: left;
+    }
+    .level-roadmap-item {
+      min-width: 0;
+      padding: 8px 7px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+    }
+    .level-roadmap-item span {
+      display: block;
+      margin-bottom: 3px;
+      color: #fde047;
+      font-size: 0.64rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .level-roadmap-item strong {
+      display: block;
+      color: #e2e8f0;
+      font-size: 0.7rem;
+      line-height: 1.2;
+    }
     .rule-item {
       background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -326,6 +355,12 @@
       border-color: #bbf7d0;
     }
     @media (max-width: 640px) {
+      .level-roadmap {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .level-roadmap-item strong {
+        font-size: 0.75rem;
+      }
       .rules-grid {
         grid-template-columns: 1fr;
         gap: 8px;
@@ -366,8 +401,15 @@
         <div style="font-size: 2.2rem; margin-bottom: 4px;">🎄👫❄️</div>
         <h1 class="title" id="startTitle">OPERATION: FIR HOME</h1>
         <p class="subtitle">
-          Carry your freshly bought Christmas tree across the bustling snowy city from the Festive Market back to your cozy house!
+          Carry your freshly bought Christmas tree across five increasingly tricky snowy-city levels, from the Festive Market to your cozy house.
         </p>
+        <div class="level-roadmap" aria-label="The five campaign levels">
+          <div class="level-roadmap-item"><span>Level 1</span><strong>Market Mile</strong></div>
+          <div class="level-roadmap-item"><span>Level 2</span><strong>Old Town Crossings</strong></div>
+          <div class="level-roadmap-item"><span>Level 3</span><strong>Metro Dig</strong></div>
+          <div class="level-roadmap-item"><span>Level 4</span><strong>Frostbite Boulevard</strong></div>
+          <div class="level-roadmap-item"><span>Level 5</span><strong>Home Stretch</strong></div>
+        </div>
         <p class="subtitle" id="startBestScore" aria-live="polite">Personal best: 0</p>
         <label class="difficulty-picker" for="difficultySelect">
           Challenge
@@ -398,6 +440,10 @@
             <strong>🛡 Shield Stars &amp; Bauble Streaks</strong>
             Pick up glowing shield stars to block one hit each. Collect baubles within five seconds of each other to build a streak and earn bonus points!
           </div>
+          <div class="rule-item">
+            <strong>🏁 Five-Level Delivery</strong>
+            Clear each glowing gate to move on. Your tree, collected baubles, shields, and score carry through the whole campaign.
+          </div>
         </div>
         <button id="startBtn" class="btn btn-green">▶ Start Carrying Tree</button>
       </div>
@@ -412,6 +458,17 @@
           <button id="resumeBtn" class="btn btn-green" type="button">▶ Resume</button>
           <button id="restartPausedBtn" class="btn" type="button">↻ Restart Run</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Level transition screen -->
+    <div id="levelCompleteOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelCompleteTitle">
+      <div class="card" style="max-width: 520px;">
+        <div id="levelCompleteBadge" class="badge-perfect">LEVEL 1 / 5 COMPLETE</div>
+        <h1 class="title" id="levelCompleteTitle" tabindex="-1">MARKET MILE CLEARED!</h1>
+        <p class="subtitle" id="levelCompleteSummary" aria-live="polite">A new stretch of snowy streets is waiting.</p>
+        <p class="subtitle" id="levelCarryoverSummary">Your tree, pickups, and score carry into the next level.</p>
+        <button id="continueLevelBtn" class="btn btn-green" type="button">▶ Continue to Level 2</button>
       </div>
     </div>
 
@@ -435,7 +492,7 @@
         <div id="perfectBadge" class="badge-perfect hidden">⭐ Master Tree Carrier — Golden Star Awarded! ⭐</div>
         <h1 class="title" id="victoryTitle" tabindex="-1">HOME SWEET HOLIDAY HOME!</h1>
         <div id="newRecordNotice" class="badge-perfect hidden" aria-live="polite">🏆 NEW PERSONAL BEST! 🏆</div>
-        <p class="subtitle" id="victorySubtitle">You made it back from the market with your Christmas tree!</p>
+        <p class="subtitle" id="victorySubtitle">You made it through all five levels with your Christmas tree!</p>
 
         <div class="victory-layout">
           <canvas id="treeShowcaseCanvas" width="230" height="290"></canvas>
@@ -949,6 +1006,7 @@
     // 4. GAME STATE & ENTITIES
     // ----------------------------------------------------------------------------
     let gameState = 'START';
+    let levelIndex = 0;
     let lastTimestamp = 0;
     let globalTime = 0;
     let cameraX = 0;
@@ -975,6 +1033,48 @@
     let floatingTexts = [];
 
     const HOME_X = 7550;
+    const LEVELS = Object.freeze([
+      Object.freeze({
+        name: 'Market Mile',
+        startX: 150,
+        endX: 1500,
+        clearMessage: 'The first neighborhood is behind you. Keep the tree steady as the route opens into Old Town.',
+        accent: '#4ade80',
+        sky: { top: '#091126', middle: '#16274c', horizon: '#263d6e' }
+      }),
+      Object.freeze({
+        name: 'Old Town Crossings',
+        startX: 1500,
+        endX: 3100,
+        clearMessage: 'You made it through the traffic and roadworks. The metro dig is next.',
+        accent: '#60a5fa',
+        sky: { top: '#10152f', middle: '#20375b', horizon: '#365476' }
+      }),
+      Object.freeze({
+        name: 'Metro Dig',
+        startX: 3100,
+        endX: 4800,
+        clearMessage: 'The toughest trench is behind you. Stay nimble along Frostbite Boulevard.',
+        accent: '#facc15',
+        sky: { top: '#11152a', middle: '#2b3154', horizon: '#495b7a' }
+      }),
+      Object.freeze({
+        name: 'Frostbite Boulevard',
+        startX: 4800,
+        endX: 6400,
+        clearMessage: 'The city lights are getting warmer. One last neighborhood stands between you and home.',
+        accent: '#c084fc',
+        sky: { top: '#19142d', middle: '#3a2d57', horizon: '#68506d' }
+      }),
+      Object.freeze({
+        name: 'Home Stretch',
+        startX: 6400,
+        endX: HOME_X + 35,
+        clearMessage: 'Bring the tree home!',
+        accent: '#fb923c',
+        sky: { top: '#27152c', middle: '#59405d', horizon: '#9a6e73' }
+      })
+    ]);
 
     function getGroundY() {
       const offset = viewHeight < 460 ? 78 : BASE_GROUND_OFFSET;
@@ -1329,6 +1429,8 @@
       gameState = 'VICTORY';
       clearInputState();
       document.getElementById('pauseBtn').classList.add('hidden');
+      document.getElementById('victoryTitle').textContent = 'ALL FIVE LEVELS CLEARED!';
+      document.getElementById('victorySubtitle').textContent = 'You made it all the way home with your Christmas tree. Great carrying!';
       sfx.sfxVictory();
 
       const score = gameLogic.calculateScore({
@@ -1382,6 +1484,39 @@
       renderVictoryTreeIllustration(player.treeFullness, player.collectedBaubles, isPerfect);
       document.getElementById('victoryOverlay').classList.remove('hidden');
       document.getElementById('victoryTitle').focus();
+    }
+
+    function completeCurrentLevel() {
+      if (!gameLogic.canEndRun(gameState)) return;
+      if (levelIndex >= LEVELS.length - 1) {
+        triggerVictory();
+        return;
+      }
+
+      const level = LEVELS[levelIndex];
+      const nextLevel = LEVELS[levelIndex + 1];
+      gameState = 'LEVEL_COMPLETE';
+      clearInputState();
+      player.x = level.endX - player.w;
+      player.vx = 0;
+      document.getElementById('pauseBtn').classList.add('hidden');
+      document.getElementById('levelCompleteBadge').textContent = `LEVEL ${levelIndex + 1} / ${LEVELS.length} COMPLETE`;
+      document.getElementById('levelCompleteTitle').textContent = `${level.name.toUpperCase()} CLEARED!`;
+      document.getElementById('levelCompleteSummary').textContent = level.clearMessage;
+      document.getElementById('levelCarryoverSummary').textContent =
+        `Tree: ${player.treeFullness}% · Baubles: ${player.collectedBaubles.length}/${baubles.length} · Shields: ${player.shieldCharges}. Your progress carries on.`;
+      document.getElementById('continueLevelBtn').textContent = `▶ Continue to Level ${levelIndex + 2}: ${nextLevel.name}`;
+      document.getElementById('levelCompleteOverlay').classList.remove('hidden');
+      document.getElementById('levelCompleteTitle').focus();
+    }
+
+    function continueToNextLevel() {
+      if (gameState !== 'LEVEL_COMPLETE' || levelIndex >= LEVELS.length - 1) return;
+      levelIndex += 1;
+      document.getElementById('levelCompleteOverlay').classList.add('hidden');
+      gameState = 'PLAYING';
+      document.getElementById('pauseBtn').classList.remove('hidden');
+      canvas.focus();
     }
 
     // ----------------------------------------------------------------------------
@@ -1851,8 +1986,8 @@
       const targetCamX = Math.max(0, Math.min(WORLD_WIDTH - viewWidth, player.x - viewWidth * 0.34));
       cameraX += (targetCamX - cameraX) * Math.min(1, 8 * dt);
 
-      if (gameLogic.canEndRun(gameState) && player.x + player.w >= HOME_X + 35) {
-        triggerVictory();
+      if (gameLogic.canEndRun(gameState) && player.x + player.w >= LEVELS[levelIndex].endX) {
+        completeCurrentLevel();
       }
     }
 
@@ -1862,11 +1997,12 @@
     function render() {
       const gy = getGroundY();
 
-      // 1. Evening Winter Sky Gradient
+      // 1. Evening Winter Sky Gradient (each level gets its own colorway)
+      const level = LEVELS[levelIndex];
       const skyGrad = ctx.createLinearGradient(0, 0, 0, gy);
-      skyGrad.addColorStop(0, '#091126');
-      skyGrad.addColorStop(0.55, '#16274c');
-      skyGrad.addColorStop(1, '#263d6e');
+      skyGrad.addColorStop(0, level.sky.top);
+      skyGrad.addColorStop(0.55, level.sky.middle);
+      skyGrad.addColorStop(1, level.sky.horizon);
       ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, viewWidth, viewHeight);
 
@@ -2023,8 +2159,13 @@
         ctx.fillRect(plat.x - 2, py - 3, plat.w + 4, 5);
       }
 
-      // 9. Cozy Destination House at HOME_X
+      // 9. Cozy Destination House at HOME_X and glowing gates between levels
       drawDestinationHouse(ctx, HOME_X, gy);
+      for (let i = 0; i < LEVELS.length - 1; i++) {
+        const gateX = LEVELS[i].endX - player.w * 0.5;
+        if (gateX < cameraX - 120 || gateX > cameraX + viewWidth + 120) continue;
+        drawLevelGate(ctx, gateX, gy, LEVELS[i], i);
+      }
 
       // 10. Collectible Baubles
       for (const b of baubles) {
@@ -2328,6 +2469,38 @@
       c.arc(21, -18, 4.5, 0, Math.PI * 2);
       c.fill();
 
+      c.restore();
+    }
+
+    function drawLevelGate(c, x, gy, level, index) {
+      c.save();
+      c.fillStyle = '#334155';
+      c.fillRect(x - 43, gy - 108, 9, 108);
+      c.fillRect(x + 34, gy - 108, 9, 108);
+      c.fillStyle = level.accent;
+      c.fillRect(x - 47, gy - 116, 94, 10);
+
+      for (let i = 0; i < 5; i++) {
+        c.fillStyle = i % 2 === 0 ? '#fef08a' : '#f8fafc';
+        c.beginPath();
+        c.arc(x - 36 + i * 18, gy - 111, 3.5, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      c.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      c.beginPath();
+      c.roundRect(x - 76, gy - 160, 152, 36, 8);
+      c.fill();
+      c.strokeStyle = level.accent;
+      c.lineWidth = 2;
+      c.stroke();
+      c.textAlign = 'center';
+      c.font = '900 8px sans-serif';
+      c.fillStyle = '#cbd5e1';
+      c.fillText(`LEVEL ${index + 1} / ${LEVELS.length}`, x, gy - 146);
+      c.font = '900 9px sans-serif';
+      c.fillStyle = level.accent;
+      c.fillText(level.name.toUpperCase(), x, gy - 132);
       c.restore();
     }
 
@@ -2735,16 +2908,23 @@
         c.roundRect(progX, progY, progW, 20, 10);
         c.fill();
 
-        const progress = Math.max(0, Math.min(1, (player.x - 150) / (HOME_X - 150)));
-        c.fillStyle = '#22c55e';
+        const activeLevel = LEVELS[levelIndex];
+        const progress = Math.max(0, Math.min(1,
+          (player.x - activeLevel.startX) / (activeLevel.endX - activeLevel.startX)
+        ));
+        c.fillStyle = activeLevel.accent;
         c.beginPath();
         c.roundRect(progX + 4, progY + 4, Math.max(10, (progW - 8) * progress), 12, 6);
         c.fill();
 
-        c.font = '800 10px sans-serif';
+        c.font = isCompact ? '800 8.5px sans-serif' : '800 10px sans-serif';
         c.fillStyle = '#f8fafc';
         c.textAlign = 'center';
-        c.fillText(`🎄 ${Math.round(progress * 100)}% TO HOME 🏠`, viewWidth * 0.5, progY + 13.5);
+        c.fillText(
+          `LEVEL ${levelIndex + 1}/${LEVELS.length} · ${activeLevel.name.toUpperCase()} · ${Math.round(progress * 100)}%`,
+          viewWidth * 0.5,
+          progY + 13.5
+        );
       }
     }
 
@@ -2841,7 +3021,7 @@
       gameState = 'PAUSED';
       clearInputState();
       document.getElementById('pauseBtn').classList.add('hidden');
-      document.getElementById('pauseSummary').textContent = `Challenge: ${currentDifficulty.name}. Your run is waiting right here.`;
+      document.getElementById('pauseSummary').textContent = `Level ${levelIndex + 1} of ${LEVELS.length}: ${LEVELS[levelIndex].name}. Challenge: ${currentDifficulty.name}. Your run is waiting right here.`;
       document.getElementById('pauseOverlay').classList.remove('hidden');
       document.getElementById('resumeBtn').focus();
     }
@@ -2857,10 +3037,12 @@
     function startNewRun() {
       sfx.unlock();
       clearInputState();
+      levelIndex = 0;
       currentDifficulty = gameLogic.getDifficulty(document.getElementById('difficultySelect').value);
       resetGame();
       document.getElementById('startOverlay').classList.add('hidden');
       document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('levelCompleteOverlay').classList.add('hidden');
       document.getElementById('gameOverOverlay').classList.add('hidden');
       document.getElementById('victoryOverlay').classList.add('hidden');
       document.getElementById('pauseBtn').classList.remove('hidden');
@@ -2871,6 +3053,7 @@
     document.getElementById('startBtn').addEventListener('click', startNewRun);
     document.getElementById('pauseBtn').addEventListener('click', pauseGame);
     document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+    document.getElementById('continueLevelBtn').addEventListener('click', continueToNextLevel);
     document.getElementById('restartPausedBtn').addEventListener('click', startNewRun);
     document.getElementById('retryBtn').addEventListener('click', startNewRun);
     document.getElementById('playAgainBtn').addEventListener('click', startNewRun);

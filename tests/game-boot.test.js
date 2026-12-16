@@ -105,7 +105,7 @@ function createContext(helperMode) {
     };`, context, { timeout: 2000 });
   }
   for (const script of inlineScripts) vm.runInNewContext(script, context, { timeout: 2000 });
-  vm.runInNewContext('window.__testBaubles = baubles; window.__testPlayer = player; window.__testLogic = gameLogic; window.__testState = () => gameState;', context);
+  vm.runInNewContext('window.__testBaubles = baubles; window.__testPlayer = player; window.__testLogic = gameLogic; window.__testLevels = LEVELS; window.__testLevelIndex = () => levelIndex; window.__testUpdate = update; window.__testState = () => gameState;', context);
 
   return { elements, frameQueue, windowHandlers, documentHandlers, context };
 }
@@ -139,3 +139,33 @@ for (const helperMode of ['current', 'missing', 'stale']) {
     assert.equal(typeof context.__testLogic.registerBaubleCombo, 'function');
   });
 }
+
+test('campaign advances through all five levels and awards victory at home', () => {
+  const { elements, context } = createContext('current');
+  assert.equal(context.__testLevels.length, 5);
+
+  elements.get('startBtn').dispatch('click');
+  context.__testPlayer.treeFullness = 73;
+  context.__testPlayer.collectedBaubles.push({ name: 'Ruby', main: '#ef4444', light: '#fca5a5', dark: '#991b1b' });
+
+  for (let level = 0; level < context.__testLevels.length - 1; level++) {
+    context.__testPlayer.x = context.__testLevels[level].endX - context.__testPlayer.w + 1;
+    context.__testUpdate(0);
+    assert.equal(context.__testState(), 'LEVEL_COMPLETE');
+    assert.equal(elements.get('levelCompleteOverlay').classList.contains('hidden'), false);
+    assert.match(elements.get('levelCompleteTitle').textContent, new RegExp(context.__testLevels[level].name.toUpperCase()));
+    assert.match(elements.get('levelCarryoverSummary').textContent, /Tree: 73%/);
+
+    elements.get('continueLevelBtn').dispatch('click');
+    assert.equal(context.__testState(), 'PLAYING');
+    assert.equal(context.__testLevelIndex(), level + 1);
+    assert.equal(context.__testPlayer.treeFullness, 73, 'tree health should persist between levels');
+    assert.equal(context.__testPlayer.collectedBaubles.length, 1, 'collected baubles should persist between levels');
+  }
+
+  context.__testPlayer.x = context.__testLevels[4].endX - context.__testPlayer.w + 1;
+  context.__testUpdate(0);
+  assert.equal(context.__testState(), 'VICTORY');
+  assert.equal(elements.get('victoryOverlay').classList.contains('hidden'), false);
+  assert.equal(elements.get('victoryTitle').textContent, 'ALL FIVE LEVELS CLEARED!');
+});
