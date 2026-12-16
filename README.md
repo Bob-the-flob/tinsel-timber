@@ -16,6 +16,7 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 - **Sound effects:** M or the sound button.
 - Choose Easy, Normal, or Hard before starting. Higher difficulty increases hazard damage; Easy reduces it.
 - Collect glowing shield stars to absorb one hit each, and collect baubles within five seconds to build score-boosting streaks.
+- **Random street events:** roughly every 30–60 seconds the street briefly surprises you — Santa's sleigh drops golden baubles, a sudden blizzard blows you along, a dog walker's tangled leads snap at you, carollers heal you while you rest beside them, rooftops dump snow, a runaway sledge demands a well-timed jump, a delivery driver scatters presents, an escaped reindeer charges through, a snowplough leaves slowing snowbanks, and the Christmas lights doubling bauble value switch on. Each event shows a flashing warning banner and plays an audio cue first, then lasts only a few seconds. Seeded runs derive the whole event schedule from the seed, so the same seed replays the same events at the same points in the run.
 - The campaign has five sequential levels: Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard, and Home Stretch. Reach each glowing gate and continue from the level-clear screen.
 - Choose a text seed and select **Generate Level** for a repeatable procedural route, or leave the seed blank for a random one. The seed is shown during play and on the results screen; the victory screen can also launch another random route.
 - Tree fullness, baubles, shields, and score carry between campaign levels; losing all tree fullness restarts the current run.
@@ -40,3 +41,5 @@ node --test
 6. On victory, verify that the displayed score rows—including cocoa bonus points—sum to the final score and that a new best is saved.
 7. While holding a movement key, switch away from the page and return; input should not remain stuck.
 8. Generate a level with a fixed seed twice and confirm the obstacle layout repeats; leave the seed blank to verify a random seed is generated and displayed.
+9. Play for a couple of minutes and confirm a street-event warning banner and sound cue appear roughly every 30–60 seconds before an event starts, and that the event banner counts down while it runs.
+10. Generate the same seed twice and confirm the same street events trigger in the same order at the same times; try a different seed to confirm the schedule changes.
