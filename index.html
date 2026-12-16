@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Operation: Fir Home — Holiday Platformer</title>
+  <title>Tinsel Timber — Holiday Platformer</title>
   <style>
     * {
       box-sizing: border-box;
@@ -440,7 +440,7 @@
 </head>
 <body>
   <div id="game-container">
-    <canvas id="gameCanvas" tabindex="0" role="img" aria-label="Operation: Fir Home game. Use A and D or the arrow keys to move, W, Up, or Space to jump, and M to toggle sound. On touchscreens, use the on-screen controls or swipe up to jump." aria-describedby="gameInstructions"></canvas>
+    <canvas id="gameCanvas" tabindex="0" role="img" aria-label="Tinsel Timber game. Use A and D or the arrow keys to move, W, Up, or Space to jump, and M to toggle sound. On touchscreens, use the on-screen controls or swipe up to jump." aria-describedby="gameInstructions"></canvas>
     <p class="visually-hidden" id="gameInstructions">Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights. Shield stars block one hit each, and collecting baubles within five seconds builds a score streak.</p>
 
     <button id="pauseBtn" class="hidden" type="button" aria-label="Pause game (P)">⏸ Pause</button>
@@ -461,7 +461,7 @@
     <div id="startOverlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
       <div class="card">
         <div style="font-size: 2.2rem; margin-bottom: 4px;">🎄👫❄️</div>
-        <h1 class="title" id="startTitle">OPERATION: FIR HOME</h1>
+        <h1 class="title" id="startTitle" tabindex="-1">TINSEL TIMBER</h1>
         <p class="subtitle">
           Carry your freshly bought Christmas tree across five increasingly tricky snowy-city levels, from the Festive Market to your cozy house.
         </p>
@@ -527,6 +527,7 @@
         <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
           <button id="resumeBtn" class="btn btn-green" type="button">▶ Resume</button>
           <button id="restartPausedBtn" class="btn" type="button">↻ Restart Run</button>
+          <button id="backToMenuBtn" class="btn" type="button">⌂ Back to Main Menu</button>
         </div>
       </div>
     </div>
@@ -614,7 +615,7 @@
   <script>
     /**
      * ============================================================================
-     * OPERATION: FIR HOME — Complete 2D Holiday Platformer
+     * TINSEL TIMBER — Complete 2D Holiday Platformer
      * Single-file HTML5 Canvas + Web Audio API Synthesizer
      * ============================================================================
      */
@@ -3349,6 +3350,16 @@
       canvas.focus();
     }
 
+    function returnToMainMenu() {
+      if (gameState !== 'PAUSED') return;
+      gameState = 'START';
+      clearInputState();
+      document.getElementById('pauseOverlay').classList.add('hidden');
+      document.getElementById('pauseBtn').classList.add('hidden');
+      document.getElementById('startOverlay').classList.remove('hidden');
+      document.getElementById('startTitle').focus();
+    }
+
     function launchConfiguredRun() {
       sfx.unlock();
       clearInputState();
@@ -3398,6 +3409,7 @@
     });
     document.getElementById('pauseBtn').addEventListener('click', pauseGame);
     document.getElementById('resumeBtn').addEventListener('click', resumeGame);
+    document.getElementById('backToMenuBtn').addEventListener('click', returnToMainMenu);
     document.getElementById('continueLevelBtn').addEventListener('click', continueToNextLevel);
     document.getElementById('restartPausedBtn').addEventListener('click', restartCurrentRun);
     document.getElementById('retryBtn').addEventListener('click', restartCurrentRun);
