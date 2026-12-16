@@ -16,6 +16,8 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 - **Sound effects:** M or the sound button.
 - Choose Easy, Normal, or Hard before starting. Higher difficulty increases hazard damage; Easy reduces it.
 - Collect glowing shield stars to absorb one hit each, and collect baubles within five seconds to build score-boosting streaks.
+- The campaign has five sequential levels: Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard, and Home Stretch. Reach each glowing gate and continue from the level-clear screen.
+- Tree fullness, baubles, shields, and score carry between levels; losing all tree fullness restarts the campaign.
 - Your personal-best score is saved in this browser when storage is available.
 - The route includes mandatory rests, hazards, crossings, and collectibles; the title screen summarizes these rules.
 
