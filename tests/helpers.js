@@ -1,0 +1,160 @@
+'use strict';
+
+/**
+ * Shared DOM-free harness for booting index.html inside a vm context.
+ * Extracted so both the boot tests and the street-event tests can drive the game.
+ */
+
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
+  .map(match => match[1]).filter(script => script.trim());
+const helperScript = fs.readFileSync(path.join(root, 'game-logic.js'), 'utf8');
+
+function createContext(helperMode) {
+  const windowHandlers = new Map();
+  const documentHandlers = new Map();
+  const frameQueue = [];
+  const elements = new Map();
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+
+  function makeCanvasContext() {
+    return new Proxy({}, {
+      get(target, property) {
+        if (property in target) return target[property];
+        if (property === 'createLinearGradient' || property === 'createRadialGradient') {
+          return () => ({ addColorStop() {} });
+        }
+        return () => {};
+      },
+      set(target, property, value) {
+        target[property] = value;
+        return true;
+      }
+    });
+  }
+
+  for (const id of ids) {
+    const markup = html.match(new RegExp(`<[^>]*\\bid="${id}"[^>]*>`))?.[0] || '';
+    const initialClasses = markup.match(/\bclass="([^"]*)"/)?.[1].split(/\s+/).filter(Boolean) || [];
+    const classes = new Set(initialClasses);
+    const listeners = new Map();
+    const element = {
+      id,
+      value: id === 'difficultySelect' ? 'normal' : '',
+      textContent: '',
+      style: {},
+      classList: {
+        add: name => classes.add(name),
+        remove: name => classes.delete(name),
+        contains: name => classes.has(name),
+        toggle(name, force) {
+          const shouldAdd = force === undefined ? !classes.has(name) : force;
+          if (shouldAdd) classes.add(name);
+          else classes.delete(name);
+          return shouldAdd;
+        }
+      },
+      addEventListener(type, handler) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(handler);
+      },
+      dispatch(type, event = {}) {
+        for (const handler of listeners.get(type) || []) handler({ preventDefault() {}, ...event });
+      },
+      focus() {},
+      getBoundingClientRect() { return { top: 0, bottom: 80, left: 0, right: 80 }; },
+      getContext() { return this.context || (this.context = makeCanvasContext()); }
+    };
+    elements.set(id, element);
+  }
+
+  const document = {
+    hidden: false,
+    getElementById: id => elements.get(id) || null,
+    addEventListener(type, handler) {
+      if (!documentHandlers.has(type)) documentHandlers.set(type, []);
+      documentHandlers.get(type).push(handler);
+    }
+  };
+  const context = {
+    document,
+    navigator: { maxTouchPoints: 0 },
+    innerWidth: 1280,
+    innerHeight: 720,
+    devicePixelRatio: 1,
+    visualViewport: { addEventListener() {} },
+    localStorage: { getItem() { return null; }, setItem() {} },
+    requestAnimationFrame: handler => frameQueue.push(handler),
+    addEventListener(type, handler) {
+      if (!windowHandlers.has(type)) windowHandlers.set(type, []);
+      windowHandlers.get(type).push(handler);
+    }
+  };
+  context.window = context;
+  context.globalThis = context;
+  if (helperMode === 'current') {
+    vm.runInNewContext(helperScript, context, { timeout: 2000 });
+  } else if (helperMode === 'stale') {
+    vm.runInNewContext(`window.GameLogic = {
+      canEndRun: state => state === 'PLAYING',
+      getDifficulty: () => ({ name: 'Normal', damageMultiplier: 1 }),
+      scaleDamage: amount => amount,
+      calculateScore: () => ({ fullnessPoints: 0, baublePoints: 0, timePoints: 0, starPoints: 0, extraPoints: 0, isPerfect: false, total: 0 })
+    };`, context, { timeout: 2000 });
+  }
+  for (const script of inlineScripts) vm.runInNewContext(script, context, { timeout: 2000 });
+  vm.runInNewContext(`window.__testBaubles = baubles;
+    window.__testPlayer = player;
+    window.__testLogic = gameLogic;
+    window.__testLevels = LEVELS;
+    window.__testActiveLevels = () => activeLevels;
+    window.__testSeed = () => activeSeed;
+    window.__testRunMode = () => runMode;
+    window.__testLayout = () => JSON.stringify({ trenches, platforms, icePatches, cocoaStands, trafficCrossings, dogs, pedestrians, fallingHazards, baubles, shieldPickups, buildings });
+    window.__testLevelIndex = () => levelIndex;
+    window.__testUpdate = update;
+    window.__testState = () => gameState;
+    window.__testEventIds = STREET_EVENTS.map(event => event.id);
+    window.__testStreetEvents = () => JSON.stringify({
+      phase: streetEvents.phase,
+      nextIn: Number(streetEvents.nextIn.toFixed(3)),
+      warning: streetEvents.warningDef ? streetEvents.warningDef.def.id : null,
+      warningTimer: Number(streetEvents.warningTimer.toFixed(3)),
+      active: streetEvents.active ? streetEvents.active.id : null,
+      activeTimer: Number(streetEvents.activeTimer.toFixed(3)),
+      history: streetEvents.history.slice(),
+      times: streetEvents.triggerTimes.slice(),
+      wind: streetEvents.wind,
+      lightsOn: streetEvents.lightsOn,
+      sleigh: !!streetEvents.sleigh,
+      dogWalker: !!streetEvents.dogWalker,
+      carolers: streetEvents.carolers.map(c => Math.round(c.x)),
+      snowfall: streetEvents.snowfall ? streetEvents.snowfall.state : null,
+      sledge: !!streetEvents.sledge,
+      delivery: !!streetEvents.delivery,
+      boxes: streetEvents.presentBoxes.length,
+      reindeer: !!streetEvents.reindeer,
+      plough: !!streetEvents.plough,
+      snowbanks: streetEvents.snowbanks.length,
+      goldenBaubles: streetEvents.eventBaubles.length
+    });
+    window.__testForceEvent = id => {
+      const def = STREET_EVENTS.find(event => event.id === id);
+      if (!def) return false;
+      clearStreetEventEntities();
+      streetEvents.warningDef = { def, paramSeed: hashLevelSeed('force-' + id) >>> 0 };
+      streetEvents.phase = 'warning';
+      streetEvents.warningTimer = 0;
+      activateStreetEvent();
+      return true;
+    };`, context, { timeout: 2000 });
+
+  return { elements, frameQueue, windowHandlers, documentHandlers, context };
+}
+
+module.exports = { root, html, helperScript, createContext };
