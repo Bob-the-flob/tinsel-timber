@@ -17,7 +17,8 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 - Choose Easy, Normal, or Hard before starting. Higher difficulty increases hazard damage; Easy reduces it.
 - Collect glowing shield stars to absorb one hit each, and collect baubles within five seconds to build score-boosting streaks.
 - The campaign has five sequential levels: Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard, and Home Stretch. Reach each glowing gate and continue from the level-clear screen.
-- Tree fullness, baubles, shields, and score carry between levels; losing all tree fullness restarts the campaign.
+- Choose a text seed and select **Generate Level** for a repeatable procedural route, or leave the seed blank for a random one. The seed is shown during play and on the results screen; the victory screen can also launch another random route.
+- Tree fullness, baubles, shields, and score carry between campaign levels; losing all tree fullness restarts the current run.
 - Your personal-best score is saved in this browser when storage is available.
 - The route includes mandatory rests, hazards, crossings, and collectibles; the title screen summarizes these rules.
 
@@ -38,3 +39,4 @@ node --test
 5. Toggle sound, complete or fail a run, and check that only the relevant end screen appears.
 6. On victory, verify that the displayed score rows—including cocoa bonus points—sum to the final score and that a new best is saved.
 7. While holding a movement key, switch away from the page and return; input should not remain stuck.
+8. Generate a level with a fixed seed twice and confirm the obstacle layout repeats; leave the seed blank to verify a random seed is generated and displayed.

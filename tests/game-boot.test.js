@@ -105,7 +105,7 @@ function createContext(helperMode) {
     };`, context, { timeout: 2000 });
   }
   for (const script of inlineScripts) vm.runInNewContext(script, context, { timeout: 2000 });
-  vm.runInNewContext('window.__testBaubles = baubles; window.__testPlayer = player; window.__testLogic = gameLogic; window.__testLevels = LEVELS; window.__testLevelIndex = () => levelIndex; window.__testUpdate = update; window.__testState = () => gameState;', context);
+  vm.runInNewContext('window.__testBaubles = baubles; window.__testPlayer = player; window.__testLogic = gameLogic; window.__testLevels = LEVELS; window.__testActiveLevels = () => activeLevels; window.__testSeed = () => activeSeed; window.__testRunMode = () => runMode; window.__testLayout = () => JSON.stringify({ trenches, platforms, icePatches, cocoaStands, trafficCrossings, dogs, pedestrians, fallingHazards, baubles, shieldPickups, buildings }); window.__testLevelIndex = () => levelIndex; window.__testUpdate = update; window.__testState = () => gameState;', context);
 
   return { elements, frameQueue, windowHandlers, documentHandlers, context };
 }
@@ -168,4 +168,39 @@ test('campaign advances through all five levels and awards victory at home', () 
   assert.equal(context.__testState(), 'VICTORY');
   assert.equal(elements.get('victoryOverlay').classList.contains('hidden'), false);
   assert.equal(elements.get('victoryTitle').textContent, 'ALL FIVE LEVELS CLEARED!');
+});
+
+test('seeded level generation is repeatable and blank seeds receive a random seed', () => {
+  function startWithSeed(seed) {
+    const game = createContext('current');
+    game.elements.get('levelSeedInput').value = seed;
+    game.elements.get('generateLevelBtn').dispatch('click');
+    return game;
+  }
+
+  const first = startWithSeed('winter-route-42');
+  const repeat = startWithSeed('winter-route-42');
+  const different = startWithSeed('winter-route-43');
+
+  assert.equal(first.context.__testRunMode(), 'seeded');
+  assert.equal(first.context.__testSeed(), 'winter-route-42');
+  assert.equal(first.context.__testActiveLevels().length, 1);
+  assert.equal(first.context.__testLayout(), repeat.context.__testLayout(), 'matching seeds should produce identical layouts');
+  assert.notEqual(first.context.__testLayout(), different.context.__testLayout(), 'different seeds should change the generated layout');
+  assert.equal(first.context.__testBaubles.length, 15);
+
+  const seededLevel = first.context.__testActiveLevels()[0];
+  first.context.__testPlayer.x = seededLevel.endX - first.context.__testPlayer.w + 1;
+  first.context.__testUpdate(0);
+  assert.equal(first.context.__testState(), 'VICTORY');
+  assert.equal(first.elements.get('victoryTitle').textContent, 'SEEDED LEVEL COMPLETE!');
+  assert.match(first.elements.get('victorySubtitle').textContent, /winter-route-42/);
+
+  first.elements.get('newSeededLevelBtn').dispatch('click');
+  assert.equal(first.context.__testState(), 'PLAYING');
+  assert.notEqual(first.context.__testSeed(), 'winter-route-42', 'the victory action should launch a new random seed');
+
+  const random = startWithSeed('');
+  assert.match(random.context.__testSeed(), /^FIR-[A-Z0-9]+$/);
+  assert.equal(random.elements.get('levelSeedInput').value, random.context.__testSeed());
 });

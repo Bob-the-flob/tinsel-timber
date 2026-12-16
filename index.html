@@ -295,6 +295,62 @@
       padding: 8px 12px;
       font: inherit;
     }
+    .seeded-level-picker {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      text-align: left;
+    }
+    .seeded-level-picker > label {
+      display: block;
+      margin-bottom: 7px;
+      color: #e2e8f0;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    .seed-input-row {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+    }
+    #levelSeedInput {
+      flex: 1;
+      min-width: 0;
+      padding: 11px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      outline: none;
+      background: #0f172a;
+      color: #f8fafc;
+      font: inherit;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    #levelSeedInput:focus {
+      border-color: #67e8f9;
+      box-shadow: 0 0 0 3px rgba(103, 232, 249, 0.18);
+    }
+    #generateLevelBtn {
+      padding: 11px 19px;
+      font-size: 0.95rem;
+      white-space: nowrap;
+    }
+    .seed-hint {
+      margin-top: 6px;
+      color: #94a3b8;
+      font-size: 0.77rem;
+      line-height: 1.35;
+    }
+    .end-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .end-actions .btn {
+      font-size: 0.98rem;
+      padding: 11px 22px;
+    }
 
     /* Touch Controls for mobile/tablet */
     #touchControls {
@@ -355,6 +411,12 @@
       border-color: #bbf7d0;
     }
     @media (max-width: 640px) {
+      .seed-input-row {
+        flex-direction: column;
+      }
+      #generateLevelBtn {
+        width: 100%;
+      }
       .level-roadmap {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -445,7 +507,15 @@
             Clear each glowing gate to move on. Your tree, collected baubles, shields, and score carry through the whole campaign.
           </div>
         </div>
-        <button id="startBtn" class="btn btn-green">▶ Start Carrying Tree</button>
+        <button id="startBtn" class="btn btn-green" type="button">▶ Start 5-Level Campaign</button>
+        <div class="seeded-level-picker">
+          <label for="levelSeedInput">Or generate a new seeded level</label>
+          <div class="seed-input-row">
+            <input id="levelSeedInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Enter a seed, or leave blank for random" aria-describedby="seedHint" />
+            <button id="generateLevelBtn" class="btn" type="button">🎲 Generate Level</button>
+          </div>
+          <p class="seed-hint" id="seedHint">The same seed always creates the same obstacle layout. Blank seeds are randomized and shown when the level starts.</p>
+        </div>
       </div>
     </div>
 
@@ -532,7 +602,10 @@
           </div>
         </div>
 
-        <button id="playAgainBtn" class="btn btn-green">🎄 Play Again</button>
+        <div class="end-actions">
+          <button id="playAgainBtn" class="btn btn-green" type="button">🎄 Play Again</button>
+          <button id="newSeededLevelBtn" class="btn" type="button">🎲 New Random Level</button>
+        </div>
       </div>
     </div>
   </div>
@@ -848,6 +921,7 @@
     };
 
     window.addEventListener('keydown', (e) => {
+      if (e.target === document.getElementById('levelSeedInput')) return;
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' ', 'Escape'].includes(e.key) || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
         e.preventDefault();
       }
@@ -1075,6 +1149,54 @@
         sky: { top: '#27152c', middle: '#59405d', horizon: '#9a6e73' }
       })
     ]);
+    let activeLevels = LEVELS;
+    let runMode = 'campaign';
+    let activeSeed = '';
+
+    function hashLevelSeed(seed) {
+      const text = String(seed);
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return (hash >>> 0) || 1;
+    }
+
+    function createSeededRandom(seed) {
+      let state = seed >>> 0;
+      return function () {
+        state = (state + 0x6D2B79F5) | 0;
+        let value = state;
+        value = Math.imul(value ^ (value >>> 15), value | 1);
+        value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+        return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function createSeededLevel(seed) {
+      const theme = LEVELS[hashLevelSeed(seed) % LEVELS.length];
+      return Object.freeze({
+        name: 'Seeded Level',
+        startX: 150,
+        endX: HOME_X + 35,
+        clearMessage: `Seed ${seed} cleared! Try another seed to rearrange the route.`,
+        accent: theme.accent,
+        sky: theme.sky
+      });
+    }
+
+    function makeRandomLevelSeed() {
+      let value;
+      if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        const randomValue = new Uint32Array(1);
+        window.crypto.getRandomValues(randomValue);
+        value = randomValue[0];
+      } else {
+        value = Math.floor(Math.random() * 0x100000000) >>> 0;
+      }
+      return `FIR-${value.toString(36).toUpperCase()}`;
+    }
 
     function getGroundY() {
       const offset = viewHeight < 460 ? 78 : BASE_GROUND_OFFSET;
@@ -1313,6 +1435,189 @@
           lampPosts.push({ x: lx });
         }
       }
+
+      if (runMode === 'seeded') generateSeededLevel(activeSeed);
+    }
+
+    function generateSeededLevel(seed) {
+      const random = createSeededRandom(hashLevelSeed(seed));
+      const randomInt = (min, max) => min + Math.floor(random() * (max - min + 1));
+      const trenchLabels = ['PINE PIPE', 'FROST DRAIN', 'OLD TOWN DIG', 'CABLE RUN', 'SNOWY SEWER'];
+      const coatColors = ['#475569', '#334155', '#52525b', '#3f3f46', '#1e293b', '#4b5563'];
+      const scarfColors = ['#f43f5e', '#eab308', '#38bdf8', '#a855f7', '#fb923c', '#10b981'];
+
+      trenches = [];
+      platforms = [];
+      icePatches = [];
+      cocoaStands = [];
+      trafficCrossings = [];
+      dogs = [];
+      pedestrians = [];
+      fallingHazards = [];
+      baubles = [];
+      shieldPickups = [];
+
+      // Each sector gets a seeded route feature; companion hazards vary independently.
+      for (let sector = 0; sector < 12; sector++) {
+        const sectorStart = 520 + sector * 570;
+        const featureX = sectorStart + randomInt(55, 290);
+        const featureType = randomInt(0, 4);
+
+        if (featureType === 0) {
+          const width = randomInt(125, 180);
+          trenches.push({
+            x: featureX,
+            w: width,
+            depth: randomInt(78, 100),
+            label: trenchLabels[randomInt(0, trenchLabels.length - 1)]
+          });
+        } else if (featureType === 1) {
+          const width = randomInt(215, 265);
+          trafficCrossings.push({
+            x: featureX,
+            w: width,
+            cycleDuration: 7.4 + random() * 2.2,
+            greenDuration: 3.5 + random() * 0.8,
+            timer: random() * 8,
+            carSpawnTimer: 0.45 + random() * 1.1,
+            jumpViolationCooldown: 0
+          });
+        } else if (featureType === 2) {
+          icePatches.push({ x: featureX + 30, w: randomInt(105, 160) });
+          platforms.push({
+            x: featureX + 225,
+            yOffset: randomInt(72, 92),
+            w: randomInt(112, 142),
+            h: 16,
+            style: random() < 0.5 ? 'crate' : 'scaffold'
+          });
+        } else if (featureType === 3) {
+          fallingHazards.push({
+            x: featureX + randomInt(-24, 34),
+            spawnYOffset: randomInt(290, 335),
+            y: 0,
+            vy: 0,
+            period: 2.6 + random() * 1.2,
+            timer: random() * 1.2,
+            active: false,
+            type: random() < 0.5 ? 'icicle' : 'brick'
+          });
+        } else {
+          cocoaStands.push({ x: featureX, used: false });
+        }
+
+        if (sector % 3 === 1) {
+          platforms.push({
+            x: sectorStart + randomInt(70, 270),
+            yOffset: randomInt(74, 94),
+            w: randomInt(110, 145),
+            h: 16,
+            style: random() < 0.5 ? 'crate' : 'scaffold'
+          });
+        }
+
+        if (sector % 2 === 0) {
+          const homeX = featureX + randomInt(-90, 95);
+          dogs.push({
+            x: homeX,
+            homeX,
+            range: randomInt(85, 155),
+            dir: random() < 0.5 ? -1 : 1,
+            w: 36,
+            h: 24,
+            state: 'PATROL',
+            biteCooldown: 0,
+            barkTimer: 0
+          });
+        } else {
+          const homeX = featureX + randomInt(-70, 100);
+          const minX = Math.max(220, homeX - randomInt(50, 90));
+          const maxX = Math.min(HOME_X - 340, homeX + randomInt(100, 180));
+          pedestrians.push({
+            x: Math.max(minX, Math.min(maxX, homeX)),
+            minX,
+            maxX,
+            dir: random() < 0.5 ? -1 : 1,
+            speed: randomInt(58, 88),
+            w: 26,
+            h: 52,
+            coat: coatColors[randomInt(0, coatColors.length - 1)],
+            scarf: scarfColors[randomInt(0, scarfColors.length - 1)],
+            step: random() * Math.PI * 2
+          });
+        }
+      }
+
+      // Keep a consistent collectible count for perfect-run scoring, but vary their routes/heights.
+      for (let i = 0; i < 15; i++) {
+        const x = 430 + i * 465 + randomInt(0, 90);
+        baubles.push({
+          x,
+          yOffset: randomInt(46, 136),
+          r: 12,
+          collected: false,
+          color: BAUBLE_COLORS[i % BAUBLE_COLORS.length],
+          bobPhase: i * 0.65 + random() * 0.4
+        });
+      }
+
+      for (let i = 0; i < 6; i++) {
+        shieldPickups.push({
+          x: 820 + i * 1120 + randomInt(0, 130),
+          yOffset: randomInt(50, 74),
+          r: 14,
+          collected: false,
+          bobPhase: i * 0.9 + random() * 0.3
+        });
+      }
+
+      trenches.sort((a, b) => a.x - b.x);
+      groundSegments = [];
+      let cursor = -100;
+      for (const trench of trenches) {
+        groundSegments.push({ x: cursor, w: trench.x - cursor });
+        cursor = trench.x + trench.w;
+      }
+      groundSegments.push({ x: cursor, w: WORLD_WIDTH - cursor + 400 });
+
+      // Seed the skyline too, so the same seed reproduces both the route and scenery.
+      buildings = [];
+      let buildingX = -120;
+      const wallColors = ['#1e293b', '#27354f', '#2c253d', '#1f333d', '#312638', '#223046'];
+      while (buildingX < WORLD_WIDTH + 300) {
+        const width = randomInt(135, 229);
+        const height = randomInt(185, 359);
+        const windows = [];
+        const cols = Math.floor((width - 28) / 30);
+        const rows = Math.floor((height - 55) / 38);
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            windows.push({
+              rx: 18 + col * 30,
+              ry: 24 + row * 38,
+              lit: random() > 0.32,
+              warm: random() > 0.25
+            });
+          }
+        }
+        buildings.push({
+          x: buildingX,
+          w: width,
+          h: height,
+          color: wallColors[buildings.length % wallColors.length],
+          windows,
+          hasWreath: random() > 0.45,
+          hasGarland: random() > 0.4
+        });
+        buildingX += width + 14;
+      }
+
+      lampPosts = [];
+      for (let x = 320; x < HOME_X - 180; x += 340) {
+        const nearHole = trenches.some(trench => x > trench.x - 45 && x < trench.x + trench.w + 45);
+        const nearRoad = trafficCrossings.some(crossing => x > crossing.x - 30 && x < crossing.x + crossing.w + 30);
+        if (!nearHole && !nearRoad) lampPosts.push({ x });
+      }
     }
 
     // ----------------------------------------------------------------------------
@@ -1429,8 +1734,12 @@
       gameState = 'VICTORY';
       clearInputState();
       document.getElementById('pauseBtn').classList.add('hidden');
-      document.getElementById('victoryTitle').textContent = 'ALL FIVE LEVELS CLEARED!';
-      document.getElementById('victorySubtitle').textContent = 'You made it all the way home with your Christmas tree. Great carrying!';
+      document.getElementById('victoryTitle').textContent = runMode === 'seeded'
+        ? 'SEEDED LEVEL COMPLETE!'
+        : 'ALL FIVE LEVELS CLEARED!';
+      document.getElementById('victorySubtitle').textContent = runMode === 'seeded'
+        ? `Seed ${activeSeed} brought you home. Try another seed for a different route.`
+        : 'You made it all the way home with your Christmas tree. Great carrying!';
       sfx.sfxVictory();
 
       const score = gameLogic.calculateScore({
@@ -1488,19 +1797,19 @@
 
     function completeCurrentLevel() {
       if (!gameLogic.canEndRun(gameState)) return;
-      if (levelIndex >= LEVELS.length - 1) {
+      if (levelIndex >= activeLevels.length - 1) {
         triggerVictory();
         return;
       }
 
-      const level = LEVELS[levelIndex];
-      const nextLevel = LEVELS[levelIndex + 1];
+      const level = activeLevels[levelIndex];
+      const nextLevel = activeLevels[levelIndex + 1];
       gameState = 'LEVEL_COMPLETE';
       clearInputState();
       player.x = level.endX - player.w;
       player.vx = 0;
       document.getElementById('pauseBtn').classList.add('hidden');
-      document.getElementById('levelCompleteBadge').textContent = `LEVEL ${levelIndex + 1} / ${LEVELS.length} COMPLETE`;
+      document.getElementById('levelCompleteBadge').textContent = `LEVEL ${levelIndex + 1} / ${activeLevels.length} COMPLETE`;
       document.getElementById('levelCompleteTitle').textContent = `${level.name.toUpperCase()} CLEARED!`;
       document.getElementById('levelCompleteSummary').textContent = level.clearMessage;
       document.getElementById('levelCarryoverSummary').textContent =
@@ -1511,7 +1820,7 @@
     }
 
     function continueToNextLevel() {
-      if (gameState !== 'LEVEL_COMPLETE' || levelIndex >= LEVELS.length - 1) return;
+      if (gameState !== 'LEVEL_COMPLETE' || levelIndex >= activeLevels.length - 1) return;
       levelIndex += 1;
       document.getElementById('levelCompleteOverlay').classList.add('hidden');
       gameState = 'PLAYING';
@@ -1986,7 +2295,7 @@
       const targetCamX = Math.max(0, Math.min(WORLD_WIDTH - viewWidth, player.x - viewWidth * 0.34));
       cameraX += (targetCamX - cameraX) * Math.min(1, 8 * dt);
 
-      if (gameLogic.canEndRun(gameState) && player.x + player.w >= LEVELS[levelIndex].endX) {
+      if (gameLogic.canEndRun(gameState) && player.x + player.w >= activeLevels[levelIndex].endX) {
         completeCurrentLevel();
       }
     }
@@ -1998,7 +2307,7 @@
       const gy = getGroundY();
 
       // 1. Evening Winter Sky Gradient (each level gets its own colorway)
-      const level = LEVELS[levelIndex];
+      const level = activeLevels[levelIndex];
       const skyGrad = ctx.createLinearGradient(0, 0, 0, gy);
       skyGrad.addColorStop(0, level.sky.top);
       skyGrad.addColorStop(0.55, level.sky.middle);
@@ -2161,10 +2470,10 @@
 
       // 9. Cozy Destination House at HOME_X and glowing gates between levels
       drawDestinationHouse(ctx, HOME_X, gy);
-      for (let i = 0; i < LEVELS.length - 1; i++) {
-        const gateX = LEVELS[i].endX - player.w * 0.5;
+      for (let i = 0; i < activeLevels.length - 1; i++) {
+        const gateX = activeLevels[i].endX - player.w * 0.5;
         if (gateX < cameraX - 120 || gateX > cameraX + viewWidth + 120) continue;
-        drawLevelGate(ctx, gateX, gy, LEVELS[i], i);
+        drawLevelGate(ctx, gateX, gy, activeLevels[i], i);
       }
 
       // 10. Collectible Baubles
@@ -2497,7 +2806,7 @@
       c.textAlign = 'center';
       c.font = '900 8px sans-serif';
       c.fillStyle = '#cbd5e1';
-      c.fillText(`LEVEL ${index + 1} / ${LEVELS.length}`, x, gy - 146);
+      c.fillText(`LEVEL ${index + 1} / ${activeLevels.length}`, x, gy - 146);
       c.font = '900 9px sans-serif';
       c.fillStyle = level.accent;
       c.fillText(level.name.toUpperCase(), x, gy - 132);
@@ -2908,10 +3217,13 @@
         c.roundRect(progX, progY, progW, 20, 10);
         c.fill();
 
-        const activeLevel = LEVELS[levelIndex];
+        const activeLevel = activeLevels[levelIndex];
         const progress = Math.max(0, Math.min(1,
           (player.x - activeLevel.startX) / (activeLevel.endX - activeLevel.startX)
         ));
+        const levelLabel = runMode === 'seeded'
+          ? `SEED ${activeSeed.length > 12 ? `${activeSeed.slice(0, 12)}…` : activeSeed}`
+          : activeLevel.name.toUpperCase();
         c.fillStyle = activeLevel.accent;
         c.beginPath();
         c.roundRect(progX + 4, progY + 4, Math.max(10, (progW - 8) * progress), 12, 6);
@@ -2921,7 +3233,7 @@
         c.fillStyle = '#f8fafc';
         c.textAlign = 'center';
         c.fillText(
-          `LEVEL ${levelIndex + 1}/${LEVELS.length} · ${activeLevel.name.toUpperCase()} · ${Math.round(progress * 100)}%`,
+          `LEVEL ${levelIndex + 1}/${activeLevels.length} · ${levelLabel} · ${Math.round(progress * 100)}%`,
           viewWidth * 0.5,
           progY + 13.5
         );
@@ -3021,7 +3333,10 @@
       gameState = 'PAUSED';
       clearInputState();
       document.getElementById('pauseBtn').classList.add('hidden');
-      document.getElementById('pauseSummary').textContent = `Level ${levelIndex + 1} of ${LEVELS.length}: ${LEVELS[levelIndex].name}. Challenge: ${currentDifficulty.name}. Your run is waiting right here.`;
+      const levelSummary = runMode === 'seeded'
+        ? `Seeded level ${activeSeed}`
+        : `Level ${levelIndex + 1} of ${activeLevels.length}: ${activeLevels[levelIndex].name}`;
+      document.getElementById('pauseSummary').textContent = `${levelSummary}. Challenge: ${currentDifficulty.name}. Your run is waiting right here.`;
       document.getElementById('pauseOverlay').classList.remove('hidden');
       document.getElementById('resumeBtn').focus();
     }
@@ -3034,10 +3349,9 @@
       canvas.focus();
     }
 
-    function startNewRun() {
+    function launchConfiguredRun() {
       sfx.unlock();
       clearInputState();
-      levelIndex = 0;
       currentDifficulty = gameLogic.getDifficulty(document.getElementById('difficultySelect').value);
       resetGame();
       document.getElementById('startOverlay').classList.add('hidden');
@@ -3050,13 +3364,45 @@
       canvas.focus();
     }
 
+    function startNewRun() {
+      runMode = 'campaign';
+      activeSeed = '';
+      activeLevels = LEVELS;
+      levelIndex = 0;
+      launchConfiguredRun();
+    }
+
+    function startSeededRun(seedValue) {
+      const seedInput = document.getElementById('levelSeedInput');
+      const requestedSeed = seedValue === undefined ? seedInput.value : seedValue;
+      activeSeed = String(requestedSeed).trim() || makeRandomLevelSeed();
+      seedInput.value = activeSeed;
+      runMode = 'seeded';
+      activeLevels = [createSeededLevel(activeSeed)];
+      levelIndex = 0;
+      launchConfiguredRun();
+    }
+
+    function restartCurrentRun() {
+      if (runMode === 'seeded') startSeededRun(activeSeed);
+      else startNewRun();
+    }
+
     document.getElementById('startBtn').addEventListener('click', startNewRun);
+    document.getElementById('generateLevelBtn').addEventListener('click', () => startSeededRun());
+    document.getElementById('levelSeedInput').addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        startSeededRun();
+      }
+    });
     document.getElementById('pauseBtn').addEventListener('click', pauseGame);
     document.getElementById('resumeBtn').addEventListener('click', resumeGame);
     document.getElementById('continueLevelBtn').addEventListener('click', continueToNextLevel);
-    document.getElementById('restartPausedBtn').addEventListener('click', startNewRun);
-    document.getElementById('retryBtn').addEventListener('click', startNewRun);
-    document.getElementById('playAgainBtn').addEventListener('click', startNewRun);
+    document.getElementById('restartPausedBtn').addEventListener('click', restartCurrentRun);
+    document.getElementById('retryBtn').addEventListener('click', restartCurrentRun);
+    document.getElementById('playAgainBtn').addEventListener('click', restartCurrentRun);
+    document.getElementById('newSeededLevelBtn').addEventListener('click', () => startSeededRun(''));
 
     function gameLoop(timestamp) {
       if (!lastTimestamp) lastTimestamp = timestamp;
