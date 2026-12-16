@@ -137,6 +137,13 @@ for (const helperMode of ['current', 'missing', 'stale']) {
     assert.equal(context.__testBaubles[0].collected, true, 'player should collect the first bauble without crashing');
     assert.equal(context.__testPlayer.baubleCombo, 1);
     assert.equal(typeof context.__testLogic.registerBaubleCombo, 'function');
+
+    elements.get('pauseBtn').dispatch('click');
+    elements.get('backToMenuBtn').dispatch('click');
+    assert.equal(elements.get('pauseOverlay').classList.contains('hidden'), true);
+    assert.equal(elements.get('startOverlay').classList.contains('hidden'), false);
+    assert.equal(elements.get('pauseBtn').classList.contains('hidden'), true);
+    assert.equal(context.__testState(), 'START');
   });
 }
 
