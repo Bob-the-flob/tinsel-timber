@@ -88,7 +88,8 @@ test('seeded level generation is repeatable and blank seeds receive a random see
   assert.equal(first.context.__testActiveLevels().length, 1);
   assert.equal(first.context.__testLayout(), repeat.context.__testLayout(), 'matching seeds should produce identical layouts');
   assert.notEqual(first.context.__testLayout(), different.context.__testLayout(), 'different seeds should change the generated layout');
-  assert.equal(first.context.__testBaubles.length, 15);
+  assert.equal(first.context.__testBaubles.length, 75, 'five biome stretches contribute 15 baubles each');
+  assert.equal(first.context.__testBiomeSegments().length, 5);
 
   const seededLevel = first.context.__testActiveLevels()[0];
   first.context.__testPlayer.x = seededLevel.endX - first.context.__testPlayer.w + 1;

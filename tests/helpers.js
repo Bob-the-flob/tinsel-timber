@@ -115,7 +115,35 @@ function createContext(helperMode) {
     window.__testActiveLevels = () => activeLevels;
     window.__testSeed = () => activeSeed;
     window.__testRunMode = () => runMode;
-    window.__testLayout = () => JSON.stringify({ trenches, platforms, icePatches, cocoaStands, trafficCrossings, dogs, pedestrians, fallingHazards, baubles, shieldPickups, buildings });
+    window.__testLayout = () => JSON.stringify({
+      trenches, platforms, icePatches, cocoaStands, trafficCrossings, dogs, pedestrians, fallingHazards, baubles, shieldPickups, buildings,
+      biomeSegments: biomeSegments.map(s => [s.biomeId, s.startX, s.endX]),
+      marketStalls, archways, trams, pistons, barrierCarts, snowdrifts, helpers, bunting, lampPosts
+    });
+    window.__testBiomeSegments = () => biomeSegments.map(s => ({ id: s.biome.id, name: s.biome.name, startX: s.startX, endX: s.endX }));
+    window.__testBiomeIds = BIOMES.map(b => b.id);
+    window.__testBiomeNames = BIOMES.map(b => b.name);
+    window.__testPlanSeeded = seedText => planBiomeSegments(seedText).map(s => ({ biomeId: s.biomeId, length: s.length }));
+    window.__testSkyPalette = x => skyPaletteAt(x);
+    window.__testBiomeAt = x => biomeAt(x).id;
+    window.__testMinBiomeLength = MIN_SEEDED_BIOME_LENGTH;
+    window.__testCampaignLengths = CAMPAIGN_LEVEL_LENGTHS.slice();
+    window.__testEntities = () => JSON.stringify({
+      marketStalls: marketStalls.length,
+      shoppers: pedestrians.filter(p => p.carrying === 'present').length,
+      archways: archways.length,
+      trams: trams.map(t => ({ x: t.x, minX: t.minX, maxX: t.maxX })),
+      pistons: pistons.map(p => ({ x: p.x, period: p.period })),
+      barrierCarts: barrierCarts.map(c => ({ x: c.x, minX: c.minX, maxX: c.maxX })),
+      snowdrifts: snowdrifts.map(d => ({ x: d.x, w: d.w })),
+      helpers: helpers.map(h => ({ x: h.x, yOffset: h.yOffset, used: h.used })),
+      bunting: bunting.length,
+      movingPlatforms: platforms.filter(p => p.motion).map(p => ({ x: p.x, motion: p.motion.axis })),
+      hillTerraces: platforms.filter(p => p.style === 'hill').map(p => ({ x: p.x, yOffset: p.yOffset, w: p.w })),
+      icePatches: icePatches.map(i => ({ x: i.x, w: i.w })),
+      homeX: HOME_X,
+      worldWidth
+    });
     window.__testLevelIndex = () => levelIndex;
     window.__testUpdate = update;
     window.__testState = () => gameState;

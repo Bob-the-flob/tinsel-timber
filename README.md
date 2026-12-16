@@ -16,9 +16,19 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 - **Sound effects:** M or the sound button.
 - Choose Easy, Normal, or Hard before starting. Higher difficulty increases hazard damage; Easy reduces it.
 - Collect glowing shield stars to absorb one hit each, and collect baubles within five seconds to build score-boosting streaks.
+- **Five city biomes with signature mechanics:** every level stretch is one of five biomes, and their backgrounds (sky, skyline, street) blend together across the borders.
+
+  | Biome | Signature mechanic | Atmosphere |
+  | --- | --- | --- |
+  | **Market Mile** | Moving crowds, market stalls and shoppers carrying presents | Warm, lively and welcoming |
+  | **Old Town Crossings** | Narrow passages, passing trams and cobblestone streets | Traditional European Christmas |
+  | **Metro Dig** | Moving construction platforms, temporary barriers and timed machinery | Chaotic urban construction |
+  | **Frostbite Boulevard** | Slippery ice, snowdrifts and gusts of wind | Cold, challenging winter storm |
+  | **Home Stretch** (campaign over) | Neighbours helping, festive street celebrations and a final hill | Heartwarming, celebratory finale |
 - **Random street events:** roughly every 30–60 seconds the street briefly surprises you — Santa's sleigh drops golden baubles, a sudden blizzard blows you along, a dog walker's tangled leads snap at you, carollers heal you while you rest beside them, rooftops dump snow, a runaway sledge demands a well-timed jump, a delivery driver scatters presents, an escaped reindeer charges through, a snowplough leaves slowing snowbanks, and the Christmas lights doubling bauble value switch on. Each event shows a flashing warning banner and plays an audio cue first, then lasts only a few seconds. Seeded runs derive the whole event schedule from the seed, so the same seed replays the same events at the same points in the run.
-- The campaign has five sequential levels: Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard, and Home Stretch. Reach each glowing gate and continue from the level-clear screen.
-- Choose a text seed and select **Generate Level** for a repeatable procedural route, or leave the seed blank for a random one. The seed is shown during play and on the results screen; the victory screen can also launch another random route.
+- The campaign works as five sequential mini-levels — one biome each: Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard, and Home Stretch. Reach each glowing gate and continue from the level-clear screen. Every level is procedurally generated from a fixed campaign seed and is roughly five times longer than the original release's levels.
+- Choose a text seed and select **Generate Level** for a repeatable procedural route, or leave the seed blank for a random one. Seeded routes stitch together all five biomes (the four journey districts in a seeded shuffle, Home Stretch always last), each stretch at least 6,000px long with blended backgrounds at the borders. The seed is shown during play and on the results screen; the victory screen can also launch another random route.
+- Each biome stretch hides 15 baubles (75 in total) plus shield stars and cocoa stands. Collect every bauble at 100% tree fullness for the Golden Star.
 - Tree fullness, baubles, shields, and score carry between campaign levels; losing all tree fullness restarts the current run.
 - Your personal-best score is saved in this browser when storage is available.
 - The route includes mandatory rests, hazards, crossings, and collectibles; the title screen summarizes these rules.
@@ -41,5 +51,7 @@ node --test
 6. On victory, verify that the displayed score rows—including cocoa bonus points—sum to the final score and that a new best is saved.
 7. While holding a movement key, switch away from the page and return; input should not remain stuck.
 8. Generate a level with a fixed seed twice and confirm the obstacle layout repeats; leave the seed blank to verify a random seed is generated and displayed.
-9. Play for a couple of minutes and confirm a street-event warning banner and sound cue appear roughly every 30–60 seconds before an event starts, and that the event banner counts down while it runs.
-10. Generate the same seed twice and confirm the same street events trigger in the same order at the same times; try a different seed to confirm the schedule changes.
+9. Play through a seeded route and confirm the sky, skyline and street blend smoothly into new colours at each biome border, with a floating name banner announcing each new biome.
+10. In Metro Dig, ride a moving construction platform and dodge a slam press and a rolling barrier cart; in Old Town, wait out a passing tram in a narrow archway; in Frostbite, let a wind gust push you across an icy patch; on the Home Stretch, climb the final hill past cheering neighbours to the house.
+11. Play for a couple of minutes and confirm a street-event warning banner and sound cue appear roughly every 30–60 seconds before an event starts, and that the event banner counts down while it runs.
+12. Generate the same seed twice and confirm the same street events trigger in the same order at the same times; try a different seed to confirm the schedule changes.
