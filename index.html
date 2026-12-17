@@ -828,6 +828,38 @@
         this.playNoise(0.2, 0.14, 700);
       }
 
+      // --- Subtle resting-animation cues ---
+      sfxRestPop() {
+        this.playTone(340, 'triangle', 0.045, 0.07, 150);
+      }
+
+      sfxRestBranchSlap() {
+        this.playNoise(0.09, 0.08, 1200);
+        this.playTone(170, 'triangle', 0.06, 0.06, 95);
+      }
+
+      sfxRestSlip() {
+        this.playTone(320, 'sine', 0.14, 0.07, 680);
+        this.playNoise(0.12, 0.05, 2200);
+      }
+
+      sfxRestBird() {
+        this.playTone(880, 'triangle', 0.07, 0.05, 620);
+      }
+
+      sfxRestRpsShoot() {
+        this.playTone(440, 'sine', 0.05, 0.06);
+        this.playTone(587, 'sine', 0.07, 0.07, null, 0.05);
+      }
+
+      sfxRestWatch() {
+        this.playTone(1320, 'sine', 0.04, 0.04);
+      }
+
+      sfxRestPuff() {
+        this.playNoise(0.10, 0.04, 1600);
+      }
+
       sfxVictory() {
         const notes = [
           [392, 0.18, 0.00],
@@ -1522,6 +1554,7 @@
       // Roll the random street event schedule for this run (seeded runs replay
       // the exact same events; campaign runs randomise theirs).
       initStreetEvents();
+      resetRestAnimations();
     }
 
     function buildWorld() {
@@ -3192,6 +3225,1081 @@
     }
 
     // ----------------------------------------------------------------------------
+    // 6C. LITTLE RESTING ANIMATIONS & OCCASIONAL SPEECH BUBBLES
+    // ----------------------------------------------------------------------------
+    // Purely visual personality played during the existing 1.5s mandatory rest.
+    // Never alters rest duration, movement, physics, hitboxes, or hazard damage.
+    const CARRIER_STYLES = Object.freeze([
+      Object.freeze({ jacket: '#ef4444', trim: '#fde047', scarf: '#22c55e', glove: '#fde047' }), // Rear (trunk)
+      Object.freeze({ jacket: '#2563eb', trim: '#f8fafc', scarf: '#ef4444', glove: '#fb923c' })  // Front (tip)
+    ]);
+
+    const REST_ANIMATIONS = Object.freeze([
+      Object.freeze({ id: 'rubHands',          category: 'basic' }),
+      Object.freeze({ id: 'drinkThermos',      category: 'basic' }),
+      Object.freeze({ id: 'adjustGloves',      category: 'basic' }),
+      Object.freeze({ id: 'shakeSnow',         category: 'basic' }),
+      Object.freeze({ id: 'straightenTree',    category: 'basic' }),
+      Object.freeze({ id: 'complainHeavy',     category: 'basic' }),
+      Object.freeze({ id: 'annoyedLook',       category: 'basic' }),
+      Object.freeze({ id: 'scareDogs',         category: 'basic', contextual: true }),
+      Object.freeze({ id: 'blowHandsStamp',    category: 'warmup' }),
+      Object.freeze({ id: 'pullScarf',         category: 'warmup' }),
+      Object.freeze({ id: 'quickStretch',      category: 'warmup' }),
+      Object.freeze({ id: 'pickNeedle',        category: 'maintenance' }),
+      Object.freeze({ id: 'branchSmack',       category: 'maintenance' }),
+      Object.freeze({ id: 'peekBranches',      category: 'maintenance' }),
+      Object.freeze({ id: 'rockPaperScissors', category: 'interaction' }),
+      Object.freeze({ id: 'shareThermos',      category: 'interaction' }),
+      Object.freeze({ id: 'passMitten',        category: 'interaction' }),
+      Object.freeze({ id: 'shooBird',          category: 'environment' }),
+      Object.freeze({ id: 'checkWatchPhone',   category: 'environment' }),
+      Object.freeze({ id: 'slipIce',           category: 'environment' })
+    ]);
+
+    const REST_GENERAL_QUIPS = Object.freeze([
+      "You said it wasn't that heavy.",
+      'Are we nearly there?',
+      "Next year we're buying a plastic one.",
+      "I can't feel my fingers.",
+      'Did you remember the tree stand?'
+    ]);
+
+    const REST_SHOO_DOG_LINES = Object.freeze([
+      'Hey! Shoo!',
+      'Shoo! Back off!',
+      'Not the tree! Shoo!'
+    ]);
+
+    const restAnim = {
+      rng: Math.random,
+      active: false,
+      forced: false,
+      id: null,
+      elapsed: 0,
+      duration: REST_DURATION,
+      actor: 0,
+      dir: 1,
+      dogSide: 1,
+      needleSpot: 'sleeve',
+      device: 'watch',
+      birdKind: 'pigeon',
+      shareAccepted: true,
+      rpsWinner: 0,
+      rpsPair: ['rock', 'scissors'],
+      fired: {},
+      hadBubble: false,
+      recent: [],
+      lastQuip: ''
+    };
+    let restBubbles = [];
+
+    function clamp01(v) {
+      return v <= 0 ? 0 : (v >= 1 ? 1 : v);
+    }
+
+    function lerp(a, b, u) {
+      return a + (b - a) * u;
+    }
+
+    function band(t, a, b) {
+      return clamp01((t - a) / (b - a));
+    }
+
+    function smoothBand(t, a, b) {
+      const u = band(t, a, b);
+      return u * u * (3 - 2 * u);
+    }
+
+    function pulse(t, a, peak, b) {
+      if (t <= a || t >= b) return 0;
+      return t < peak ? smoothBand(t, a, peak) : 1 - smoothBand(t, peak, b);
+    }
+
+    function resetRestAnimations() {
+      const seedSource = runMode === 'seeded' && activeSeed
+        ? `rest:${activeSeed}`
+        : `rest:run:${Math.floor(Math.random() * 0x100000000)}`;
+      restAnim.rng = createSeededRandom(hashLevelSeed(seedSource));
+      restAnim.active = false;
+      restAnim.forced = false;
+      restAnim.id = null;
+      restAnim.elapsed = 0;
+      restAnim.duration = REST_DURATION;
+      restAnim.fired = {};
+      restAnim.hadBubble = false;
+      restAnim.recent = [];
+      restAnim.lastQuip = '';
+      restBubbles = [];
+    }
+
+    function findApproachingDogSide(maxDist) {
+      const pCenter = player.x + player.w * 0.5;
+      let closestDist = maxDist;
+      let side = 0;
+      const checkList = list => {
+        for (const dog of list) {
+          const dCenter = dog.x + (dog.w || 34) * 0.5;
+          const dist = Math.abs(pCenter - dCenter);
+          if (dist < closestDist && (dog.state === 'CHASE' || dog.biteCooldown <= 0.4)) {
+            closestDist = dist;
+            side = dCenter < pCenter ? -1 : 1;
+          }
+        }
+      };
+      checkList(dogs);
+      if (streetEvents.dogWalker && streetEvents.dogWalker.dogs) {
+        checkList(streetEvents.dogWalker.dogs);
+      }
+      return side;
+    }
+
+    function pickRestAnimation(rng) {
+      if (findApproachingDogSide(300) !== 0) return 'scareDogs';
+      const inFrostbite = biomeAt(player.x + player.w * 0.5).id === 'frostbite';
+      const pool = [];
+      let totalWeight = 0;
+      for (const def of REST_ANIMATIONS) {
+        if (def.contextual) continue;
+        if (restAnim.recent.includes(def.id)) continue;
+        let weight = 1;
+        if (def.id === 'slipIce') {
+          weight = player.onIce ? 6 : (inFrostbite ? 2.2 : 1);
+        }
+        pool.push({ id: def.id, weight });
+        totalWeight += weight;
+      }
+      if (pool.length === 0) return REST_ANIMATIONS[0].id;
+      let roll = rng() * totalWeight;
+      for (const entry of pool) {
+        roll -= entry.weight;
+        if (roll <= 0) return entry.id;
+      }
+      return pool[pool.length - 1].id;
+    }
+
+    function pickGeneralQuip(rng, preferred = null) {
+      if (preferred && preferred !== restAnim.lastQuip && rng() < 0.48) {
+        restAnim.lastQuip = preferred;
+        return preferred;
+      }
+      const choices = REST_GENERAL_QUIPS.filter(q => q !== restAnim.lastQuip);
+      const list = choices.length > 0 ? choices : REST_GENERAL_QUIPS;
+      const picked = list[Math.floor(rng() * list.length) % list.length];
+      restAnim.lastQuip = picked;
+      return picked;
+    }
+
+    function queueRestBubble(carrier, text, delay = 0.2, duration = 2.25) {
+      restBubbles.push({
+        carrier,
+        text,
+        delay,
+        age: 0,
+        duration,
+        accent: CARRIER_STYLES[carrier].jacket
+      });
+      restAnim.hadBubble = true;
+    }
+
+    function startRestAnimation(forcedId = null, opts = null) {
+      const rng = restAnim.rng || Math.random;
+      const validForced = forcedId && REST_ANIMATIONS.some(a => a.id === forcedId) ? forcedId : null;
+      const id = validForced || pickRestAnimation(rng);
+
+      restAnim.active = true;
+      restAnim.forced = Boolean(validForced && !(opts && opts.fromInterrupt));
+      restAnim.id = id;
+      restAnim.elapsed = 0;
+      restAnim.duration = Math.max(0.25, player.restTimer > 0 ? player.restTimer : REST_DURATION);
+      restAnim.actor = id === 'shooBird' ? 1 : (id === 'peekBranches' ? 0 : (rng() < 0.5 ? 0 : 1));
+      restAnim.dir = rng() < 0.5 ? -1 : 1;
+      restAnim.dogSide = (opts && opts.dogSide) || findApproachingDogSide(340) || 1;
+      restAnim.needleSpot = ['sleeve', 'hat', 'mouth'][Math.floor(rng() * 3) % 3];
+      restAnim.device = rng() < 0.5 ? 'watch' : 'phone';
+      restAnim.birdKind = rng() < 0.5 ? 'pigeon' : 'crow';
+      restAnim.shareAccepted = rng() < 0.5;
+      restAnim.rpsWinner = rng() < 0.5 ? 0 : 1;
+      const pairs = [['rock', 'scissors'], ['paper', 'rock'], ['scissors', 'paper']];
+      restAnim.rpsPair = pairs[Math.floor(rng() * pairs.length) % pairs.length];
+      restAnim.fired = {};
+      restAnim.hadBubble = false;
+
+      if (!validForced && id !== 'scareDogs') {
+        restAnim.recent.push(id);
+        if (restAnim.recent.length > 3) restAnim.recent.shift();
+      }
+
+      // Drop any stale bubbles from an older rest before queuing fresh lines.
+      restBubbles = [];
+
+      const actor = restAnim.actor;
+      const other = 1 - actor;
+      switch (id) {
+        case 'quickStretch':
+          queueRestBubble(actor, 'I just heard something pop.', 0.36, 1.95);
+          queueRestBubble(other, "You're taking the couch tonight.", 1.12, 2.2);
+          break;
+        case 'branchSmack':
+          queueRestBubble(actor, 'Hey! Watch the foliage.', 0.36, 2.2);
+          break;
+        case 'peekBranches':
+          queueRestBubble(1, 'Is the top bent, or is it just me?', 0.30, 2.3);
+          break;
+        case 'rockPaperScissors':
+          queueRestBubble(1 - restAnim.rpsWinner, 'Best two out of three?', 0.86, 2.15);
+          break;
+        case 'shooBird':
+          queueRestBubble(1, "It's *not* yours yet!", 0.44, 2.2);
+          break;
+        case 'checkWatchPhone':
+          queueRestBubble(actor, "We've been walking for ten minutes. Feels like an hour.", 0.24, 2.75);
+          break;
+        case 'slipIce':
+          queueRestBubble(actor, 'Whoa, whoa—got it!', 0.22, 1.85);
+          queueRestBubble(other, 'My heart just stopped.', 1.02, 2.15);
+          break;
+        case 'complainHeavy':
+          queueRestBubble(actor, pickGeneralQuip(rng, "You said it wasn't that heavy."), 0.18, 2.35);
+          break;
+        case 'scareDogs': {
+          const speaker = restAnim.dogSide < 0 ? 0 : 1;
+          const line = REST_SHOO_DOG_LINES[Math.floor(rng() * REST_SHOO_DOG_LINES.length) % REST_SHOO_DOG_LINES.length];
+          queueRestBubble(speaker, line, 0.06, 1.45);
+          break;
+        }
+        default: {
+          if (rng() < 0.45) {
+            const coldIds = id === 'rubHands' || id === 'adjustGloves' || id === 'blowHandsStamp' || id === 'pullScarf';
+            const speaker = rng() < 0.5 ? actor : other;
+            queueRestBubble(speaker, pickGeneralQuip(rng, coldIds ? "I can't feel my fingers." : null), 0.26, 2.35);
+          }
+          break;
+        }
+      }
+    }
+
+    function endRestAnimation() {
+      restAnim.active = false;
+      restAnim.forced = false;
+      restAnim.id = null;
+      restAnim.fired = {};
+    }
+
+    function spawnRestPuff(x, y, vx, vy, size = 2.6, color = '#e0f2fe', life = 0.58) {
+      particles.push({
+        x, y, vx, vy,
+        life,
+        maxLife: life,
+        color,
+        size,
+        grow: 4.5,
+        gravity: -16,
+        alpha: 0.72,
+        isNeedle: false,
+        rot: 0,
+        vRot: 0
+      });
+    }
+
+    function carrierCenterX(p, index) {
+      return p.x + (index === 0 ? 11 : p.w - 21);
+    }
+
+    function updateRestAnimations(dt) {
+      for (let i = restBubbles.length - 1; i >= 0; i--) {
+        const b = restBubbles[i];
+        b.age += dt;
+        if (b.age >= b.delay + b.duration) restBubbles.splice(i, 1);
+      }
+
+      if (!restAnim.active || !player.isResting) return;
+
+      restAnim.elapsed += dt;
+      const t = clamp01(restAnim.elapsed / restAnim.duration);
+
+      // Reactively switch to waving off an approaching dog that charges in mid-rest.
+      const nearDog = findApproachingDogSide(235);
+      if (restAnim.id === 'scareDogs') {
+        if (nearDog !== 0) restAnim.dogSide = nearDog;
+      } else if (!restAnim.forced && nearDog !== 0) {
+        startRestAnimation('scareDogs', { dogSide: nearDog, fromInterrupt: true });
+        return;
+      }
+
+      const once = (key, threshold, fn) => {
+        if (t >= threshold && !restAnim.fired[key]) {
+          restAnim.fired[key] = true;
+          fn();
+        }
+      };
+
+      const footY = player.y + player.h;
+      const aIdx = restAnim.actor;
+      const oIdx = 1 - aIdx;
+      const ax = carrierCenterX(player, aIdx);
+      const ox = carrierCenterX(player, oIdx);
+      const aFace = aIdx === 0 ? 1 : -1;
+      const oFace = -aFace;
+
+      switch (restAnim.id) {
+        case 'drinkThermos':
+          once('s1', 0.24, () => spawnRestPuff(ax + aFace * 7, footY - 37, aFace * 8, -22, 2.2, '#f8fafc', 0.55));
+          once('s2', 0.48, () => spawnRestPuff(ax + aFace * 7, footY - 38, aFace * 10, -24, 2.4, '#f8fafc', 0.55));
+          once('s3', 0.78, () => spawnRestPuff(ax + aFace * 8, footY - 35, aFace * 18, -14, 2.8, '#e0f2fe', 0.6));
+          break;
+        case 'shakeSnow':
+          once('a1', 0.16, () => { sfx.sfxRestPuff(); spawnParticles(ax, footY - 30, 8, '#f8fafc', 95, false); });
+          once('a2', 0.34, () => spawnParticles(ax, footY - 30, 6, '#e2e8f0', 85, false));
+          once('o1', 0.38, () => spawnParticles(ox, footY - 30, 8, '#f8fafc', 95, false));
+          once('o2', 0.56, () => spawnParticles(ox, footY - 30, 6, '#e2e8f0', 85, false));
+          break;
+        case 'straightenTree':
+          once('n1', 0.25, () => { sfx.sfxRestPuff(); spawnParticles(player.x + player.w * 0.5, footY - 18, 3, '#22c55e', 75, true); });
+          once('n2', 0.56, () => spawnParticles(player.x + player.w * 0.5, footY - 18, 3, '#16a34a', 75, true));
+          break;
+        case 'complainHeavy':
+          once('thud', 0.08, () => spawnParticles(player.x + player.w * 0.5, footY - 4, 5, '#f1f5f9', 65, false));
+          break;
+        case 'scareDogs':
+          once('st1', 0.24, () => { sfx.sfxRestPuff(); spawnParticles(ax, footY - 2, 4, '#f1f5f9', 65, false); });
+          once('st2', 0.62, () => spawnParticles(ox, footY - 2, 4, '#f1f5f9', 65, false));
+          break;
+        case 'blowHandsStamp':
+          once('b1', 0.20, () => {
+            sfx.sfxRestPuff();
+            spawnRestPuff(ax + aFace * 9, footY - 34, aFace * 24, -12, 2.8, '#e0f2fe', 0.62);
+            spawnRestPuff(ox + oFace * 9, footY - 34, oFace * 22, -10, 2.6, '#e0f2fe', 0.62);
+          });
+          once('b2', 0.62, () => {
+            spawnRestPuff(ax + aFace * 9, footY - 34, aFace * 26, -12, 3.0, '#e0f2fe', 0.62);
+            spawnRestPuff(ox + oFace * 9, footY - 34, oFace * 24, -10, 2.8, '#e0f2fe', 0.62);
+          });
+          once('f1', 0.30, () => spawnParticles(ax, footY - 2, 2, '#f8fafc', 45, false));
+          once('f2', 0.72, () => spawnParticles(ox, footY - 2, 2, '#f8fafc', 45, false));
+          break;
+        case 'pullScarf':
+          once('sh', 0.20, () => sfx.sfxRestPuff());
+          break;
+        case 'quickStretch':
+          once('pop', 0.42, () => {
+            sfx.sfxRestPop();
+            spawnParticles(ax - aFace * 8, footY - 22, 5, '#fde047', 90, false);
+          });
+          break;
+        case 'pickNeedle':
+          once('flick', 0.66, () => {
+            sfx.sfxRestPop();
+            particles.push({
+              x: ax + aFace * 11,
+              y: footY - 32,
+              vx: aFace * 135,
+              vy: -130,
+              life: 0.65,
+              maxLife: 0.65,
+              color: '#22c55e',
+              size: 5,
+              isNeedle: true,
+              rot: 0.2,
+              vRot: aFace * 14
+            });
+          });
+          break;
+        case 'branchSmack':
+          once('slap', 0.28, () => {
+            sfx.sfxRestBranchSlap();
+            spawnParticles(ax + aFace * 4, footY - 34, 6, '#16a34a', 110, true);
+          });
+          break;
+        case 'rockPaperScissors':
+          once('shoot', 0.58, () => {
+            sfx.sfxRestRpsShoot();
+            spawnParticles(player.x + player.w * 0.5, footY - 30, 5, '#fde047', 85, false);
+          });
+          break;
+        case 'shareThermos':
+          once('st1', 0.18, () => spawnRestPuff(ax + aFace * 7, footY - 36, aFace * 10, -20, 2.1, '#f8fafc', 0.52));
+          once('st2', 0.48, () => spawnRestPuff(ax + aFace * 13, footY - 30, aFace * 8, -20, 2.0, '#f8fafc', 0.50));
+          once('st3', 0.86, () => {
+            const tx = restAnim.shareAccepted ? ox + oFace * 7 : ax + aFace * 7;
+            const tf = restAnim.shareAccepted ? oFace : aFace;
+            spawnRestPuff(tx, footY - 36, tf * 10, -20, 2.1, '#f8fafc', 0.52);
+          });
+          break;
+        case 'passMitten': {
+          const midX = lerp(ax, ox, 0.62);
+          once('drop', 0.24, () => spawnParticles(midX, footY - 2, 3, '#f8fafc', 50, false));
+          once('kick', 0.60, () => { sfx.sfxRestPuff(); spawnParticles(midX, footY - 2, 5, '#e2e8f0', 80, false); });
+          break;
+        }
+        case 'shooBird': {
+          const tipX = player.x + player.w - 8;
+          const feather = restAnim.birdKind === 'crow' ? '#334155' : '#cbd5e1';
+          once('caw', 0.38, () => sfx.sfxRestBird());
+          once('shoo', 0.58, () => { sfx.sfxRestPuff(); spawnParticles(tipX, footY - 28, 3, feather, 85, false); });
+          break;
+        }
+        case 'checkWatchPhone':
+          if (restAnim.device === 'watch') {
+            once('w1', 0.36, () => sfx.sfxRestWatch());
+            once('w2', 0.62, () => sfx.sfxRestWatch());
+          }
+          break;
+        case 'slipIce':
+          once('sk1', 0.18, () => { sfx.sfxRestSlip(); spawnParticles(ax, footY - 2, 6, '#bae6fd', 110, false); });
+          once('sk2', 0.38, () => spawnParticles(ax, footY - 2, 5, '#f0f9ff', 100, false));
+          once('sigh', 0.76, () => {
+            spawnRestPuff(ax + aFace * 7, footY - 33, aFace * 18, -14, 3.0, '#e0f2fe', 0.68);
+            spawnRestPuff(ox + oFace * 7, footY - 33, oFace * 15, -12, 2.5, '#e0f2fe', 0.62);
+          });
+          break;
+      }
+    }
+
+    function makeBasePose(index) {
+      const style = CARRIER_STYLES[index];
+      return {
+        facing: index === 0 ? 1 : -1,
+        scarfColor: style.scarf,
+        gloveColor: style.glove,
+        offsetX: 0,
+        offsetY: 0,
+        crouch: 6,
+        lean: 0,
+        shiverX: 0,
+        headTilt: 0,
+        headOffsetY: 0,
+        lookX: 0,
+        lookY: 0,
+        expression: 'normal',
+        scarfHigh: 0,
+        hatLift: 0,
+        slump: 0,
+        leftFootX: 0,
+        leftFootY: 0,
+        rightFootX: 0,
+        rightFootY: 0,
+        useWalkLegs: false,
+        frontHand: { x: 8, y: 10 },
+        backHand: { x: 4, y: 11 },
+        hideFrontGlove: false,
+        prop: null,
+        watchGlint: 0,
+        snowOnShoulders: 0,
+        sweatDrop: false,
+        angerMark: false,
+        impactFlash: 0,
+        popFlash: 0,
+        shooLines: 0,
+        rubLines: 0
+      };
+    }
+
+    function evaluateRestFrame(p) {
+      const t = clamp01(restAnim.elapsed / restAnim.duration);
+      const poses = [makeBasePose(0), makeBasePose(1)];
+      const tree = {
+        bob: 11,
+        shiftX: 0,
+        shiftY: 0,
+        angle: 0,
+        showNetting: 0,
+        tipDroop: 0
+      };
+      const shared = {
+        tossedThermos: null,
+        mitten: null,
+        bird: null,
+        branchWhip: null,
+        silentDots: 0,
+        iceSkid: null
+      };
+
+      const aIdx = restAnim.actor;
+      const oIdx = 1 - aIdx;
+      const a = poses[aIdx];
+      const o = poses[oIdx];
+      const aFace = aIdx === 0 ? 1 : -1;
+      const oFace = -aFace;
+      const footY = p.y + p.h;
+      const ax = carrierCenterX(p, aIdx);
+      const ox = carrierCenterX(p, oIdx);
+
+      // Gentle breathing idle on both carriers before applying the specific gag.
+      const breath = Math.sin(t * Math.PI * 4) * 0.6;
+      a.crouch = 5 + breath;
+      o.crouch = 6 - breath * 0.7;
+
+      switch (restAnim.id) {
+        case 'rubHands': {
+          for (const [idx, cp] of poses.entries()) {
+            const w = Math.sin(t * 32 + idx * 1.4);
+            const rub = pulse(t, 0.06, 0.18, 0.96);
+            cp.crouch = 3;
+            cp.lean = (idx === 0 ? 1 : -1) * 0.11 * rub;
+            cp.shiverX = Math.sin(t * 48 + idx) * 0.6;
+            cp.expression = 'sigh';
+            cp.lookY = 0.4;
+            cp.frontHand = { x: 10 + w * 0.9, y: -1 + w * 2.2 };
+            cp.backHand = { x: 8 - w * 0.9, y: -1 - w * 2.2 };
+            cp.rubLines = rub;
+          }
+          break;
+        }
+        case 'drinkThermos': {
+          const raise = pulse(t, 0.05, 0.22, 0.88);
+          const sip = pulse(t, 0.22, 0.36, 0.74);
+          a.crouch = 2;
+          a.lean = -aFace * 0.12 * sip;
+          a.headTilt = -aFace * 0.32 * sip;
+          a.expression = sip > 0.3 ? 'sip' : (t > 0.76 ? 'happy' : 'normal');
+          a.frontHand = { x: lerp(8, 8, raise), y: lerp(8, -7, sip) };
+          a.backHand = { x: -3, y: 9 };
+          a.prop = sip > 0.25 ? 'thermosDrink' : (raise > 0.1 ? 'thermos' : null);
+          o.crouch = 7;
+          o.expression = 'sigh';
+          o.slump = 0.3;
+          break;
+        }
+        case 'adjustGloves': {
+          const tug = Math.sin(t * 28) * pulse(t, 0.10, 0.24, 0.62);
+          const flex = Math.sin(t * 24) * pulse(t, 0.62, 0.76, 0.94);
+          a.crouch = 3;
+          a.lean = aFace * 0.09;
+          a.headTilt = aFace * 0.18;
+          a.lookY = 0.65;
+          a.backHand = { x: 10, y: 0 - flex * 1.5 };
+          a.frontHand = { x: 7 + tug * 2.8, y: 1 + Math.abs(flex) * 1.5 };
+          o.crouch = 6;
+          o.lookX = 0.7;
+          o.frontHand = { x: 2, y: 5 };
+          o.backHand = { x: 5, y: 5 };
+          break;
+        }
+        case 'shakeSnow': {
+          const applyShake = (cp, face, start, end) => {
+            const u = band(t, start, end);
+            const active = pulse(t, start, (start + end) * 0.5, end);
+            const shimmy = Math.sin(t * 58) * active;
+            cp.crouch = 3 - active * 2;
+            cp.snowOnShoulders = clamp01(1 - u * 1.35);
+            cp.shiverX = shimmy * 2.4;
+            cp.lean = shimmy * 0.18;
+            cp.headTilt = -shimmy * 0.14;
+            cp.expression = active > 0.25 ? 'grimace' : 'normal';
+            cp.frontHand = { x: lerp(8, 12, active), y: lerp(8, 1 - Math.abs(shimmy) * 3, active) };
+            cp.backHand = { x: lerp(4, -7, active), y: lerp(9, 1 - Math.abs(shimmy) * 3, active) };
+          };
+          applyShake(a, aFace, 0.08, 0.60);
+          applyShake(o, oFace, 0.28, 0.84);
+          break;
+        }
+        case 'straightenTree': {
+          const settle = smoothBand(t, 0.14, 0.76);
+          const nudge = Math.sin(t * 20) * pulse(t, 0.12, 0.44, 0.78) * 0.05;
+          const nod = pulse(t, 0.80, 0.89, 0.98);
+          tree.bob = 9.5;
+          tree.angle = (1 - settle) * 0.12 * restAnim.dir + nudge;
+          tree.shiftX = Math.sin(t * 20) * pulse(t, 0.14, 0.42, 0.76) * 2.2;
+          for (const [idx, cp] of poses.entries()) {
+            const face = idx === 0 ? 1 : -1;
+            const push = Math.sin(t * 20 + idx * Math.PI) * pulse(t, 0.14, 0.42, 0.76);
+            cp.crouch = lerp(7, 3, smoothBand(t, 0.72, 0.88));
+            cp.lean = face * (0.14 * (1 - settle) + push * 0.08);
+            cp.headTilt = face * 0.22 * nod;
+            cp.expression = t > 0.78 ? 'happy' : 'normal';
+            if (t < 0.76) {
+              cp.frontHand = { x: 11 + push * 2.5, y: 7 };
+              cp.backHand = { x: 8 + push * 2, y: 9 };
+            } else {
+              cp.frontHand = { x: -2, y: 8 };
+              cp.backHand = { x: -5, y: 8 };
+            }
+          }
+          break;
+        }
+        case 'complainHeavy': {
+          const thud = Math.sin(t * 36) * Math.max(0, 1 - t * 4.5);
+          tree.bob = 11.5 - Math.abs(thud) * 2;
+          const wipe = pulse(t, 0.08, 0.20, 0.36);
+          const throwUp = pulse(t, 0.34, 0.56, 0.94);
+          a.crouch = lerp(7, 2, throwUp);
+          a.lean = -aFace * 0.14 * throwUp;
+          a.slump = 0.45 * (1 - throwUp);
+          a.expression = throwUp > 0.3 ? 'shout' : 'grimace';
+          a.sweatDrop = true;
+          if (wipe > 0.2 && t < 0.35) {
+            a.frontHand = { x: 7 + Math.sin(t * 40) * 2, y: -12 };
+            a.backHand = { x: 5, y: 10 };
+          } else {
+            a.frontHand = { x: lerp(8, 14, throwUp), y: lerp(9, -6, throwUp) };
+            a.backHand = { x: lerp(4, -9, throwUp), y: lerp(10, -2, throwUp) };
+          }
+          o.crouch = 9;
+          o.slump = 0.75;
+          o.lean = oFace * 0.16;
+          o.expression = 'sigh';
+          o.sweatDrop = true;
+          o.frontHand = { x: 8, y: 11 };
+          o.backHand = { x: 4, y: 11 };
+          break;
+        }
+        case 'annoyedLook': {
+          const lock = pulse(t, 0.12, 0.28, 0.88);
+          for (const [idx, cp] of poses.entries()) {
+            const face = idx === 0 ? 1 : -1;
+            cp.crouch = lerp(6, 2, lock);
+            cp.lean = -face * 0.07 * lock;
+            cp.headTilt = -face * 0.10 * lock;
+            cp.lookX = lock;
+            cp.expression = lock > 0.2 ? 'annoyed' : 'normal';
+            cp.frontHand = { x: lerp(8, 3, lock), y: lerp(9, 4, lock) };
+            cp.backHand = { x: lerp(4, 6, lock), y: lerp(10, 5, lock) };
+            if (idx === aIdx && t > 0.54 && t < 0.82) cp.angerMark = true;
+          }
+          shared.silentDots = pulse(t, 0.30, 0.52, 0.80);
+          break;
+        }
+        case 'scareDogs': {
+          const side = restAnim.dogSide >= 0 ? 1 : -1;
+          const wave = Math.sin(t * 34);
+          const stampA = pulse(t, 0.16, 0.24, 0.34);
+          const stampO = pulse(t, 0.54, 0.62, 0.72);
+          tree.bob = 11.5;
+          for (const [idx, cp] of poses.entries()) {
+            const st = idx === aIdx ? stampA : stampO;
+            cp.facing = side;
+            cp.crouch = st > 0.2 ? 3 : 0;
+            cp.lean = side * (0.16 + Math.abs(wave) * 0.05);
+            cp.expression = 'shout';
+            cp.frontHand = { x: 11 + wave * 3, y: -15 - Math.abs(wave) * 3 };
+            cp.backHand = { x: -9 - wave * 3, y: -13 - Math.abs(wave) * 2 };
+            if (side > 0) cp.rightFootY = -5 * st;
+            else cp.leftFootY = -5 * st;
+            cp.shooLines = (idx === (side < 0 ? 0 : 1)) ? (0.65 + 0.35 * Math.abs(wave)) : 0.35;
+          }
+          break;
+        }
+        case 'blowHandsStamp': {
+          for (const [idx, cp] of poses.entries()) {
+            const face = idx === 0 ? 1 : -1;
+            const hop = Math.sin(t * 26 + idx * Math.PI);
+            const blow = pulse(t, 0.14, 0.22, 0.38) + pulse(t, 0.56, 0.64, 0.80);
+            cp.crouch = 2;
+            cp.lean = face * (0.16 + blow * 0.06);
+            cp.headTilt = face * 0.14;
+            cp.expression = blow > 0.3 ? 'blow' : 'sigh';
+            cp.frontHand = { x: 9, y: -6 };
+            cp.backHand = { x: 7, y: -6 };
+            cp.leftFootY = hop > 0 ? -hop * 5 : 0;
+            cp.rightFootY = hop < 0 ? hop * 5 : 0;
+          }
+          break;
+        }
+        case 'pullScarf': {
+          const pull = smoothBand(t, 0.14, 0.56);
+          const shiver = Math.max(0, 1 - t * 1.45);
+          a.crouch = 3;
+          a.slump = 0.45 * pull;
+          a.shiverX = Math.sin(t * 54) * 1.6 * shiver;
+          a.scarfHigh = pull;
+          a.headOffsetY = 2.4 * pull;
+          a.expression = shiver > 0.4 ? 'grimace' : 'normal';
+          const handsUp = pulse(t, 0.08, 0.36, 0.78);
+          a.frontHand = { x: lerp(7, 5, handsUp), y: lerp(8, -5, handsUp) };
+          a.backHand = { x: lerp(4, 1, handsUp), y: lerp(9, -4, handsUp) };
+
+          // Partner shivers and tugs hat brim snug.
+          const tugHat = pulse(t, 0.22, 0.48, 0.82);
+          o.crouch = 4;
+          o.slump = 0.35 * tugHat;
+          o.shiverX = Math.sin(t * 50 + 2) * 1.4 * shiver;
+          o.scarfHigh = 0.55 * pull;
+          o.hatLift = Math.sin(t * 24) * 1.1 * tugHat + 0.8 * tugHat;
+          o.frontHand = { x: lerp(7, 6, tugHat), y: lerp(9, -13, tugHat) };
+          o.backHand = { x: lerp(4, -5, tugHat), y: lerp(9, -12, tugHat) };
+          break;
+        }
+        case 'quickStretch': {
+          const arch = pulse(t, 0.14, 0.44, 0.78);
+          const rub = Math.sin(t * 32) * arch;
+          a.crouch = lerp(6, 0, arch);
+          a.lean = -aFace * 0.26 * arch;
+          a.headTilt = -aFace * 0.22 * arch;
+          a.expression = (t > 0.38 && t < 0.68) ? 'grimace' : (t >= 0.68 ? 'relieved' : 'normal');
+          a.sweatDrop = t > 0.40 && t < 0.74;
+          a.backHand = { x: 7, y: 10 }; // Keeps one hand near tree/hip
+          a.frontHand = { x: lerp(7, -8, arch), y: lerp(9, 8 + rub * 1.8, arch) };
+          a.popFlash = pulse(t, 0.39, 0.44, 0.56);
+
+          o.crouch = 6;
+          o.lookX = smoothBand(t, 0.34, 0.50);
+          o.expression = t > 0.60 ? 'annoyed' : 'normal';
+          break;
+        }
+        case 'pickNeedle': {
+          const reach = pulse(t, 0.14, 0.38, 0.66);
+          const flick = pulse(t, 0.62, 0.70, 0.84);
+          a.crouch = 3;
+          a.expression = t < 0.66 ? 'annoyed' : 'relieved';
+          let target = { x: 9, y: 1 };
+          if (restAnim.needleSpot === 'hat') {
+            target = { x: 4, y: -17 };
+            a.lookY = -0.8 * reach;
+            a.headTilt = -aFace * 0.15 * reach;
+          } else if (restAnim.needleSpot === 'mouth') {
+            target = { x: 8, y: -6 };
+            a.expression = t < 0.58 ? 'grimace' : 'relieved';
+          } else {
+            a.backHand = { x: lerp(4, 11, reach), y: lerp(9, 1, reach) };
+            a.lookY = 0.65 * reach;
+            a.headTilt = aFace * 0.18 * reach;
+          }
+          a.frontHand = flick > 0.1
+            ? { x: lerp(target.x, 16, flick), y: lerp(target.y, -9, flick) }
+            : { x: lerp(8, target.x, reach), y: lerp(9, target.y, reach) };
+          if (t >= 0.44 && t < 0.66) a.prop = 'needle';
+          break;
+        }
+        case 'branchSmack': {
+          const shift = pulse(t, 0.06, 0.24, 0.42);
+          const whip = pulse(t, 0.20, 0.29, 0.58);
+          const pushBack = pulse(t, 0.54, 0.70, 0.88);
+          tree.bob = 9;
+          tree.angle = (aIdx === 0 ? 1 : -1) * (shift * 0.11 - pushBack * 0.05);
+          const whipAmt = Math.max(0, whip - pushBack * 0.75);
+          if (whipAmt > 0.04) {
+            shared.branchWhip = {
+              amount: whipAmt,
+              side: aIdx === 0 ? -1 : 1,
+              originX: p.x + p.w * 0.5,
+              originY: p.y + 24 + tree.bob,
+              leafy: p.treeFullness > 12
+            };
+          }
+
+          const recoil = pulse(t, 0.26, 0.34, 0.50);
+          a.crouch = 3;
+          a.lean = -aFace * 0.24 * recoil + aFace * 0.10 * pushBack;
+          a.headTilt = -aFace * 0.20 * recoil;
+          a.impactFlash = pulse(t, 0.26, 0.30, 0.42);
+          if (t >= 0.26 && t < 0.46) {
+            a.expression = 'shock';
+            a.frontHand = { x: 4, y: -11 };
+          } else if (t >= 0.46 && t < 0.94) {
+            a.expression = 'glare';
+            a.angerMark = t < 0.86;
+            a.lookX = 1;
+            a.frontHand = { x: lerp(8, 15, pushBack), y: lerp(6, -1, pushBack) };
+          }
+
+          o.crouch = lerp(5, 7, smoothBand(t, 0.34, 0.52));
+          o.offsetY = -3 * shift;
+          o.slump = smoothBand(t, 0.34, 0.52) * 0.5;
+          o.sweatDrop = t > 0.38 && t < 0.90;
+          o.expression = t > 0.36 ? 'grimace' : 'normal';
+          break;
+        }
+        case 'peekBranches': {
+          // Rear carrier (0) crouches to check trunk/netting; front carrier (1) eyes the tree tip.
+          const inspect = pulse(t, 0.08, 0.24, 0.90);
+          tree.bob = 9.5;
+          tree.showNetting = inspect;
+          tree.tipDroop = 5.5 * inspect;
+
+          const rear = poses[0];
+          rear.crouch = lerp(6, 10, inspect);
+          rear.lean = 0.28 * inspect;
+          rear.headOffsetY = 2 * inspect;
+          rear.lookY = 0.65 * inspect;
+          rear.frontHand = { x: lerp(8, 14, inspect), y: lerp(9, 4, inspect) };
+          rear.backHand = { x: 8, y: 10 };
+
+          const front = poses[1];
+          front.facing = t >= 0.12 && t < 0.90 ? 1 : -1;
+          front.crouch = lerp(6, 2, inspect);
+          front.lean = -0.14 * inspect;
+          front.headTilt = Math.sin(t * 14) * 0.24 * inspect;
+          front.lookY = 0.15 * inspect;
+          front.lookX = 0.75 * inspect;
+          front.expression = 'annoyed';
+          front.frontHand = { x: 6, y: -4 };
+          front.backHand = { x: -3, y: 9 };
+          break;
+        }
+        case 'rockPaperScissors': {
+          const stepIn = pulse(t, 0.02, 0.14, 0.96);
+          const pumpPhase = t >= 0.08 && t < 0.58;
+          const pump = pumpPhase ? Math.abs(Math.sin(((t - 0.08) / 0.50) * Math.PI * 3)) : 0;
+          const revealed = t >= 0.58;
+          const after = smoothBand(t, 0.64, 0.80);
+          for (const [idx, cp] of poses.entries()) {
+            const face = idx === 0 ? 1 : -1;
+            const isWin = idx === restAnim.rpsWinner;
+            const move = isWin ? restAnim.rpsPair[0] : restAnim.rpsPair[1];
+            cp.offsetX = face * 5 * stepIn;
+            cp.crouch = 2;
+            cp.lean = face * 0.08 * stepIn;
+            cp.backHand = { x: -3, y: 9 };
+            if (!revealed) {
+              cp.frontHand = { x: 11, y: 2 - pump * 7 };
+              cp.expression = 'normal';
+            } else {
+              cp.prop = move === 'rock' ? 'rpsRock' : (move === 'paper' ? 'rpsPaper' : 'rpsScissors');
+              if (isWin) {
+                const cheer = pulse(t, 0.66, 0.78, 0.95);
+                cp.frontHand = { x: lerp(13, 10, cheer), y: lerp(1, -13, cheer) };
+                cp.expression = 'happy';
+              } else {
+                cp.frontHand = { x: lerp(13, 7, after), y: lerp(1, 10, after) };
+                cp.slump = after;
+                cp.crouch = lerp(2, 8, after);
+                cp.headTilt = face * 0.24 * after;
+                cp.expression = 'sigh';
+              }
+            }
+          }
+          break;
+        }
+        case 'shareThermos': {
+          const sipA = pulse(t, 0.04, 0.16, 0.36);
+          const offer = smoothBand(t, 0.36, 0.52) * (1 - smoothBand(t, 0.66, 0.80));
+          a.crouch = 2;
+          if (t < 0.36) {
+            a.headTilt = -aFace * 0.26 * sipA;
+            a.frontHand = { x: 8, y: lerp(6, -7, sipA) };
+            a.prop = 'thermosDrink';
+            a.expression = 'sip';
+          } else if (t < 0.62 || !restAnim.shareAccepted) {
+            const extraSip = !restAnim.shareAccepted ? pulse(t, 0.76, 0.86, 0.98) : 0;
+            a.lean = aFace * 0.14 * (1 - extraSip);
+            a.frontHand = extraSip > 0.2
+              ? { x: 8, y: lerp(1, -7, extraSip) }
+              : { x: lerp(10, 15, offer), y: 0 };
+            a.prop = extraSip > 0.3 ? 'thermosDrink' : 'thermos';
+            a.expression = extraSip > 0.3 ? 'sip' : 'normal';
+          } else {
+            a.frontHand = { x: 10, y: 6 };
+            a.expression = 'happy';
+          }
+
+          o.crouch = 3;
+          if (restAnim.shareAccepted) {
+            const reach = smoothBand(t, 0.44, 0.62);
+            const sipO = pulse(t, 0.82, 0.90, 1.0);
+            o.lean = oFace * 0.12 * reach * (1 - sipO);
+            o.headTilt = -oFace * 0.24 * sipO;
+            o.expression = sipO > 0.25 ? 'sip' : (reach > 0.4 ? 'happy' : 'normal');
+            o.frontHand = sipO > 0.2
+              ? { x: 8, y: lerp(0, -7, sipO) }
+              : { x: lerp(7, 15, reach), y: lerp(9, 0, reach) };
+            if (t >= 0.78) o.prop = sipO > 0.25 ? 'thermosDrink' : 'thermos';
+            if (t >= 0.62 && t < 0.78) {
+              const u = band(t, 0.62, 0.78);
+              shared.tossedThermos = {
+                x: lerp(ax + aFace * 15, ox + oFace * 15, u),
+                y: footY - 30 - Math.sin(u * Math.PI) * 14,
+                rot: u * Math.PI * 2 * aFace
+              };
+            }
+          } else {
+            const shake = pulse(t, 0.42, 0.60, 0.84);
+            o.shiverX = Math.sin(t * 44) * 1.9 * shake;
+            o.lookX = Math.sin(t * 30) * shake;
+            o.frontHand = { x: lerp(7, 11, shake), y: lerp(9, -4 + Math.sin(t * 28) * 1.8 * shake, shake) };
+            o.expression = 'normal';
+          }
+          break;
+        }
+        case 'passMitten': {
+          // Awkwardly brace tree while kicking the dropped mitten back across the snow.
+          tree.bob = 8;
+          const midX = lerp(ax, ox, 0.62);
+          const homeX = ax + aFace * 9;
+          const kick = pulse(t, 0.50, 0.61, 0.74);
+          const scoop = pulse(t, 0.84, 0.91, 0.99);
+          tree.angle = (oIdx === 0 ? 1 : -1) * 0.08 * kick + Math.sin(t * 22) * 0.025 * kick;
+
+          a.hideFrontGlove = t >= 0.04 && t < 0.93;
+          a.crouch = lerp(4, 9, scoop);
+          a.lean = aFace * (0.08 + 0.18 * scoop);
+          a.lookY = t < 0.92 ? 0.75 : 0;
+          a.expression = t < 0.34 ? 'shock' : (t > 0.86 ? 'relieved' : 'normal');
+          a.backHand = { x: 8, y: 9 };
+          a.frontHand = scoop > 0.2 ? { x: 9, y: lerp(2, 16, scoop) } : { x: 10, y: 1 };
+
+          o.crouch = 3;
+          o.lean = -oFace * 0.16 * kick;
+          o.sweatDrop = kick > 0.2;
+          o.expression = kick > 0.25 ? 'grimace' : 'normal';
+          o.backHand = { x: 8, y: 8 };
+          o.frontHand = { x: -6 * kick + 4, y: 6 - 5 * kick };
+          if (oFace < 0) {
+            o.leftFootX = -10 * kick;
+            o.leftFootY = -3 * kick;
+          } else {
+            o.rightFootX = 10 * kick;
+            o.rightFootY = -3 * kick;
+          }
+
+          if (t >= 0.04 && t < 0.93) {
+            let mx = midX;
+            let my = footY - 3;
+            let rot = 0.2;
+            if (t < 0.24) {
+              const u = band(t, 0.04, 0.24);
+              mx = lerp(ax + aFace * 9, midX, u);
+              my = lerp(footY - 26, footY - 3, u * u) - Math.sin(u * Math.PI) * 4;
+              rot = u * 2.4 * aFace;
+            } else if (t >= 0.60 && t < 0.88) {
+              const u = band(t, 0.60, 0.88);
+              mx = lerp(midX, homeX, u);
+              my = footY - 3 - Math.sin(u * Math.PI) * 10;
+              rot = -u * Math.PI * 2 * aFace;
+            } else if (t >= 0.88) {
+              const u = band(t, 0.88, 0.93);
+              mx = homeX;
+              my = lerp(footY - 3, footY - 14, u);
+              rot = 0;
+            }
+            shared.mitten = { x: mx, y: my, rot, color: CARRIER_STYLES[aIdx].glove };
+          }
+          break;
+        }
+        case 'shooBird': {
+          const front = poses[1];
+          const rear = poses[0];
+          const shoo = pulse(t, 0.42, 0.62, 0.88);
+          const wave = Math.sin(t * 36);
+          const tipX = p.x + p.w - 8;
+          const tipY = p.y + 24 + tree.bob;
+          const perched = pulse(t, 0.34, 0.46, 0.60);
+          tree.tipDroop = 4.5 * perched;
+
+          front.facing = t >= 0.30 && t < 0.94 ? 1 : -1;
+          front.crouch = lerp(5, 1, shoo);
+          front.lean = 0.14 * shoo;
+          front.expression = shoo > 0.25 ? 'shout' : 'normal';
+          front.frontHand = shoo > 0.1
+            ? { x: 11 + wave * 3, y: -15 - Math.abs(wave) * 3 }
+            : { x: 8, y: 9 };
+          front.backHand = shoo > 0.1
+            ? { x: -7 - wave * 2, y: -12 }
+            : { x: 4, y: 10 };
+          front.shooLines = shoo;
+
+          rear.crouch = 5;
+          rear.lookX = 0.9;
+          rear.lookY = -0.3;
+
+          let bx = tipX;
+          let by = tipY - 8;
+          let dir = -1;
+          let alpha = 1;
+          if (t < 0.38) {
+            const u = smoothBand(t, 0, 0.38);
+            bx = lerp(tipX + 70, tipX + 6, u);
+            by = lerp(tipY - 58, tipY - 11, u) + Math.sin(u * Math.PI * 2) * 4;
+            dir = -1;
+            alpha = clamp01(u * 3);
+          } else if (t < 0.58) {
+            const u = band(t, 0.38, 0.58);
+            bx = tipX + 6 + Math.sin(u * Math.PI * 3) * 1.5;
+            by = tipY - 11 + tree.tipDroop - Math.abs(Math.sin(u * Math.PI * 4)) * 2;
+            dir = -1;
+          } else {
+            const u = band(t, 0.58, 1.0);
+            bx = lerp(tipX + 6, tipX + 96, u);
+            by = lerp(tipY - 11, tipY - 76, u * u * 0.7 + u * 0.3);
+            dir = 1;
+            alpha = clamp01((1 - u) * 3.2);
+          }
+          shared.bird = {
+            x: bx,
+            y: by,
+            dir,
+            alpha,
+            kind: restAnim.birdKind,
+            flap: (t >= 0.38 && t < 0.56) ? Math.sin(t * 22) * 0.35 : Math.sin(t * 48)
+          };
+          break;
+        }
+        case 'checkWatchPhone': {
+          const check = pulse(t, 0.08, 0.24, 0.90);
+          tree.bob = 8.5;
+          tree.angle = (aIdx === 0 ? 1 : -1) * 0.07 * check; // Braced awkwardly against hip
+          a.crouch = 2;
+          a.backHand = { x: 8, y: 9 };
+          a.expression = 'annoyed';
+          if (restAnim.device === 'watch') {
+            a.lean = -aFace * 0.08 * check;
+            a.headTilt = aFace * 0.24 * check;
+            a.lookY = 0.7 * check;
+            a.watchGlint = pulse(t, 0.33, 0.37, 0.45) + pulse(t, 0.59, 0.63, 0.71);
+            a.frontHand = { x: 9, y: -1 - a.watchGlint * 1.4 };
+            a.prop = check > 0.15 ? 'watch' : null;
+          } else {
+            a.lean = aFace * 0.15 * check;
+            a.headTilt = aFace * 0.14 * check;
+            a.lookY = 0.25 * check;
+            a.frontHand = { x: 11, y: -4 };
+            a.prop = check > 0.15 ? 'phone' : null;
+          }
+          o.crouch = 6;
+          o.slump = 0.35;
+          o.expression = 'sigh';
+          break;
+        }
+        case 'slipIce': {
+          const slip = pulse(t, 0.14, 0.34, 0.58);
+          const wobble = Math.sin(t * 36) * slip;
+          const recover = pulse(t, 0.54, 0.62, 0.70);
+          const relief = smoothBand(t, 0.70, 0.84);
+
+          tree.bob = 10 - Math.abs(wobble) * 3;
+          tree.angle = wobble * 0.15;
+          tree.shiftX = wobble * 3.5;
+
+          if (t < 0.70) {
+            const spin = t * 28;
+            a.crouch = 2 - recover * 2;
+            a.offsetX = wobble * 5;
+            a.offsetY = -recover * 4;
+            a.lean = -aFace * (0.28 * slip + wobble * 0.14);
+            a.headTilt = -aFace * 0.18 * slip;
+            a.leftFootX = wobble * 9 + 4 * slip * aFace;
+            a.rightFootX = -wobble * 8 - 3 * slip * aFace;
+            a.expression = slip > 0.15 ? 'shock' : 'normal';
+            a.sweatDrop = slip > 0.15;
+            a.frontHand = slip > 0.1
+              ? { x: Math.cos(spin) * 12, y: Math.sin(spin) * 12 - 3 }
+              : { x: 8, y: 9 };
+            a.backHand = slip > 0.1
+              ? { x: -Math.cos(spin) * 11, y: -Math.sin(spin) * 11 - 3 }
+              : { x: 4, y: 10 };
+          } else {
+            a.crouch = lerp(2, 5, relief);
+            a.slump = 0.4 * relief;
+            a.expression = 'relieved';
+            a.frontHand = { x: 4, y: 3 }; // Hand over racing heart
+            a.backHand = { x: 6, y: 10 };
+          }
+          if (slip > 0.08) {
+            shared.iceSkid = { x: ax, y: footY - 1, alpha: slip * 0.75 };
+          }
+
+          o.crouch = lerp(5, 9, slip);
+          o.lean = -oFace * 0.10 * slip;
+          o.expression = slip > 0.2 ? 'shock' : (t > 0.72 ? 'sigh' : 'normal');
+          o.sweatDrop = t > 0.28;
+          break;
+        }
+      }
+
+      return { carriers: poses, tree, shared };
+    }
+
+    // ----------------------------------------------------------------------------
     // 7. UPDATE SIMULATION
     // ----------------------------------------------------------------------------
     function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
@@ -3236,6 +4344,7 @@
       // MANDATORY 10-SECOND REST MECHANIC
       // --------------------------------------------------------------------------
       if (!player.isResting) {
+        if (restAnim.active) endRestAnimation();
         player.workTimer += dt;
         const remaining = REST_INTERVAL - player.workTimer;
         if (remaining <= 3.0 && remaining > 0) {
@@ -3252,15 +4361,20 @@
           player.vx = 0;
           player.lastWarningSec = 4;
           sfx.sfxRestStart();
-          spawnFloatingText(player.x + player.w * 0.5, player.y - 22, '😮‍💨 RESTING (1.5s)!', '#38bdf8');
+          startRestAnimation();
+          if (!restAnim.hadBubble) {
+            spawnFloatingText(player.x + player.w * 0.5, player.y - 22, '😮‍💨 RESTING (1.5s)!', '#38bdf8');
+          }
         }
       } else {
+        if (!restAnim.active) startRestAnimation();
         player.restTimer -= dt;
         player.vx = 0;
         if (player.restTimer <= 0) {
           player.isResting = false;
           player.restTimer = 0;
           player.workTimer = 0;
+          endRestAnimation();
           sfx.sfxRestEnd();
           spawnFloatingText(player.x + player.w * 0.5, player.y - 22, '💪 LIFTED! LET\'S GO!', '#4ade80');
         }
@@ -3792,10 +4906,11 @@
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.life -= dt;
-        p.vy += 420 * dt;
+        p.vy += (p.gravity !== undefined ? p.gravity : 420) * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.rot += p.vRot * dt;
+        if (p.grow) p.size += p.grow * dt;
         if (p.life <= 0) particles.splice(i, 1);
       }
 
@@ -3805,6 +4920,9 @@
         ft.y -= 34 * dt;
         if (ft.life <= 0) floatingTexts.splice(i, 1);
       }
+
+      // Resting animation timers, reactive dog-shooing & lingering speech bubbles
+      updateRestAnimations(dt);
 
       // -------------------------------------------------------------------------- 
       // RANDOM STREET EVENTS (scheduler, wind, snowbanks & event entities)
@@ -4223,7 +5341,7 @@
       // 16. Particles & Floating Texts
       for (const p of particles) {
         ctx.save();
-        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife) * (p.alpha !== undefined ? p.alpha : 1);
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
@@ -4248,6 +5366,9 @@
         ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
       }
+
+      // 16A. Occasional comic speech bubbles from the resting carriers
+      drawRestSpeechBubbles(ctx, player);
 
       ctx.restore();
 
@@ -4980,6 +6101,23 @@
       }
     }
 
+    function makeWalkPose(p, index) {
+      const style = CARRIER_STYLES[index];
+      const inwardWorld = index === 0 ? 1 : -1;
+      const facing = p.facing === -1 ? -1 : 1;
+      const reachX = inwardWorld * facing * 7;
+      return {
+        facing,
+        scarfColor: style.scarf,
+        gloveColor: style.glove,
+        crouch: 0,
+        useWalkLegs: true,
+        frontHand: { x: reachX, y: 8 },
+        backHand: { x: reachX * 0.65, y: 9 },
+        expression: 'normal'
+      };
+    }
+
     /**
      * Draws the Two Winter Carriers + Horizontal Christmas Tree + Collected Baubles
      */
@@ -5000,16 +6138,27 @@
         c.restore();
       }
 
-      const bob = p.isResting ? 6 : (p.onGround ? Math.abs(Math.sin(p.walkCycle)) * 3 : -2);
+      const restFrame = (p.isResting && restAnim.active) ? evaluateRestFrame(p) : null;
+      const treeMod = restFrame ? restFrame.tree : null;
+      const bob = treeMod ? treeMod.bob : (p.isResting ? 6 : (p.onGround ? Math.abs(Math.sin(p.walkCycle)) * 3 : -2));
+      const treeCx = p.x + p.w * 0.5;
       const treeY = p.y + 24 + bob;
+      const shiftX = treeMod ? treeMod.shiftX : 0;
+      const shiftY = treeMod ? treeMod.shiftY : 0;
+      const angle = treeMod ? treeMod.angle : 0;
+      const tipDroop = treeMod ? treeMod.tipDroop : 0;
 
       // 1. Horizontal Christmas Tree (Trunk on left, tip on right)
-      const trunkStart = p.x + 12;
-      const trunkEnd = p.x + p.w - 10;
+      c.save();
+      c.translate(treeCx + shiftX, treeY + shiftY);
+      if (angle !== 0) c.rotate(angle);
+
+      const trunkStart = (p.x + 12) - treeCx;
+      const trunkEnd = (p.x + p.w - 10) - treeCx;
 
       // Wooden trunk
       c.fillStyle = '#78350f';
-      c.fillRect(trunkStart, treeY - 4, trunkEnd - trunkStart, 8);
+      c.fillRect(trunkStart, -4, trunkEnd - trunkStart, 8);
 
       // Green foliage tiers scaled by treeFullness (0% -> bare stick, 100% -> lush full tree)
       const fullnessRatio = p.treeFullness / 100;
@@ -5018,30 +6167,57 @@
           { offset: 18, halfH: 20 * fullnessRatio, len: 26, color: '#14532d' },
           { offset: 36, halfH: 17 * fullnessRatio, len: 26, color: '#15803d' },
           { offset: 54, halfH: 14 * fullnessRatio, len: 24, color: '#16a34a' },
-          { offset: 70, halfH: 10 * fullnessRatio, len: 20, color: '#22c55e' }
+          { offset: 70, halfH: 10 * fullnessRatio, len: 20, color: '#22c55e', isTip: true }
         ];
         for (const t of tiers) {
           if (t.halfH < 2.2) continue;
+          const lx = (p.x + t.offset) - treeCx;
           c.fillStyle = t.color;
           c.beginPath();
-          c.moveTo(p.x + t.offset, treeY - t.halfH);
-          c.lineTo(p.x + t.offset + t.len, treeY);
-          c.lineTo(p.x + t.offset, treeY + t.halfH);
+          c.moveTo(lx, -t.halfH);
+          c.lineTo(lx + t.len, t.isTip ? tipDroop : 0);
+          c.lineTo(lx, t.halfH);
           c.closePath();
           c.fill();
         }
       }
 
+      // Faint twine netting lines when peeking/inspecting the tree
+      if (treeMod && treeMod.showNetting > 0.05 && fullnessRatio > 0.15) {
+        c.save();
+        c.globalAlpha = 0.34 * treeMod.showNetting;
+        c.strokeStyle = '#fef9c3';
+        c.lineWidth = 1;
+        for (let nx = -26; nx <= 28; nx += 10) {
+          c.beginPath();
+          c.moveTo(nx, -11 * fullnessRatio);
+          c.lineTo(nx + 7, 11 * fullnessRatio);
+          c.moveTo(nx + 7, -11 * fullnessRatio);
+          c.lineTo(nx, 11 * fullnessRatio);
+          c.stroke();
+        }
+        c.restore();
+      }
+
       // Draw Collected Baubles hanging along the carried tree
       p.collectedBaubles.forEach((bColor, idx) => {
-        const bx = p.x + 25 + (idx % 7) * 8.5;
-        const by = treeY + (idx % 2 === 0 ? -6 : 6) * Math.max(0.35, fullnessRatio);
+        const bx = (p.x + 25 + (idx % 7) * 8.5) - treeCx;
+        const by = (idx % 2 === 0 ? -6 : 6) * Math.max(0.35, fullnessRatio);
         drawBauble(c, bx, by, 4.2, bColor);
       });
 
+      c.restore();
+
       // 2. Two Winter Characters Carrying the Tree (Rear & Front)
-      drawCarrierCharacter(c, p.x + 10, p.y + p.h, '#ef4444', '#fde047', p.walkCycle, p.isResting);
-      drawCarrierCharacter(c, p.x + p.w - 22, p.y + p.h, '#2563eb', '#f8fafc', p.walkCycle + Math.PI, p.isResting);
+      const pose0 = restFrame ? restFrame.carriers[0] : (p.isResting ? makeBasePose(0) : makeWalkPose(p, 0));
+      const pose1 = restFrame ? restFrame.carriers[1] : (p.isResting ? makeBasePose(1) : makeWalkPose(p, 1));
+      drawCarrierCharacter(c, p.x + 10, p.y + p.h, CARRIER_STYLES[0].jacket, CARRIER_STYLES[0].trim, p.walkCycle, p.isResting, pose0);
+      drawCarrierCharacter(c, p.x + p.w - 22, p.y + p.h, CARRIER_STYLES[1].jacket, CARRIER_STYLES[1].trim, p.walkCycle + Math.PI, p.isResting, pose1);
+
+      // 2B. Shared resting props (tossed thermos, dropped mitten, pigeon/crow, skid streak)
+      if (restFrame) {
+        drawRestSharedProps(c, p, restFrame.shared);
+      }
 
       // 3. Overhead Rest Warning / Countdown Bubble
       if (p.isResting) {
@@ -5065,37 +6241,756 @@
       }
     }
 
-    function drawCarrierCharacter(c, x, footY, jacketColor, hatTrim, cycle, isResting) {
-      const crouch = isResting ? 8 : 0;
-      const legSwing = isResting ? 0 : Math.sin(cycle) * 4;
-      const bodyTop = footY - 46 + crouch;
+    function drawThermosProp(c, x, y, rot = 0) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(rot);
+      // Metallic flask body
+      c.fillStyle = '#cbd5e1';
+      c.beginPath();
+      c.roundRect(-2.6, -5.5, 5.2, 9.5, 1.4);
+      c.fill();
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-1.4, -4.5, 1.2, 7.5);
+      // Red insulated cup-cap
+      c.fillStyle = '#dc2626';
+      c.beginPath();
+      c.roundRect(-2.8, -7.8, 5.6, 2.8, 1);
+      c.fill();
+      c.restore();
+    }
 
-      // Legs
-      c.fillStyle = '#1e293b';
-      c.fillRect(x - 5, footY - 18 + crouch, 5, 18 - crouch + legSwing * 0.3);
-      c.fillRect(x + 2, footY - 18 + crouch, 5, 18 - crouch - legSwing * 0.3);
+    function drawCarrierProp(c, hx, hy, facing, prop, watchGlint = 0) {
+      if (prop === 'thermos' || prop === 'thermosDrink') {
+        const tilt = prop === 'thermosDrink' ? -facing * 1.05 : facing * 0.12;
+        drawThermosProp(c, hx + facing * 1.5, hy - 1, tilt);
+        return;
+      }
+      if (prop === 'phone') {
+        c.save();
+        c.translate(hx + facing * 1.5, hy - 2);
+        c.rotate(-facing * 0.25);
+        // Soft screen glow toward face
+        c.fillStyle = 'rgba(125, 211, 252, 0.28)';
+        c.beginPath();
+        c.moveTo(-facing * 1, -3);
+        c.lineTo(-facing * 10, -7);
+        c.lineTo(-facing * 10, 4);
+        c.lineTo(-facing * 1, 2);
+        c.closePath();
+        c.fill();
+        // Phone body & lit display
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.roundRect(-2.2, -4, 4.4, 7.5, 1);
+        c.fill();
+        c.fillStyle = '#7dd3fc';
+        c.fillRect(-1.5, -3.1, 3, 5.3);
+        c.restore();
+        return;
+      }
+      if (prop === 'watch') {
+        c.save();
+        c.fillStyle = '#0f172a';
+        c.fillRect(hx - 2.6, hy - 2, 5.2, 4);
+        c.fillStyle = '#f8fafc';
+        c.beginPath();
+        c.arc(hx, hy, 1.8, 0, Math.PI * 2);
+        c.fill();
+        if (watchGlint > 0.08) {
+          c.strokeStyle = `rgba(56, 189, 248, ${Math.min(1, watchGlint)})`;
+          c.lineWidth = 1.4;
+          const r = 3 + watchGlint * 3.5;
+          c.beginPath();
+          c.moveTo(hx - r, hy); c.lineTo(hx + r, hy);
+          c.moveTo(hx, hy - r); c.lineTo(hx, hy + r);
+          c.stroke();
+        }
+        c.restore();
+        return;
+      }
+      if (prop === 'needle') {
+        c.save();
+        c.strokeStyle = '#22c55e';
+        c.lineWidth = 1.8;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(hx, hy);
+        c.lineTo(hx + facing * 7.5, hy - 2.5);
+        c.stroke();
+        c.restore();
+        return;
+      }
+      if (prop === 'rpsRock' || prop === 'rpsPaper' || prop === 'rpsScissors') {
+        const bx = hx + facing * 1;
+        const by = hy - 11;
+        c.save();
+        c.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = 1.3;
+        c.beginPath();
+        c.arc(bx, by, 6.2, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        if (prop === 'rpsRock') {
+          c.fillStyle = '#475569';
+          c.beginPath();
+          c.arc(bx, by + 0.3, 3.1, 0, Math.PI * 2);
+          c.fill();
+        } else if (prop === 'rpsPaper') {
+          c.fillStyle = '#e2e8f0';
+          c.strokeStyle = '#334155';
+          c.lineWidth = 0.9;
+          c.fillRect(bx - 2.8, by - 3.4, 5.6, 6.8);
+          c.strokeRect(bx - 2.8, by - 3.4, 5.6, 6.8);
+          c.beginPath();
+          c.moveTo(bx - 1.6, by - 1); c.lineTo(bx + 1.6, by - 1);
+          c.moveTo(bx - 1.6, by + 1.2); c.lineTo(bx + 1.6, by + 1.2);
+          c.stroke();
+        } else {
+          c.strokeStyle = '#475569';
+          c.lineWidth = 1.3;
+          c.beginPath();
+          c.moveTo(bx - 2.5, by + 2.2); c.lineTo(bx + 3, by - 2.8);
+          c.moveTo(bx - 2.5, by - 2.2); c.lineTo(bx + 3, by + 2.8);
+          c.stroke();
+          c.fillStyle = '#ef4444';
+          c.beginPath();
+          c.arc(bx - 2.6, by - 2.2, 1.3, 0, Math.PI * 2);
+          c.arc(bx - 2.6, by + 2.2, 1.3, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      }
+    }
+
+    function drawCarrierFace(c, facing, expr, lookX = 0, lookY = 0) {
+      const ecx = facing * 1.6 + lookX * facing * 0.8;
+      const lx = ecx - 1.7;
+      const rx = ecx + 1.7;
+      const ey = -0.7 + lookY * 0.9;
+      const my = 2.6;
+
+      c.fillStyle = '#0f172a';
+      c.strokeStyle = '#0f172a';
+      c.lineWidth = 1.15;
+      c.lineCap = 'round';
+
+      if (expr === 'happy' || expr === 'relieved') {
+        c.beginPath();
+        c.arc(lx, ey + 0.5, 1.2, Math.PI, 0);
+        c.moveTo(rx - 1.2, ey + 0.5);
+        c.arc(rx, ey + 0.5, 1.2, Math.PI, 0);
+        c.stroke();
+        c.beginPath();
+        c.arc(ecx, my - 0.5, 1.7, 0.15 * Math.PI, 0.85 * Math.PI);
+        c.stroke();
+      } else if (expr === 'grimace') {
+        c.beginPath();
+        c.moveTo(lx - 1.1, ey - 0.8); c.lineTo(lx + 0.8, ey); c.lineTo(lx - 1.1, ey + 0.8);
+        c.moveTo(rx + 1.1, ey - 0.8); c.lineTo(rx - 0.8, ey); c.lineTo(rx + 1.1, ey + 0.8);
+        c.moveTo(ecx - 1.8, my); c.lineTo(ecx + 1.8, my);
+        c.stroke();
+      } else if (expr === 'sip' || expr === 'blow') {
+        c.beginPath();
+        c.moveTo(lx - 1.1, ey); c.lineTo(lx + 1.0, ey);
+        c.moveTo(rx - 1.0, ey); c.lineTo(rx + 1.1, ey);
+        c.stroke();
+        c.beginPath();
+        c.arc(ecx + facing * 0.4, my, 1.0, 0, Math.PI * 2);
+        c.stroke();
+      } else if (expr === 'annoyed' || expr === 'glare') {
+        c.beginPath();
+        c.arc(lx, ey + 0.4, 0.8, 0, Math.PI * 2);
+        c.arc(rx, ey + 0.4, 0.8, 0, Math.PI * 2);
+        c.fill();
+        const slant = expr === 'glare' ? 1.0 : 0.25;
+        c.beginPath();
+        c.moveTo(lx - 1.3, ey - 0.7 - slant * 0.5); c.lineTo(lx + 1.2, ey - 0.7 + slant * 0.8);
+        c.moveTo(rx - 1.2, ey - 0.7 + slant * 0.8); c.lineTo(rx + 1.3, ey - 0.7 - slant * 0.5);
+        if (expr === 'glare') {
+          c.moveTo(ecx - 1.6, my + 0.8); c.quadraticCurveTo(ecx, my - 0.8, ecx + 1.6, my + 0.8);
+        } else {
+          c.moveTo(ecx - 1.5, my); c.lineTo(ecx + 1.5, my);
+        }
+        c.stroke();
+      } else if (expr === 'shock' || expr === 'shout') {
+        const er = expr === 'shock' ? 1.2 : 0.95;
+        c.beginPath();
+        c.arc(lx, ey, er, 0, Math.PI * 2);
+        c.arc(rx, ey, er, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#991b1b';
+        c.beginPath();
+        c.ellipse(ecx, my + 0.2, expr === 'shout' ? 1.8 : 1.3, expr === 'shout' ? 1.5 : 1.6, 0, 0, Math.PI * 2);
+        c.fill();
+      } else if (expr === 'sigh') {
+        c.beginPath();
+        c.moveTo(lx - 1.1, ey + 0.1); c.lineTo(lx + 1.0, ey + 0.1);
+        c.moveTo(rx - 1.0, ey + 0.1); c.lineTo(rx + 1.1, ey + 0.1);
+        c.moveTo(ecx - 1.1, my + 0.3); c.lineTo(ecx + 1.1, my + 0.3);
+        c.stroke();
+      } else {
+        c.beginPath();
+        c.arc(lx, ey, 0.9, 0, Math.PI * 2);
+        c.arc(rx, ey, 0.9, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    function drawCarrierCharacter(c, x, footY, jacketColor, hatTrim, cycle, isResting, pose = null) {
+      const crouch = (pose && Number.isFinite(pose.crouch)) ? pose.crouch : (isResting ? 8 : 0);
+      const legSwing = isResting ? 0 : Math.sin(cycle) * 4;
+
+      // Preserve original lightweight silhouette for NPCs (dog walker, carollers, driver).
+      if (!pose) {
+        const bodyTop = footY - 46 + crouch;
+        c.fillStyle = '#1e293b';
+        c.fillRect(x - 5, footY - 18 + crouch, 5, 18 - crouch + legSwing * 0.3);
+        c.fillRect(x + 2, footY - 18 + crouch, 5, 18 - crouch - legSwing * 0.3);
+
+        c.fillStyle = jacketColor;
+        c.beginPath();
+        c.roundRect(x - 8, bodyTop + 11, 18, 20 - crouch * 0.4, 4);
+        c.fill();
+
+        c.fillStyle = '#fed7aa';
+        c.beginPath();
+        c.arc(x + 1, bodyTop + 6, 6, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = jacketColor;
+        c.beginPath();
+        c.arc(x + 1, bodyTop + 4, 6.5, Math.PI, 0);
+        c.fill();
+        c.fillStyle = hatTrim;
+        c.fillRect(x - 6, bodyTop + 2, 14, 3);
+        c.beginPath();
+        c.arc(x + 1, bodyTop - 3, 2.5, 0, Math.PI * 2);
+        c.fill();
+        return;
+      }
+
+      c.save();
+      const px = x + (pose.offsetX || 0) + (pose.shiverX || 0);
+      const py = footY + (pose.offsetY || 0);
+      const cx = px + 1;
+      const hipY = py - 14 + crouch;
+      const facing = pose.facing === -1 ? -1 : 1;
+      const slump = pose.slump || 0;
+      const lean = pose.lean || 0;
+      const gloveColor = pose.gloveColor || '#fde047';
+      const scarfColor = pose.scarfColor || hatTrim;
+
+      // 1. Legs (anchored at hips so stamping, kicking & slipping bend naturally)
+      const walkSwing = pose.useWalkLegs ? legSwing * 0.3 : 0;
+      const lfX = pose.leftFootX || 0;
+      const lfY = (pose.leftFootY || 0) + walkSwing;
+      const rfX = pose.rightFootX || 0;
+      const rfY = (pose.rightFootY || 0) - walkSwing;
+      c.strokeStyle = '#1e293b';
+      c.lineWidth = 5;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(px - 2.5, hipY - 2);
+      c.lineTo(px - 2.5 + lfX, py - 2 + lfY);
+      c.moveTo(px + 4.5, hipY - 2);
+      c.lineTo(px + 4.5 + rfX, py - 2 + rfY);
+      c.stroke();
+
+      // 2. Torso, arms, head & props (pivoted around hips)
+      c.save();
+      c.translate(cx, hipY);
+      if (lean !== 0) c.rotate(lean);
+
+      const shoulderY = -17 + slump * 2.5;
+      const backHand = pose.backHand || { x: 4, y: 10 };
+      const frontHand = pose.frontHand || { x: 8, y: 9 };
+      const drawArm = (sx, hand, isBare) => {
+        const hx = hand.x * facing;
+        const hy = shoulderY + hand.y;
+        c.strokeStyle = jacketColor;
+        c.lineWidth = 4.2;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(sx, shoulderY);
+        c.lineTo(hx, hy);
+        c.stroke();
+        c.fillStyle = isBare ? '#fed7aa' : gloveColor;
+        c.beginPath();
+        c.arc(hx, hy, 2.3, 0, Math.PI * 2);
+        c.fill();
+        return { hx, hy };
+      };
+
+      // Back arm (behind parka)
+      drawArm(-facing * 5, backHand, false);
 
       // Winter Parka
+      const parkaTop = -21 + slump * 2;
+      const parkaH = Math.max(12, 20 - crouch * 0.4 - slump * 1.5);
       c.fillStyle = jacketColor;
       c.beginPath();
-      c.roundRect(x - 8, bodyTop + 11, 18, 20 - crouch * 0.4, 4);
+      c.roundRect(-9, parkaTop, 18, parkaH, 4);
       c.fill();
 
-      // Head & Santa/Winter Pom-Pom Hat
+      // Snow dusting on shoulders before shaking off
+      if (pose.snowOnShoulders > 0.05) {
+        c.save();
+        c.globalAlpha = pose.snowOnShoulders;
+        c.fillStyle = '#f8fafc';
+        c.beginPath();
+        c.roundRect(-8.5, parkaTop - 1.5, 6.5, 3, 1.5);
+        c.roundRect(2, parkaTop - 1.5, 6.5, 3, 1.5);
+        c.fill();
+        c.restore();
+      }
+
+      // Lower-back pop starburst during quickStretch
+      if (pose.popFlash > 0.08) {
+        const pfx = -facing * 10;
+        const pfy = -8;
+        c.save();
+        c.globalAlpha = pose.popFlash;
+        c.strokeStyle = '#fde047';
+        c.lineWidth = 1.6;
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 + 0.3;
+          c.beginPath();
+          c.moveTo(pfx + Math.cos(a) * 2, pfy + Math.sin(a) * 2);
+          c.lineTo(pfx + Math.cos(a) * (5 + pose.popFlash * 2), pfy + Math.sin(a) * (5 + pose.popFlash * 2));
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      // Head & Winter Pom-Pom Hat
+      const headY = -26 + slump * 2.5 + (pose.headOffsetY || 0);
+      const hatLift = pose.hatLift || 0;
+      c.save();
+      c.translate(0, headY);
+      if (pose.headTilt) c.rotate(pose.headTilt);
+
       c.fillStyle = '#fed7aa';
       c.beginPath();
-      c.arc(x + 1, bodyTop + 6, 6, 0, Math.PI * 2);
+      c.arc(0, 0, 6, 0, Math.PI * 2);
       c.fill();
+
+      drawCarrierFace(c, facing, pose.expression || 'normal', pose.lookX || 0, pose.lookY || 0);
 
       c.fillStyle = jacketColor;
       c.beginPath();
-      c.arc(x + 1, bodyTop + 4, 6.5, Math.PI, 0);
+      c.arc(0, -2 + hatLift, 6.5, Math.PI, 0);
       c.fill();
       c.fillStyle = hatTrim;
-      c.fillRect(x - 6, bodyTop + 2, 14, 3);
+      c.fillRect(-7, -4 + hatLift, 14, 3);
       c.beginPath();
-      c.arc(x + 1, bodyTop - 3, 2.5, 0, Math.PI * 2);
+      c.arc(0, -9 + hatLift, 2.5, 0, Math.PI * 2);
       c.fill();
+
+      if (pose.snowOnShoulders > 0.05) {
+        c.save();
+        c.globalAlpha = pose.snowOnShoulders;
+        c.fillStyle = '#f8fafc';
+        c.beginPath();
+        c.ellipse(facing * 1.5, -7.2 + hatLift, 3.6, 1.4, 0, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      // Cartoon slap starburst on cheek during branchSmack
+      if (pose.impactFlash > 0.08) {
+        const ix = facing * 5.2;
+        const iy = 0.5;
+        const ir = 2.8 * pose.impactFlash + 1.2;
+        c.save();
+        c.globalAlpha = pose.impactFlash;
+        c.strokeStyle = '#ef4444';
+        c.lineWidth = 1.4;
+        for (let k = 0; k < 5; k++) {
+          const a = (k / 5) * Math.PI * 2 + 0.2;
+          c.beginPath();
+          c.moveTo(ix + Math.cos(a) * (ir * 0.7), iy + Math.sin(a) * (ir * 0.7));
+          c.lineTo(ix + Math.cos(a) * (ir + 3), iy + Math.sin(a) * (ir + 3));
+          c.stroke();
+        }
+        c.fillStyle = '#fef08a';
+        c.beginPath();
+        c.arc(ix, iy, ir, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      c.restore(); // end head
+
+      // Cozy scarf wrap (rises snugly over nose/mouth when pullScarf runs)
+      const scarfHigh = clamp01(pose.scarfHigh || 0);
+      const scarfTop = lerp(headY + 4.0, headY + 0.5, scarfHigh);
+      const scarfBottom = parkaTop + 2.8;
+      const scarfH = Math.max(3, scarfBottom - scarfTop);
+      c.fillStyle = scarfColor;
+      c.beginPath();
+      c.roundRect(-6.8, scarfTop, 13.6, scarfH, 1.5);
+      c.fill();
+      // Little dangling scarf tail
+      c.beginPath();
+      c.roundRect(-facing * 5.5 - 1.4, scarfBottom - 1, 2.8, 5.5, 1);
+      c.fill();
+
+      // Front arm (in front of parka) + held prop
+      const fh = drawArm(facing * 4, frontHand, Boolean(pose.hideFrontGlove));
+      if (pose.prop) {
+        drawCarrierProp(c, fh.hx, fh.hy, facing, pose.prop, pose.watchGlint || 0);
+      }
+
+      // Subtle motion arcs for hand-rubbing and shooing
+      if (pose.rubLines > 0.15) {
+        c.save();
+        c.globalAlpha = 0.55 * pose.rubLines;
+        c.strokeStyle = '#fef08a';
+        c.lineWidth = 1.1;
+        c.beginPath();
+        c.moveTo(fh.hx + facing * 3, fh.hy - 4); c.lineTo(fh.hx + facing * 5, fh.hy - 2);
+        c.moveTo(fh.hx + facing * 3, fh.hy + 4); c.lineTo(fh.hx + facing * 5, fh.hy + 2);
+        c.stroke();
+        c.restore();
+      }
+      if (pose.shooLines > 0.15) {
+        c.save();
+        c.globalAlpha = 0.75 * pose.shooLines;
+        c.strokeStyle = '#f8fafc';
+        c.lineWidth = 1.4;
+        for (let i = 0; i < 2; i++) {
+          const sx = fh.hx + facing * (4 + i * 3.5);
+          c.beginPath();
+          c.arc(sx, fh.hy, 4.5 + i * 2, facing > 0 ? -0.7 : Math.PI - 0.7, facing > 0 ? 0.7 : Math.PI + 0.7);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      // Comic sweat drop & irritation mark near forehead
+      if (pose.sweatDrop) {
+        const dropBob = (globalTime * 14) % 3.5;
+        const dx = -facing * 7.5;
+        const dy = headY - 4 + dropBob;
+        c.fillStyle = '#7dd3fc';
+        c.beginPath();
+        c.moveTo(dx, dy - 2.4);
+        c.quadraticCurveTo(dx + 2.2, dy + 0.8, dx, dy + 2.2);
+        c.quadraticCurveTo(dx - 2.2, dy + 0.8, dx, dy - 2.4);
+        c.fill();
+      }
+      if (pose.angerMark) {
+        const ax = facing * 6.5;
+        const ay = headY - 8;
+        c.strokeStyle = '#ef4444';
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(ax - 2, ay - 2); c.lineTo(ax - 0.4, ay - 0.4);
+        c.moveTo(ax + 2, ay - 2); c.lineTo(ax + 0.4, ay - 0.4);
+        c.moveTo(ax - 2, ay + 2); c.lineTo(ax - 0.4, ay + 0.4);
+        c.moveTo(ax + 2, ay + 2); c.lineTo(ax + 0.4, ay + 0.4);
+        c.stroke();
+      }
+
+      c.restore(); // end torso
+      c.restore();
+    }
+
+    function drawRestSharedProps(c, p, shared) {
+      if (shared.iceSkid) {
+        c.save();
+        c.globalAlpha = shared.iceSkid.alpha;
+        c.strokeStyle = '#bae6fd';
+        c.lineWidth = 2.2;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(shared.iceSkid.x - 11, shared.iceSkid.y);
+        c.lineTo(shared.iceSkid.x + 11, shared.iceSkid.y);
+        c.stroke();
+        c.restore();
+      }
+
+      if (shared.tossedThermos) {
+        const tt = shared.tossedThermos;
+        drawThermosProp(c, tt.x, tt.y, tt.rot);
+      }
+
+      if (shared.mitten) {
+        const m = shared.mitten;
+        c.save();
+        c.translate(m.x, m.y);
+        c.rotate(m.rot);
+        c.fillStyle = m.color;
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = 0.9;
+        c.beginPath();
+        c.roundRect(-3.4, -2.4, 6.2, 4.8, 2);
+        c.fill();
+        c.stroke();
+        // Tiny mitten thumb bump
+        c.beginPath();
+        c.arc(1.2, -2.3, 1.5, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      if (shared.silentDots > 0.08) {
+        const midX = p.x + p.w * 0.5 - 5;
+        const midY = p.y + 8;
+        c.save();
+        c.globalAlpha = shared.silentDots;
+        c.fillStyle = '#f8fafc';
+        for (let i = 0; i < 3; i++) {
+          const bounce = Math.sin(globalTime * 7 - i * 0.9) * 1.2;
+          c.beginPath();
+          c.arc(midX + (i - 1) * 5.5, midY + bounce, 1.8, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.restore();
+      }
+
+      if (shared.branchWhip) {
+        const bw = shared.branchWhip;
+        const side = bw.side;
+        const w = bw.amount;
+        const baseX = bw.originX + (side < 0 ? -24 : 18);
+        const baseY = bw.originY - 3;
+        const endX = bw.originX + (side < 0 ? lerp(-28, -42, w) : lerp(22, 33, w));
+        const endY = bw.originY + lerp(-4, -22, w);
+        c.save();
+        c.strokeStyle = bw.leafy ? '#16a34a' : '#78350f';
+        c.lineWidth = 3;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(baseX, baseY);
+        c.quadraticCurveTo((baseX + endX) * 0.5, bw.originY - 19 * w, endX, endY);
+        c.stroke();
+        if (bw.leafy) {
+          c.strokeStyle = '#22c55e';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(endX, endY); c.lineTo(endX + side * 4, endY - 3);
+          c.moveTo(endX, endY); c.lineTo(endX + side * 3, endY + 3.5);
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      if (shared.bird && shared.bird.alpha > 0.02) {
+        const b = shared.bird;
+        const isCrow = b.kind === 'crow';
+        c.save();
+        c.globalAlpha = b.alpha;
+        c.translate(b.x, b.y);
+        c.scale(b.dir, 1);
+        // Body (subtle rim outline keeps the crow readable against dark night skies)
+        c.fillStyle = isCrow ? '#334155' : '#64748b';
+        c.beginPath();
+        c.ellipse(0, 0, 6, 3.8, -0.1, 0, Math.PI * 2);
+        c.fill();
+        if (isCrow) {
+          c.strokeStyle = '#94a3b8';
+          c.lineWidth = 0.8;
+          c.stroke();
+        }
+        // Tail feathers
+        c.beginPath();
+        c.moveTo(-5, 0);
+        c.lineTo(-10, -2.5);
+        c.lineTo(-9, 2);
+        c.closePath();
+        c.fill();
+        // Flapping wing
+        c.fillStyle = isCrow ? '#475569' : '#cbd5e1';
+        c.beginPath();
+        c.moveTo(-1, -1);
+        c.lineTo(-5, -2 - b.flap * 8.5);
+        c.lineTo(3, -1.5);
+        c.closePath();
+        c.fill();
+        // Head & pigeon iridescent neck collar
+        if (!isCrow) {
+          c.fillStyle = '#14b8a6';
+          c.fillRect(3.2, -3.5, 2.2, 3);
+        }
+        c.fillStyle = isCrow ? '#1e293b' : '#475569';
+        c.beginPath();
+        c.arc(5.5, -2.8, 3, 0, Math.PI * 2);
+        c.fill();
+        // Beak & eye
+        c.fillStyle = isCrow ? '#f59e0b' : '#fb923c';
+        c.beginPath();
+        c.moveTo(8, -3.5);
+        c.lineTo(12, -2.2);
+        c.lineTo(8, -1.2);
+        c.closePath();
+        c.fill();
+        c.fillStyle = '#f8fafc';
+        c.beginPath();
+        c.arc(6.3, -3.4, 0.85, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+    }
+
+    function safeMeasureText(c, str) {
+      if (c && typeof c.measureText === 'function') {
+        const m = c.measureText(str);
+        if (m && Number.isFinite(m.width)) return m.width;
+      }
+      return str.length * 6.0;
+    }
+
+    function parseStyledSegments(text) {
+      const segments = [];
+      const regex = /\*([^*]+)\*/g;
+      let last = 0;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        if (match.index > last) segments.push({ text: text.slice(last, match.index), italic: false });
+        segments.push({ text: match[1], italic: true });
+        last = regex.lastIndex;
+      }
+      if (last < text.length) segments.push({ text: text.slice(last), italic: false });
+      return segments;
+    }
+
+    function wrapStyledText(c, text, maxWidth, fontBase, fontItalic) {
+      const segments = parseStyledSegments(text);
+      const tokens = [];
+      for (const seg of segments) {
+        const parts = seg.text.match(/\S+|\s+/g) || [];
+        for (const part of parts) tokens.push({ text: part, italic: seg.italic, space: /^\s+$/.test(part) });
+      }
+      const finalizeLine = rawRuns => {
+        while (rawRuns.length > 0 && rawRuns[rawRuns.length - 1].space) rawRuns.pop();
+        const merged = [];
+        let totalW = 0;
+        for (const r of rawRuns) {
+          const prev = merged[merged.length - 1];
+          if (prev && prev.italic === r.italic) {
+            prev.text += r.text;
+          } else {
+            merged.push({ text: r.text, italic: r.italic, w: 0 });
+          }
+        }
+        for (const r of merged) {
+          c.font = r.italic ? fontItalic : fontBase;
+          r.w = safeMeasureText(c, r.text);
+          totalW += r.w;
+        }
+        return { runs: merged, width: totalW };
+      };
+      const lines = [];
+      let runs = [];
+      let lineW = 0;
+      for (const tok of tokens) {
+        if (tok.space && runs.length === 0) continue;
+        c.font = tok.italic ? fontItalic : fontBase;
+        const w = safeMeasureText(c, tok.text);
+        if (!tok.space && runs.length > 0 && lineW + w > maxWidth) {
+          lines.push(finalizeLine(runs));
+          runs = [];
+          lineW = 0;
+        }
+        runs.push({ text: tok.text, italic: tok.italic, space: tok.space });
+        lineW += w;
+      }
+      if (runs.length > 0) lines.push(finalizeLine(runs));
+      return lines;
+    }
+
+    function drawRestSpeechBubbles(c, p) {
+      if (restBubbles.length === 0 || gameState === 'START') return;
+      const visible = restBubbles.filter(b => b.age >= b.delay && b.age < b.delay + b.duration);
+      if (visible.length === 0) return;
+
+      const fontBase = '700 11px sans-serif';
+      const fontItalic = 'italic 800 11px sans-serif';
+      const lineH = 14;
+      const padX = 9;
+      const padY = 6;
+      const maxTextW = Math.min(188, Math.max(110, viewWidth - 44));
+      let nextBottomY = p.y - 42;
+
+      // Render newest bubble closest to the carriers and stack any earlier line cleanly above it.
+      for (let i = visible.length - 1; i >= 0; i--) {
+        const b = visible[i];
+        const localAge = b.age - b.delay;
+        const remaining = b.duration - localAge;
+        const popU = clamp01(localAge / 0.16);
+        const scale = popU < 1 ? (0.82 + 0.42 * popU - 0.24 * popU * popU) : 1;
+        const alpha = clamp01(Math.min(localAge / 0.12, remaining / 0.30));
+        if (alpha <= 0.01) continue;
+
+        c.save();
+        const lines = wrapStyledText(c, b.text, maxTextW, fontBase, fontItalic);
+        const textW = lines.reduce((m, l) => Math.max(m, l.width), 24);
+        const boxW = Math.ceil(textW + padX * 2);
+        const boxH = lines.length * lineH + padY * 2;
+
+        const speakerX = carrierCenterX(p, b.carrier);
+        const bias = b.carrier === 0 ? -18 : 18;
+        const minX = cameraX + 10;
+        const maxX = Math.max(minX, cameraX + viewWidth - boxW - 10);
+        const boxX = Math.max(minX, Math.min(maxX, speakerX + bias - boxW * 0.5));
+        const boxY = Math.max(10, nextBottomY - boxH);
+        const tailX = Math.max(boxX + 12, Math.min(boxX + boxW - 12, speakerX));
+
+        c.globalAlpha = alpha;
+        c.translate(tailX, boxY + boxH);
+        c.scale(scale, scale);
+        c.translate(-tailX, -(boxY + boxH));
+
+        // Soft drop shadow
+        c.fillStyle = 'rgba(15, 23, 42, 0.32)';
+        c.beginPath();
+        c.roundRect(boxX + 1.5, boxY + 2.5, boxW, boxH, 9);
+        c.fill();
+
+        // Rounded speech bubble + speaker-tinted outline
+        c.fillStyle = 'rgba(255, 255, 255, 0.96)';
+        c.strokeStyle = b.accent;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.roundRect(boxX, boxY, boxW, boxH, 9);
+        c.fill();
+        c.stroke();
+
+        // Pointer tail (only for the bottom-most bubble nearest the speaker)
+        if (i === visible.length - 1) {
+          c.beginPath();
+          c.moveTo(tailX - 5, boxY + boxH - 1.5);
+          c.lineTo(tailX, boxY + boxH + 7);
+          c.lineTo(tailX + 5, boxY + boxH - 1.5);
+          c.closePath();
+          c.fill();
+          c.beginPath();
+          c.moveTo(tailX - 5, boxY + boxH - 0.5);
+          c.lineTo(tailX, boxY + boxH + 7);
+          c.lineTo(tailX + 5, boxY + boxH - 0.5);
+          c.stroke();
+        }
+
+        // Styled wrapped text
+        c.fillStyle = '#0f172a';
+        c.textAlign = 'left';
+        c.textBaseline = 'middle';
+        lines.forEach((line, li) => {
+          let cursorX = boxX + (boxW - line.width) * 0.5;
+          const cy = boxY + padY + lineH * (li + 0.5);
+          for (const run of line.runs) {
+            c.font = run.italic ? fontItalic : fontBase;
+            c.fillText(run.text, cursorX, cy);
+            cursorX += run.w;
+          }
+        });
+
+        c.restore();
+        nextBottomY = boxY - 6;
+      }
     }
 
     // ----------------------------------------------------------------------------
