@@ -507,7 +507,7 @@
           </div>
           <div class="rule-item">
             <strong>🗺 Five Snowy Biomes</strong>
-            Market crowds, passing trams, the metro dig, winter storms and the homecoming hill each play differently — and their backgrounds blend together at the borders.
+            Market crowds, passing trams, the metro dig, winter storms and the homecoming hill each play differently — stall awnings and tram roofs are one-way platforms to hop onto, and the backgrounds blend together at the borders.
           </div>
           <div class="rule-item">
             <strong>🛡 Shield Stars &amp; Bauble Streaks</strong>
@@ -1687,6 +1687,30 @@
         });
       };
 
+      const addMarketStall = (x, variant) => {
+        marketStalls.push({ x, variant });
+        // The striped awning doubles as a one-way platform you can hop onto.
+        platforms.push({ x: x - 6, yOffset: 112, w: 162, h: 16, style: 'stall' });
+      };
+
+      const addTram = (minX) => {
+        const tram = {
+          x: minX,
+          minX,
+          maxX: minX + 460,
+          dir: rng() < 0.5 ? -1 : 1,
+          speed: randomInt(105, 130),
+          dwell: rng() * 1.6,
+          pause: 1.1 + rng() * 0.8,
+          warned: false,
+          w: 250,
+          h: 96
+        };
+        trams.push(tram);
+        // The snow-capped roof is a one-way platform that rides along with the tram.
+        platforms.push({ x: tram.x, yOffset: 92, w: tram.w, h: 16, style: 'tram', followTram: tram });
+      };
+
       const addTrench = (x) => {
         const labels = trenchLabels[biome.id];
         trenches.push({
@@ -1757,7 +1781,7 @@
             addPedestrian(sx + 40, { carrying: rng() < 0.45 ? 'present' : null, speed: randomInt(62, 95) });
             break;
           case 'dog': addDog(sx - 18); break;
-          case 'stall': marketStalls.push({ x: sx - 85, variant: randomInt(0, 2) }); break;
+          case 'stall': addMarketStall(sx - 85, randomInt(0, 2)); break;
           case 'arch': {
             const archW = 250;
             archways.push({ x: sx - archW * 0.5, w: archW, clearance: 120 });
@@ -1767,19 +1791,7 @@
           case 'tram': {
             if (tramCount < 2) {
               tramCount += 1;
-              const minX = sx - 230;
-              trams.push({
-                x: minX,
-                minX,
-                maxX: minX + 460,
-                dir: rng() < 0.5 ? -1 : 1,
-                speed: randomInt(105, 130),
-                dwell: rng() * 1.6,
-                pause: 1.1 + rng() * 0.8,
-                warned: false,
-                w: 250,
-                h: 96
-              });
+              addTram(sx - 230);
             } else {
               addPedestrian(sx, { carrying: 'present' });
             }
@@ -1826,7 +1838,7 @@
       const fillX = () => zoneStart + zoneW * (0.28 + 0.22 * (fill++ % 3)) + randomInt(-40, 40);
 
       if (biome.id === 'market') {
-        while (inStretch(marketStalls) < 3) marketStalls.push({ x: fillX(), variant: randomInt(0, 2) });
+        while (inStretch(marketStalls) < 3) addMarketStall(fillX(), randomInt(0, 2));
         while (inStretch(pedestrians.filter(p => p.carrying)) < 2) {
           addPedestrian(fillX(), { carrying: 'present', speed: randomInt(70, 95) });
         }
@@ -1837,18 +1849,7 @@
           archways.push({ x: ax, w: archW, clearance: 120 });
           platforms.push({ x: ax, yOffset: 120, w: archW, h: 16, style: 'arch' });
         }
-        while (inStretch(trams) < 2) {
-          const minX = fillX() - 230;
-          trams.push({
-            x: minX, minX, maxX: minX + 460,
-            dir: rng() < 0.5 ? -1 : 1,
-            speed: randomInt(105, 130),
-            dwell: rng() * 1.6,
-            pause: 1.1 + rng() * 0.8,
-            warned: false,
-            w: 250, h: 96
-          });
-        }
+        while (inStretch(trams) < 2) addTram(fillX() - 230);
       } else if (biome.id === 'metro') {
         while (inStretch(platforms.filter(p => p.motion)) < 2) addPlatform(fillX(), 'moving', rng() < 0.7 ? 'y' : 'x');
         while (inStretch(pistons) < 2) {
@@ -1890,7 +1891,7 @@
 
       if (biome.id === 'market') {
         for (let x = segStart + 560; x < zoneEnd - 100; x += 900) {
-          marketStalls.push({ x: x + randomInt(-60, 60), variant: randomInt(0, 2) });
+          addMarketStall(x + randomInt(-60, 60), randomInt(0, 2));
         }
       }
       if (biome.id === 'home') {
@@ -3329,20 +3330,42 @@
       }
 
       // --------------------------------------------------------------------------
-      // MOVING CONSTRUCTION PLATFORMS (Metro Dig) & THEIR RIDERS
+      // TRAMS, MOVING CONSTRUCTION PLATFORMS (Metro Dig) & THEIR RIDERS
       // --------------------------------------------------------------------------
-      for (const plat of platforms) {
-        if (!plat.motion) continue;
-        plat.prevX = plat.x;
-        plat.prevYOffset = plat.yOffset;
-        const wave = Math.sin(globalTime * plat.motion.speed + plat.motion.phase);
-        if (plat.motion.axis === 'x') {
-          plat.x = plat.baseX + wave * plat.motion.amplitude;
+      for (const tram of trams) {
+        if (tram.dwell > 0) {
+          tram.dwell = Math.max(0, tram.dwell - dt);
         } else {
-          plat.yOffset = plat.baseYOffset + wave * plat.motion.amplitude;
+          tram.x += tram.dir * tram.speed * dt;
+          if (tram.x <= tram.minX) {
+            tram.x = tram.minX;
+            tram.dir = 1;
+            tram.dwell = tram.pause;
+          } else if (tram.x >= tram.maxX) {
+            tram.x = tram.maxX;
+            tram.dir = -1;
+            tram.dwell = tram.pause;
+          }
         }
       }
-      if (player.onGround && player.ridePlat && player.ridePlat.motion) {
+
+      for (const plat of platforms) {
+        if (plat.motion) {
+          plat.prevX = plat.x;
+          plat.prevYOffset = plat.yOffset;
+          const wave = Math.sin(globalTime * plat.motion.speed + plat.motion.phase);
+          if (plat.motion.axis === 'x') {
+            plat.x = plat.baseX + wave * plat.motion.amplitude;
+          } else {
+            plat.yOffset = plat.baseYOffset + wave * plat.motion.amplitude;
+          }
+        } else if (plat.followTram) {
+          plat.prevX = plat.x;
+          plat.prevYOffset = plat.yOffset;
+          plat.x = plat.followTram.x;
+        }
+      }
+      if (player.onGround && player.ridePlat && (player.ridePlat.motion || player.ridePlat.followTram)) {
         const ride = player.ridePlat;
         player.x += ride.x - ride.prevX;
         player.y += ride.yOffset - ride.prevYOffset;
@@ -3641,21 +3664,6 @@
       // OLD TOWN CROSSINGS: PASSING TRAMS (they glide along the street rails)
       // --------------------------------------------------------------------------
       for (const tram of trams) {
-        if (tram.dwell > 0) {
-          tram.dwell = Math.max(0, tram.dwell - dt);
-        } else {
-          tram.x += tram.dir * tram.speed * dt;
-          if (tram.x <= tram.minX) {
-            tram.x = tram.minX;
-            tram.dir = 1;
-            tram.dwell = tram.pause;
-          } else if (tram.x >= tram.maxX) {
-            tram.x = tram.maxX;
-            tram.dir = -1;
-            tram.dwell = tram.pause;
-          }
-        }
-
         const tramCenter = tram.x + tram.w * 0.5;
         const playerCenter = player.x + player.w * 0.5;
         if (!tram.warned && Math.abs(playerCenter - tramCenter) < 300) {
@@ -4073,6 +4081,9 @@
           for (let ax = plat.x + 10; ax < plat.x + plat.w - 8; ax += 26) {
             ctx.fillRect(ax, py + 2, 16, 4);
           }
+        } else if (plat.style === 'stall' || plat.style === 'tram') {
+          // The market stall awning (drawMarketStall) or tram body (drawTram)
+          // provides the visuals — only the snow trim is drawn here.
         } else if (plat.style === 'hill') {
           ctx.fillStyle = '#dbe4ee';
           ctx.fillRect(plat.x, py, plat.w, plat.yOffset);
