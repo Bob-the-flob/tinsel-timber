@@ -1,0 +1,296 @@
+// 2. LEVEL & GAME CONSTANTS
+    // ----------------------------------------------------------------------------
+    // The total world width is computed from the generated biome route (buildWorld).
+    let worldWidth = 7900;
+    const BASE_GROUND_OFFSET = 110;
+    const GRAVITY = 1520;
+    const MOVE_SPEED = 295;
+    const JUMP_VELOCITY = -690;
+
+    const REST_INTERVAL = 10.0;
+    const REST_DURATION = 1.5;
+
+    const BAUBLE_COLORS = [
+      { name: 'Ruby',     main: '#ef4444', light: '#fca5a5', dark: '#991b1b' },
+      { name: 'Gold',     main: '#eab308', light: '#fef08a', dark: '#854d0e' },
+      { name: 'Sapphire', main: '#3b82f6', light: '#93c5fd', dark: '#1e40af' },
+      { name: 'Amethyst', main: '#a855f7', light: '#e9d5ff', dark: '#6b21a8' },
+      { name: 'Emerald',  main: '#10b981', light: '#6ee7b7', dark: '#065f46' }
+    ];
+
+    // ----------------------------------------------------------------------------
+    // 3. CANVAS & INPUT SETUP
+    // ----------------------------------------------------------------------------
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let viewWidth = window.innerWidth;
+    let viewHeight = window.innerHeight;
+    let isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+    const player = {
+      x: 150,
+      y: 0,
+      w: 96,
+      h: 52,
+      vx: 0,
+      vy: 0,
+      facing: 1,
+      onGround: true,
+      coyoteTimer: 0,
+      jumpBufferTimer: 0,
+      walkCycle: 0,
+
+      treeFullness: 100,
+      invulnTimer: 0,
+      collectedBaubles: [],
+      baubleCombo: 0,
+      baubleComboTimer: 0,
+      baubleComboPoints: 0,
+      shieldCharges: 0,
+      onIce: false,
+      inSnowbank: false,
+      ridePlat: null,
+
+      workTimer: 0,
+      isResting: false,
+      restTimer: 0,
+      lastWarningSec: 4,
+
+      timeBonus: 27500,
+      bonusPoints: 0,
+      elapsedTime: 0
+    };
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const prevGroundY = viewHeight - (viewHeight < 460 ? 78 : BASE_GROUND_OFFSET);
+      viewWidth = window.innerWidth;
+      viewHeight = window.innerHeight;
+      canvas.width = Math.floor(viewWidth * dpr);
+      canvas.height = Math.floor(viewHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Keep grounded player anchored cleanly to sidewalk on orientation change
+      if (player.onGround) {
+        const newGroundY = viewHeight - (viewHeight < 460 ? 78 : BASE_GROUND_OFFSET);
+        if (Math.abs((player.y + player.h) - prevGroundY) < 20) {
+          player.y = newGroundY - player.h;
+        }
+      }
+    }
+    window.addEventListener('resize', resizeCanvas);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', resizeCanvas);
+    }
+    resizeCanvas();
+
+    const keys = {
+      left: false,
+      right: false,
+      up: false,
+      jumpJustPressed: false
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.target === document.getElementById('levelSeedInput')) return;
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' ', 'Escape'].includes(e.key) || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      sfx.unlock();
+
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (!e.repeat && gameState === 'PLAYING') pauseGame();
+        else if (!e.repeat && gameState === 'PAUSED') resumeGame();
+        return;
+      }
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        if (!keys.up) {
+          keys.jumpJustPressed = true;
+        }
+        keys.up = true;
+      }
+      if (e.code === 'KeyM') {
+        const muted = sfx.toggleMute();
+        document.getElementById('muteBtn').textContent = muted ? '🔇 SFX: OFF' : '🔊 SFX: ON';
+      }
+    }, { passive: false });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
+        keys.up = false;
+      }
+    });
+
+    // Multi-touch D-pad with smooth thumb-sliding between Left & Right
+    const touchControlsEl = document.getElementById('touchControls');
+    const dpadGroup = document.getElementById('dpadGroup');
+    const btnLeft = document.getElementById('btnLeft');
+    const btnRight = document.getElementById('btnRight');
+    const btnJump = document.getElementById('btnJump');
+
+    function enableTouchUI() {
+      isTouchDevice = true;
+      touchControlsEl.classList.add('force-touch');
+    }
+
+    function updateDpadFromTouches(touchList) {
+      let leftActive = false;
+      let rightActive = false;
+      const leftRect = btnLeft.getBoundingClientRect();
+      const rightRect = btnRight.getBoundingClientRect();
+
+      for (let i = 0; i < touchList.length; i++) {
+        const t = touchList[i];
+        const x = t.clientX;
+        const y = t.clientY;
+        const inVerticalRange = y >= Math.min(leftRect.top, rightRect.top) - 28 && y <= Math.max(leftRect.bottom, rightRect.bottom) + 28;
+        if (!inVerticalRange) continue;
+
+        if (x >= leftRect.left - 24 && x <= leftRect.right + 8) {
+          leftActive = true;
+        } else if (x >= rightRect.left - 8 && x <= rightRect.right + 24) {
+          rightActive = true;
+        }
+      }
+
+      keys.left = leftActive;
+      keys.right = rightActive;
+      btnLeft.classList.toggle('pressed', leftActive);
+      btnRight.classList.toggle('pressed', rightActive);
+    }
+
+    if (dpadGroup) {
+      ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach((evtName) => {
+        dpadGroup.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          sfx.unlock();
+          enableTouchUI();
+          updateDpadFromTouches(e.touches);
+        }, { passive: false });
+      });
+    }
+
+    if (btnJump) {
+      btnJump.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        sfx.unlock();
+        enableTouchUI();
+        if (!keys.up) {
+          keys.jumpJustPressed = true;
+        }
+        keys.up = true;
+        btnJump.classList.add('pressed');
+      }, { passive: false });
+
+      ['touchend', 'touchcancel'].forEach((evtName) => {
+        btnJump.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          keys.up = false;
+          btnJump.classList.remove('pressed');
+        }, { passive: false });
+      });
+    }
+
+    // Swipe-up anywhere on the game canvas to jump
+    let swipeStartY = null;
+    canvas.addEventListener('touchstart', (e) => {
+      sfx.unlock();
+      enableTouchUI();
+      if (e.touches.length > 0) {
+        swipeStartY = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (swipeStartY !== null && e.touches.length > 0) {
+        const dy = swipeStartY - e.touches[0].clientY;
+        if (dy > 28) {
+          keys.jumpJustPressed = true;
+          swipeStartY = null;
+        }
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', () => {
+      swipeStartY = null;
+    }, { passive: true });
+
+    function clearInputState() {
+      keys.left = false;
+      keys.right = false;
+      keys.up = false;
+      keys.jumpJustPressed = false;
+      swipeStartY = null;
+      btnLeft.classList.remove('pressed');
+      btnRight.classList.remove('pressed');
+      btnJump.classList.remove('pressed');
+    }
+
+    window.addEventListener('blur', () => {
+      clearInputState();
+      if (gameState === 'PLAYING') pauseGame();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        clearInputState();
+        if (gameState === 'PLAYING') pauseGame();
+      }
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      sfx.unlock();
+      const muted = sfx.toggleMute();
+      document.getElementById('muteBtn').textContent = muted ? '🔇 SFX: OFF' : '🔊 SFX: ON';
+    });
+
+    // ----------------------------------------------------------------------------
+    // 4. GAME STATE & ENTITIES
+    // ----------------------------------------------------------------------------
+    let gameState = 'START';
+    let levelIndex = 0;
+    let lastTimestamp = 0;
+    let globalTime = 0;
+    let cameraX = 0;
+    let shakeTime = 0;
+    let shakeIntensity = 0;
+
+    let groundSegments = [];
+    let trenches = [];
+    let platforms = [];
+    let icePatches = [];
+    let cocoaStands = [];
+    let trafficCrossings = [];
+    let cars = [];
+    let wardens = [];
+    let dogs = [];
+    let pedestrians = [];
+    let fallingHazards = [];
+    let baubles = [];
+    let shieldPickups = [];
+    let buildings = [];
+    let lampPosts = [];
+    let snowflakes = [];
+    let particles = [];
+    let floatingTexts = [];
+
+    // --- Biome stretch content (filled by buildWorld) ---
+    let biomeSegments = [];      // [{ biome, biomeId, startX, endX }]
+    let marketStalls = [];       // Market Mile festive booths
+    let archways = [];           // Old Town narrow passages (walk-through arches)
+    let trams = [];              // Old Town trams gliding along the street
+    let pistons = [];            // Metro Dig timed press machines
+    let barrierCarts = [];       // Metro Dig rolling temporary barriers
+    let snowdrifts = [];         // Frostbite Boulevard slow-down drifts
+    let helpers = [];            // Home Stretch cheering neighbours
+    let bunting = [];            // Home Stretch celebration garlands
+    const biomeWind = { rng: Math.random, timer: 6, gustTimer: 0, strength: 0 };
+    let lastBiomeId = '';
+
+    let HOME_X = 7550;
+
+    // ----------------------------------------------------------------------------

@@ -1,0 +1,528 @@
+// 5. LEVEL GENERATION & RESET
+    // ----------------------------------------------------------------------------
+    function resetGame() {
+      const gy = getGroundY();
+
+      player.x = 150;
+      player.y = gy - player.h;
+      player.vx = 0;
+      player.vy = 0;
+      player.facing = 1;
+      player.onGround = true;
+      player.coyoteTimer = 0;
+      player.jumpBufferTimer = 0;
+      player.walkCycle = 0;
+
+      player.treeFullness = 100;
+      player.invulnTimer = 0;
+      player.collectedBaubles = [];
+      player.baubleCombo = 0;
+      player.baubleComboTimer = 0;
+      player.baubleComboPoints = 0;
+      player.shieldCharges = 0;
+      player.onIce = false;
+      player.inSnowbank = false;
+      player.ridePlat = null;
+
+      player.workTimer = 0;
+      player.isResting = false;
+      player.restTimer = 0;
+      player.lastWarningSec = 4;
+
+      player.timeBonus = 27500;
+      player.bonusPoints = 0;
+      player.elapsedTime = 0;
+
+      cameraX = 0;
+      shakeTime = 0;
+      particles = [];
+      floatingTexts = [];
+      cars = [];
+      wardens = [];
+
+      // Ambient snowfall
+      snowflakes = [];
+      for (let i = 0; i < 150; i++) {
+        snowflakes.push({
+          x: Math.random() * 1600,
+          y: Math.random() * 900,
+          r: 1.5 + Math.random() * 3.0,
+          speedY: 32 + Math.random() * 55,
+          speedX: -18 - Math.random() * 25,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Generate the whole world from the run's seeds: biome stretches with
+      // their signature features, hazards, collectibles and scenery.
+      buildWorld();
+
+      // Roll the random street event schedule for this run (seeded runs replay
+      // the exact same events; campaign runs randomise theirs).
+      initStreetEvents();
+      resetRestAnimations();
+    }
+
+    function buildWorld() {
+      const isSeeded = runMode === 'seeded';
+      const seedBase = isSeeded && activeSeed ? `seed:${activeSeed}` : 'campaign';
+      const plan = isSeeded
+        ? planBiomeSegments(activeSeed)
+        : BIOMES.map((biome, i) => ({ biomeId: biome.id, length: CAMPAIGN_LEVEL_LENGTHS[i] }));
+
+      // Lay out the biome stretches end to end. The campaign plays them as five
+      // sequential mini-levels; seeded runs blend their backgrounds at the borders.
+      biomeSegments = [];
+      let cursor = 150;
+      for (const seg of plan) {
+        const biome = BIOME_BY_ID[seg.biomeId];
+        const startX = cursor;
+        const endX = cursor + seg.length;
+        biomeSegments.push({ biome, biomeId: biome.id, startX, endX });
+        cursor = endX;
+      }
+
+      HOME_X = cursor - 35;
+      worldWidth = cursor + 315;
+
+      trenches = [];
+      platforms = [];
+      icePatches = [];
+      cocoaStands = [];
+      trafficCrossings = [];
+      dogs = [];
+      pedestrians = [];
+      fallingHazards = [];
+      baubles = [];
+      shieldPickups = [];
+      marketStalls = [];
+      archways = [];
+      trams = [];
+      pistons = [];
+      barrierCarts = [];
+      snowdrifts = [];
+      helpers = [];
+      bunting = [];
+
+      biomeSegments.forEach((seg, i) => {
+        generateSegmentContent(seg, i, createSeededRandom(hashLevelSeed(`${seedBase}:segment:${i}`)));
+      });
+
+      buildFinalHill();
+
+      trenches.sort((a, b) => a.x - b.x);
+      baubles.sort((a, b) => a.x - b.x);
+
+      // Build continuous ground segments around the trenches.
+      groundSegments = [];
+      let gc = -100;
+      for (const tr of trenches) {
+        groundSegments.push({ x: gc, w: tr.x - gc });
+        gc = tr.x + tr.w;
+      }
+      groundSegments.push({ x: gc, w: worldWidth - gc + 400 });
+
+      // Seed the skyline too, so the same seed reproduces both the route and scenery.
+      buildings = [];
+      const brng = createSeededRandom(hashLevelSeed(`${seedBase}:skyline`));
+      let buildingX = -120;
+      while (buildingX < worldWidth + 300) {
+        const width = 135 + Math.floor(brng() * 95);
+        const height = 185 + Math.floor(brng() * 175);
+        const windows = [];
+        const cols = Math.floor((width - 28) / 30);
+        const rows = Math.floor((height - 55) / 38);
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            windows.push({
+              rx: 18 + col * 30,
+              ry: 24 + row * 38,
+              lit: brng() > 0.32,
+              warm: brng() > 0.25
+            });
+          }
+        }
+        buildings.push({
+          x: buildingX,
+          w: width,
+          h: height,
+          colorIndex: buildings.length % 6,
+          windows,
+          hasWreath: brng() > 0.45,
+          hasGarland: brng() > 0.4
+        });
+        buildingX += width + 14;
+      }
+
+      // Street lamp posts along solid sidewalks
+      lampPosts = [];
+      for (let lx = 320; lx < HOME_X - 180; lx += 340) {
+        const nearHole = trenches.some(t => lx > t.x - 45 && lx < t.x + t.w + 45);
+        const nearRoad = trafficCrossings.some(tc => lx > tc.x - 30 && lx < tc.x + tc.w + 30);
+        if (!nearHole && !nearRoad) {
+          lampPosts.push({ x: lx });
+        }
+      }
+
+      // Frostbite gust timing is seeded as well, so replays follow the same winds.
+      biomeWind.rng = createSeededRandom(hashLevelSeed(`${seedBase}:wind`));
+      biomeWind.timer = 6;
+      biomeWind.gustTimer = 0;
+      biomeWind.strength = 0;
+      lastBiomeId = '';
+    }
+
+    // Fills one biome stretch with its signature features and shared content.
+    function generateSegmentContent(seg, index, rng) {
+      const randomInt = (min, max) => min + Math.floor(rng() * (max - min + 1));
+      const biome = seg.biome;
+      const segStart = seg.startX;
+      const zoneStart = segStart + 340;
+      const zoneEnd = biome.id === 'home'
+        ? Math.min(seg.endX - 300, HOME_X - 1720)
+        : seg.endX - 300;
+      const zoneW = Math.max(600, zoneEnd - zoneStart);
+
+      const coatColors = ['#475569', '#334155', '#52525b', '#3f3f46', '#1e293b', '#4b5563'];
+      const scarfColors = ['#f43f5e', '#eab308', '#38bdf8', '#a855f7', '#fb923c', '#10b981'];
+      const trenchLabels = {
+        market: ['FESTIVE PIPE', 'MARKET DRAIN', 'PINE PIPE'],
+        oldtown: ['OLD TOWN DIG', 'COBBLE SEWER', 'CABLE RUN'],
+        metro: ['METRO DIG', 'WATER MAIN', 'GAS PIPE', 'CABLE RUN'],
+        frostbite: ['FROST DRAIN', 'SNOWY SEWER', 'ICE MAIN'],
+        home: ['PINE PIPE', 'CABLE WORK', 'FROST DRAIN']
+      };
+
+      const addPedestrian = (x, opts = {}) => {
+        const minX = Math.max(220, x - randomInt(60, 130));
+        const maxX = Math.min(HOME_X - 340, x + randomInt(90, 200));
+        pedestrians.push({
+          x: Math.max(minX, Math.min(maxX, x)),
+          minX,
+          maxX,
+          dir: rng() < 0.5 ? -1 : 1,
+          speed: opts.speed || randomInt(58, 88),
+          w: 26,
+          h: 52,
+          coat: coatColors[randomInt(0, coatColors.length - 1)],
+          scarf: scarfColors[randomInt(0, scarfColors.length - 1)],
+          step: rng() * Math.PI * 2,
+          carrying: opts.carrying || null,
+          presentColor: opts.carrying ? scarfColors[randomInt(0, scarfColors.length - 1)] : null
+        });
+      };
+
+      const addDog = (x) => {
+        dogs.push({
+          x,
+          homeX: x,
+          range: randomInt(85, 155),
+          dir: rng() < 0.5 ? -1 : 1,
+          w: 36,
+          h: 24,
+          state: 'PATROL',
+          biteCooldown: 0,
+          barkTimer: 0
+        });
+      };
+
+      const addMarketStall = (x, variant) => {
+        marketStalls.push({ x, variant });
+        // The striped awning doubles as a one-way platform you can hop onto.
+        platforms.push({ x: x - 6, yOffset: 112, w: 162, h: 16, style: 'stall' });
+      };
+
+      const addTram = (minX) => {
+        const tram = {
+          x: minX,
+          minX,
+          maxX: minX + 460,
+          dir: rng() < 0.5 ? -1 : 1,
+          speed: randomInt(105, 130),
+          dwell: rng() * 1.6,
+          pause: 1.1 + rng() * 0.8,
+          warned: false,
+          w: 250,
+          h: 96
+        };
+        trams.push(tram);
+        // The snow-capped roof is a one-way platform that rides along with the tram.
+        platforms.push({ x: tram.x, yOffset: 92, w: tram.w, h: 16, style: 'tram', followTram: tram });
+      };
+
+      const addTrench = (x) => {
+        const labels = trenchLabels[biome.id];
+        trenches.push({
+          x,
+          w: randomInt(125, 195),
+          depth: randomInt(78, 100),
+          label: labels[randomInt(0, labels.length - 1)]
+        });
+      };
+
+      const addCrossing = (x) => {
+        trafficCrossings.push({
+          x,
+          w: randomInt(215, 265),
+          cycleDuration: 7.4 + rng() * 2.2,
+          greenDuration: 3.5 + rng() * 0.8,
+          timer: rng() * 8,
+          carSpawnTimer: 0.45 + rng() * 1.1,
+          jumpViolationCooldown: 0
+        });
+      };
+
+      const addPlatform = (x, style, motionAxis) => {
+        const platform = {
+          x,
+          yOffset: randomInt(72, 94),
+          w: randomInt(112, 148),
+          h: 16,
+          style: style || (rng() < 0.5 ? 'crate' : 'scaffold')
+        };
+        if (motionAxis) {
+          platform.baseX = platform.x;
+          platform.baseYOffset = platform.yOffset;
+          platform.motion = {
+            axis: motionAxis,
+            amplitude: motionAxis === 'x' ? randomInt(90, 150) : randomInt(38, 60),
+            speed: (Math.PI * 2) / (3.4 + rng() * 2.6),
+            phase: rng() * Math.PI * 2
+          };
+          platform.style = 'moving';
+        }
+        platforms.push(platform);
+      };
+
+      // --- Signature features, one per slot along the stretch ---
+      const tables = {
+        market: ['crossing', 'crate', 'trench', 'crowd', 'stall', 'dog'],
+        oldtown: ['arch', 'tram', 'crossing', 'crate', 'trench', 'crowd'],
+        metro: ['trench', 'moving', 'piston', 'cart', 'brick', 'scaffold'],
+        frostbite: ['ice', 'drift', 'icicle', 'crossing', 'crate', 'trench'],
+        home: ['helper', 'bunting', 'crate', 'crossing', 'crowd', 'light']
+      };
+      const table = tables[biome.id];
+      const slotCount = Math.max(4, Math.round(zoneW / 700));
+      let tramCount = 0;
+
+      for (let s = 0; s < slotCount; s++) {
+        const sx = zoneStart + ((s + 0.5) / slotCount) * zoneW + randomInt(-55, 55);
+        const feature = table[randomInt(0, table.length - 1)];
+        switch (feature) {
+          case 'crossing': addCrossing(sx - 110); break;
+          case 'trench': addTrench(sx - 70); break;
+          case 'crate': addPlatform(sx - 65, 'crate'); break;
+          case 'scaffold': addPlatform(sx - 65, 'scaffold'); break;
+          case 'moving': addPlatform(sx - 70, 'moving', rng() < 0.7 ? 'y' : 'x'); break;
+          case 'crowd':
+            addPedestrian(sx - 60, { carrying: rng() < 0.5 ? 'present' : null, speed: randomInt(62, 95) });
+            addPedestrian(sx + 40, { carrying: rng() < 0.45 ? 'present' : null, speed: randomInt(62, 95) });
+            break;
+          case 'dog': addDog(sx - 18); break;
+          case 'stall': addMarketStall(sx - 85, randomInt(0, 2)); break;
+          case 'arch': {
+            const archW = 250;
+            archways.push({ x: sx - archW * 0.5, w: archW, clearance: 120 });
+            platforms.push({ x: sx - archW * 0.5, yOffset: 120, w: archW, h: 16, style: 'arch' });
+            break;
+          }
+          case 'tram': {
+            if (tramCount < 2) {
+              tramCount += 1;
+              addTram(sx - 230);
+            } else {
+              addPedestrian(sx, { carrying: 'present' });
+            }
+            break;
+          }
+          case 'piston':
+            pistons.push({ x: sx, w: 64, period: 2.8 + rng() * 1.1, timer: rng() * 2.4, up: 296, down: 34 });
+            break;
+          case 'cart':
+            barrierCarts.push({
+              x: sx - 190,
+              minX: sx - 190,
+              maxX: sx + 190,
+              dir: rng() < 0.5 ? -1 : 1,
+              speed: randomInt(95, 125),
+              dwell: rng() * 1.2,
+              pause: 0.8 + rng() * 0.7
+            });
+            break;
+          case 'brick':
+          case 'icicle':
+            fallingHazards.push({
+              x: sx,
+              spawnYOffset: randomInt(290, 335),
+              y: 0,
+              vy: 0,
+              period: 2.6 + rng() * 1.2,
+              timer: rng() * 1.2,
+              active: false,
+              type: feature
+            });
+            break;
+          case 'ice': icePatches.push({ x: sx - 90, w: randomInt(160, 260) }); break;
+          case 'drift': snowdrifts.push({ x: sx - 100, w: randomInt(180, 280) }); break;
+          case 'helper': helpers.push({ x: sx - 18, yOffset: 0, used: false, phase: rng() * Math.PI * 2 }); break;
+          case 'bunting':
+          case 'light': bunting.push({ x0: sx - 130, x1: sx + 130 }); break;
+        }
+      }
+
+      // --- Guarantee every stretch shows its biome's signature features ---
+      const inStretch = (list, key = 'x') => list.filter(e => e[key] >= segStart - 10 && e[key] <= seg.endX + 10).length;
+      let fill = 0;
+      const fillX = () => zoneStart + zoneW * (0.28 + 0.22 * (fill++ % 3)) + randomInt(-40, 40);
+
+      if (biome.id === 'market') {
+        while (inStretch(marketStalls) < 3) addMarketStall(fillX(), randomInt(0, 2));
+        while (inStretch(pedestrians.filter(p => p.carrying)) < 2) {
+          addPedestrian(fillX(), { carrying: 'present', speed: randomInt(70, 95) });
+        }
+      } else if (biome.id === 'oldtown') {
+        while (inStretch(archways) < 2) {
+          const archW = 250;
+          const ax = fillX() - archW * 0.5;
+          archways.push({ x: ax, w: archW, clearance: 120 });
+          platforms.push({ x: ax, yOffset: 120, w: archW, h: 16, style: 'arch' });
+        }
+        while (inStretch(trams) < 2) addTram(fillX() - 230);
+      } else if (biome.id === 'metro') {
+        while (inStretch(platforms.filter(p => p.motion)) < 2) addPlatform(fillX(), 'moving', rng() < 0.7 ? 'y' : 'x');
+        while (inStretch(pistons) < 2) {
+          pistons.push({ x: fillX(), w: 64, period: 2.8 + rng() * 1.1, timer: rng() * 2.4, up: 296, down: 34 });
+        }
+        while (inStretch(barrierCarts) < 2) {
+          const cx = fillX();
+          barrierCarts.push({
+            x: cx - 190, minX: cx - 190, maxX: cx + 190,
+            dir: rng() < 0.5 ? -1 : 1,
+            speed: randomInt(95, 125),
+            dwell: rng() * 1.2,
+            pause: 0.8 + rng() * 0.7
+          });
+        }
+      } else if (biome.id === 'frostbite') {
+        while (inStretch(icePatches) < 3) icePatches.push({ x: fillX() - 90, w: randomInt(160, 260) });
+        while (inStretch(snowdrifts) < 2) snowdrifts.push({ x: fillX() - 100, w: randomInt(180, 280) });
+      } else if (biome.id === 'home') {
+        while (inStretch(helpers) < 3) helpers.push({ x: fillX() - 18, yOffset: 0, used: false, phase: rng() * Math.PI * 2 });
+        while (inStretch(bunting, 'x0') < 2) bunting.push({ x0: fillX() - 130, x1: fillX() + 130 });
+      }
+
+      // --- Crowd density & signature decor rhythms ---
+      const pedCount = { market: 6, oldtown: 4, metro: 2, frostbite: 2, home: 4 }[biome.id];
+      for (let i = 0; i < pedCount; i++) {
+        const isShopper = biome.id === 'market' && rng() < 0.55;
+        const isFestive = biome.id === 'home' && rng() < 0.3;
+        addPedestrian(zoneStart + ((i + 0.5) / pedCount) * zoneW + randomInt(-80, 80), {
+          carrying: isShopper || isFestive ? 'present' : null,
+          speed: biome.id === 'market' ? randomInt(70, 95) : undefined
+        });
+      }
+
+      const dogCount = biome.id === 'home' ? 1 : 2;
+      for (let i = 0; i < dogCount; i++) {
+        addDog(zoneStart + ((i + 0.7) / dogCount) * zoneW + randomInt(-60, 60));
+      }
+
+      if (biome.id === 'market') {
+        for (let x = segStart + 560; x < zoneEnd - 100; x += 900) {
+          addMarketStall(x + randomInt(-60, 60), randomInt(0, 2));
+        }
+      }
+      if (biome.id === 'home') {
+        for (let x = segStart + 420; x < zoneEnd - 100; x += 780) {
+          bunting.push({ x0: x, x1: x + 260 });
+        }
+      }
+      if (biome.id === 'frostbite') {
+        for (let i = 0; i < 3; i++) {
+          icePatches.push({
+            x: zoneStart + ((i + 0.5) / 3) * zoneW + randomInt(-60, 60),
+            w: randomInt(140, 240)
+          });
+        }
+      }
+
+      // --- Cocoa & pine-care stands: 4 per stretch ---
+      for (let i = 0; i < 4; i++) {
+        cocoaStands.push({ x: zoneStart + ((i + 0.5) / 4) * zoneW + randomInt(-70, 70), used: false });
+      }
+
+      // --- Shield stars: 6 per stretch ---
+      for (let i = 0; i < 6; i++) {
+        shieldPickups.push({
+          x: zoneStart + ((i + 0.5) / 6) * zoneW + randomInt(-80, 80),
+          yOffset: randomInt(50, 74),
+          r: 14,
+          collected: false,
+          bobPhase: i * 0.9 + rng() * 0.3
+        });
+      }
+
+      // --- Baubles: 15 per stretch. The very first sits by the starting gate ---
+      if (index === 0) {
+        baubles.push({ x: 465, yOffset: 44, r: 12, collected: false, color: BAUBLE_COLORS[0], bobPhase: 0 });
+      }
+      const hillBaubles = [
+        { x: HOME_X - 1150, yOffset: 100 },
+        { x: HOME_X - 650, yOffset: 155 },
+        { x: HOME_X - 210, yOffset: 210 }
+      ];
+      const roadCount = 15 - (index === 0 ? 1 : 0) - (biome.id === 'home' ? 3 : 0);
+      for (let i = 0; i < roadCount; i++) {
+        baubles.push({
+          x: zoneStart + ((i + 0.5) / roadCount) * zoneW + randomInt(-60, 60),
+          yOffset: randomInt(46, 136),
+          r: 12,
+          collected: false,
+          color: BAUBLE_COLORS[baubles.length % BAUBLE_COLORS.length],
+          bobPhase: baubles.length * 0.65 + rng() * 0.4
+        });
+      }
+      if (biome.id === 'home') {
+        for (const spot of hillBaubles) {
+          baubles.push({
+            x: spot.x,
+            yOffset: spot.yOffset,
+            r: 12,
+            collected: false,
+            color: BAUBLE_COLORS[baubles.length % BAUBLE_COLORS.length],
+            bobPhase: baubles.length * 0.65
+          });
+        }
+        // Neighbours cheer you on up the final hill as well.
+        helpers.push({ x: HOME_X - 1290, yOffset: 55, used: false, phase: 0.8 });
+        helpers.push({ x: HOME_X - 320, yOffset: 165, used: false, phase: 2.2 });
+        helpers.push({ x: HOME_X + 150, yOffset: HILL_TOP_OFFSET, used: false, phase: 4 });
+        shieldPickups.push({ x: HOME_X + 90, yOffset: HILL_TOP_OFFSET + 44, r: 14, collected: false, bobPhase: 1.4 });
+      }
+    }
+
+    // The Home Stretch finale: a stepped snowy hill bridging a deep gap, with the
+    // cozy house waiting on the plateau. The terraces form a chain of easy hops.
+    function buildFinalHill() {
+      const hillStart = HOME_X - 1440;
+      trenches.push({ x: hillStart, w: HOME_X + 340 - hillStart, depth: 130, label: 'HOME HILL', style: 'hill' });
+      platforms.push({ x: hillStart + 40, yOffset: 55, w: 520, h: 16, style: 'hill' });
+      platforms.push({ x: hillStart + 560, yOffset: 110, w: 460, h: 16, style: 'hill' });
+      platforms.push({ x: hillStart + 1020, yOffset: 165, w: 420, h: 16, style: 'hill' });
+      platforms.push({ x: HOME_X, yOffset: HILL_TOP_OFFSET, w: 340, h: 16, style: 'hill' });
+    }
+
+    // Metro Dig press: quick slam down, short hold, slow retract.
+    function pistonHeadOffset(piston) {
+      const t = piston.timer % piston.period;
+      const slamAt = piston.period * 0.45;
+      const hitAt = slamAt + 0.16;
+      const holdUntil = hitAt + 0.42;
+      if (t < slamAt) return piston.up;
+      if (t < hitAt) return piston.up + (piston.down - piston.up) * ((t - slamAt) / 0.16);
+      if (t < holdUntil) return piston.down;
+      return piston.down + (piston.up - piston.down) * ((t - holdUntil) / (piston.period - holdUntil));
+    }
+
+    // ----------------------------------------------------------------------------

@@ -11,8 +11,11 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
-  .map(match => match[1]).filter(script => script.trim());
+const gameScripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)]
+  .map(([, attributes, inline]) => {
+    const src = attributes.match(/\bsrc="([^"]+)"/)?.[1];
+    return src ? fs.readFileSync(path.join(root, src), 'utf8') : inline;
+  }).filter(script => script.trim());
 const helperScript = fs.readFileSync(path.join(root, 'game-logic.js'), 'utf8');
 
 function createContext(helperMode) {
@@ -107,7 +110,7 @@ function createContext(helperMode) {
       calculateScore: () => ({ fullnessPoints: 0, baublePoints: 0, timePoints: 0, starPoints: 0, extraPoints: 0, isPerfect: false, total: 0 })
     };`, context, { timeout: 2000 });
   }
-  for (const script of inlineScripts) vm.runInNewContext(script, context, { timeout: 2000 });
+  for (const script of gameScripts) vm.runInNewContext(script, context, { timeout: 2000 });
   vm.runInNewContext(`window.__testBaubles = baubles;
     window.__testPlayer = player;
     window.__testLogic = gameLogic;
