@@ -184,7 +184,42 @@ function createContext(helperMode) {
       streetEvents.warningTimer = 0;
       activateStreetEvent();
       return true;
-    };`, context, { timeout: 2000 });
+    };
+    window.__testRestAnimationIds = REST_ANIMATIONS.map(a => a.id);
+    window.__testRestGeneralQuips = REST_GENERAL_QUIPS.slice();
+    window.__testRestTiming = { interval: REST_INTERVAL, duration: REST_DURATION };
+    window.__testRestState = () => JSON.stringify({
+      active: restAnim.active,
+      forced: restAnim.forced,
+      id: restAnim.id,
+      elapsed: Number(restAnim.elapsed.toFixed(3)),
+      duration: Number(restAnim.duration.toFixed(3)),
+      actor: restAnim.actor,
+      dogSide: restAnim.dogSide,
+      needleSpot: restAnim.needleSpot,
+      device: restAnim.device,
+      birdKind: restAnim.birdKind,
+      shareAccepted: restAnim.shareAccepted,
+      rpsWinner: restAnim.rpsWinner,
+      hadBubble: restAnim.hadBubble,
+      recent: restAnim.recent.slice(),
+      bubbles: restBubbles.map(b => ({
+        carrier: b.carrier,
+        text: b.text,
+        delay: b.delay,
+        age: Number(b.age.toFixed(3)),
+        duration: b.duration
+      }))
+    });
+    window.__testForceRestAnimation = (id, overrides) => {
+      player.isResting = true;
+      player.restTimer = REST_DURATION;
+      startRestAnimation(id, { clearBubbles: true });
+      if (overrides && typeof overrides === 'object') Object.assign(restAnim, overrides);
+      return restAnim.id === id;
+    };
+    window.__testRender = render;
+    window.__testParseStyled = text => JSON.stringify(parseStyledSegments(text));`, context, { timeout: 2000 });
 
   return { elements, frameQueue, windowHandlers, documentHandlers, context };
 }
