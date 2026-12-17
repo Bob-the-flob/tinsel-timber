@@ -1,6 +1,8 @@
 # Tinsel Timber
 
-A small, single-player holiday platform game built with HTML Canvas and the Web Audio API. The game is implemented in `index.html`; reusable scoring and end-state rules live in `game-logic.js` so they can also be tested outside a browser. The page includes a small fallback for those rules so gameplay still boots if the companion script is unavailable.
+A small, single-player holiday platform game built with HTML Canvas and the Web Audio API. The page structure lives in `index.html`, styles are in `css/game.css`, and the game code is organized into ordered classic scripts under `js/` (core, world generation, events, simulation, and rendering). Reusable scoring and end-state rules live in `game-logic.js` so they can also be tested outside a browser. The page includes a small fallback for those rules so gameplay still boots if the companion script is unavailable.
+
+The script tags in `index.html` intentionally load these files in dependency order; keep that order when changing the boot sequence. The DOM-free test harness loads those same script files.
 
 ## Run locally
 
