@@ -20,8 +20,8 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 
   | Biome | Signature mechanic | Atmosphere |
   | --- | --- | --- |
-  | **Market Mile** | Moving crowds, market stalls and shoppers carrying presents | Warm, lively and welcoming |
-  | **Old Town Crossings** | Narrow passages, passing trams and cobblestone streets | Traditional European Christmas |
+  | **Market Mile** | Moving crowds, market stalls (their awnings are one-way platforms) and shoppers carrying presents | Warm, lively and welcoming |
+  | **Old Town Crossings** | Narrow passages, passing trams (hop onto their roofs and ride) and cobblestone streets | Traditional European Christmas |
   | **Metro Dig** | Moving construction platforms, temporary barriers and timed machinery | Chaotic urban construction |
   | **Frostbite Boulevard** | Slippery ice, snowdrifts and gusts of wind | Cold, challenging winter storm |
   | **Home Stretch** (campaign over) | Neighbours helping, festive street celebrations and a final hill | Heartwarming, celebratory finale |
@@ -52,6 +52,6 @@ node --test
 7. While holding a movement key, switch away from the page and return; input should not remain stuck.
 8. Generate a level with a fixed seed twice and confirm the obstacle layout repeats; leave the seed blank to verify a random seed is generated and displayed.
 9. Play through a seeded route and confirm the sky, skyline and street blend smoothly into new colours at each biome border, with a floating name banner announcing each new biome.
-10. In Metro Dig, ride a moving construction platform and dodge a slam press and a rolling barrier cart; in Old Town, wait out a passing tram in a narrow archway; in Frostbite, let a wind gust push you across an icy patch; on the Home Stretch, climb the final hill past cheering neighbours to the house.
+10. In Metro Dig, ride a moving construction platform and dodge a slam press and a rolling barrier cart; in Market Mile and Old Town, jump onto a stall awning and onto a passing tram's roof (both are one-way platforms — the tram roof carries you along); in Frostbite, let a wind gust push you across an icy patch; on the Home Stretch, climb the final hill past cheering neighbours to the house.
 11. Play for a couple of minutes and confirm a street-event warning banner and sound cue appear roughly every 30–60 seconds before an event starts, and that the event banner counts down while it runs.
 12. Generate the same seed twice and confirm the same street events trigger in the same order at the same times; try a different seed to confirm the schedule changes.

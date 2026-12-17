@@ -116,7 +116,9 @@ function createContext(helperMode) {
     window.__testSeed = () => activeSeed;
     window.__testRunMode = () => runMode;
     window.__testLayout = () => JSON.stringify({
-      trenches, platforms, icePatches, cocoaStands, trafficCrossings, dogs, pedestrians, fallingHazards, baubles, shieldPickups, buildings,
+      trenches,
+      platforms: platforms.map(p => ({ x: p.x, yOffset: p.yOffset, w: p.w, style: p.style, motion: p.motion ? p.motion.axis : null, tramX: p.followTram ? p.followTram.x : null })),
+      icePatches, cocoaStands, trafficCrossings, dogs, pedestrians, fallingHazards, baubles, shieldPickups, buildings,
       biomeSegments: biomeSegments.map(s => [s.biomeId, s.startX, s.endX]),
       marketStalls, archways, trams, pistons, barrierCarts, snowdrifts, helpers, bunting, lampPosts
     });
@@ -139,6 +141,8 @@ function createContext(helperMode) {
       helpers: helpers.map(h => ({ x: h.x, yOffset: h.yOffset, used: h.used })),
       bunting: bunting.length,
       movingPlatforms: platforms.filter(p => p.motion).map(p => ({ x: p.x, motion: p.motion.axis })),
+      stallTops: platforms.filter(p => p.style === 'stall').map(p => ({ x: p.x, yOffset: p.yOffset, w: p.w })),
+      tramTops: platforms.filter(p => p.style === 'tram').map(p => ({ x: p.x, yOffset: p.yOffset, w: p.w })),
       hillTerraces: platforms.filter(p => p.style === 'hill').map(p => ({ x: p.x, yOffset: p.yOffset, w: p.w })),
       icePatches: icePatches.map(i => ({ x: i.x, w: i.w })),
       homeX: HOME_X,

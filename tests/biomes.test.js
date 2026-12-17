@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const vm = require('node:vm');
 const { createContext } = require('./helpers');
 
 function parse(json) {
@@ -173,5 +174,70 @@ test('biome backgrounds blend smoothly across borders', () => {
   assert.ok(
     colorDistance(blendLeft, blendRight) > colorDistance(justLeft, justRight),
     'the blend should drift continuously across the border zone'
+  );
+});
+
+test('market stall awnings and tram roofs are standable one-way platforms', () => {
+  const { elements, context } = createContext('current');
+  elements.get('startBtn').dispatch('click');
+
+  const entities = JSON.parse(context.__testEntities());
+  assert.ok(entities.stallTops.length >= 2, 'the campaign should place market stalls');
+  assert.equal(entities.stallTops.length, entities.marketStalls, 'every market stall needs a walkable awning top');
+  assert.ok(entities.tramTops.length >= 1, 'the campaign should place trams');
+  assert.equal(entities.tramTops.length, entities.trams.length, 'every tram needs a walkable roof');
+
+  const gy = vm.runInNewContext('getGroundY()', context);
+
+  function dropOnto(style, frames) {
+    vm.runInNewContext(`(() => {
+      const target = platforms.find(p => p.style === '${style}');
+      if (target.followTram) {
+        // Force the tram to travel so the ride can be observed.
+        target.followTram.dwell = 0;
+        target.followTram.dir = 1;
+        target.followTram.x = target.followTram.minX + 60;
+      }
+      player.x = (target.followTram ? target.followTram.x : target.x) + 30;
+      player.y = ${gy} - target.yOffset - player.h - 110;
+      player.vx = 0;
+      player.vy = 0;
+      player.onGround = false;
+      player.ridePlat = null;
+    })();`, context);
+    for (let i = 0; i < frames; i++) {
+      vm.runInNewContext('player.invulnTimer = Math.max(player.invulnTimer, 2);', context);
+      context.__testUpdate(0.05);
+    }
+    return JSON.parse(vm.runInNewContext(`(() => {
+      const target = platforms.find(p => p.style === '${style}');
+      return JSON.stringify({
+        onGround: player.onGround,
+        feetY: player.y + player.h,
+        surfaceY: ${gy} - target.yOffset,
+        rideStyle: player.ridePlat ? player.ridePlat.style : null,
+        surfaceX: target.x
+      });
+    })()`, context));
+  }
+
+  // Land on the striped market stall awning and stand there.
+  const onStall = dropOnto('stall', 16);
+  assert.equal(onStall.onGround, true, 'the player should land on the stall awning');
+  assert.ok(Math.abs(onStall.feetY - onStall.surfaceY) < 2, 'the awning should hold the player at its top');
+  assert.equal(onStall.rideStyle, 'stall');
+
+  // Land on the tram roof and be carried along while it travels. The tram lives
+  // in Old Town, so advance the campaign past the level-1 gate first.
+  context.__testPlayer.x = context.__testLevels[0].endX - context.__testPlayer.w + 1;
+  context.__testUpdate(0);
+  elements.get('continueLevelBtn').dispatch('click');
+  const onTram = dropOnto('tram', 26);
+  assert.equal(onTram.onGround, true, 'the player should land on the tram roof');
+  assert.ok(Math.abs(onTram.feetY - onTram.surfaceY) < 2, 'the tram roof should hold the player at its top');
+  assert.equal(onTram.rideStyle, 'tram', 'the rider should stay aboard the moving tram');
+  assert.ok(
+    onTram.surfaceX > entities.tramTops[0].x + 100,
+    `the tram should have travelled a good stretch during the ride (moved to ${onTram.surfaceX})`
   );
 });
