@@ -6,6 +6,7 @@
 
     function update(dt) {
       globalTime += dt;
+      if (gameState === 'VICTORY') updateVictorySequence(dt);
 
       // Update ambient snowflakes even on overlays (blizzards & gusts blow them sideways)
       const totalWind = streetEvents.wind + biomeWind.strength;

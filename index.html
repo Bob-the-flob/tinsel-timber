@@ -141,56 +141,66 @@
       </div>
     </div>
 
-    <!-- Victory Screen -->
+    <!-- Victory Screen: a short animated homecoming, then the existing tree and score breakdown. -->
     <div id="victoryOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
-      <div class="card">
-        <div id="perfectBadge" class="badge-perfect hidden">⭐ Master Tree Carrier — Golden Star Awarded! ⭐</div>
+      <div class="card finale-card">
         <h1 class="title" id="victoryTitle" tabindex="-1">HOME SWEET HOLIDAY HOME!</h1>
-        <div id="newRecordNotice" class="badge-perfect hidden" aria-live="polite">🏆 NEW PERSONAL BEST! 🏆</div>
-        <p class="subtitle" id="victorySubtitle">You made it through all five levels with your Christmas tree!</p>
+        <p class="subtitle" id="victorySubtitle" aria-live="polite">You made it through all five levels with your Christmas tree!</p>
 
-        <div class="victory-layout">
-          <canvas id="treeShowcaseCanvas" width="230" height="290"></canvas>
-          <div class="stats-box">
-            <div class="stat-row">
-              <span>🌲 Tree Fullness (<span id="statFullnessPct">100%</span>)</span>
-              <strong id="statFullnessPts">+2,000</strong>
-            </div>
-            <div class="stat-row">
-              <span>🔮 Collected Baubles (<span id="statBaublesCnt">0/75</span>)</span>
-              <strong id="statBaublesPts">+0</strong>
-            </div>
-            <div class="stat-row">
-              <span>⏱️ Time Bonus (<span id="statTimeSec">0s</span>)</span>
-              <strong id="statTimePts">+0</strong>
-            </div>
-            <div class="stat-row" id="extraBonusRow" style="display: none;">
-              <span>☕ Cocoa &amp; Pine Bonus</span>
-              <strong id="statExtraPts">+0</strong>
-            </div>
-            <div class="stat-row" id="comboBonusRow" style="display: none;">
-              <span>✨ Bauble Streak Bonus</span>
-              <strong id="statComboPts">+0</strong>
-            </div>
-            <div class="stat-row" id="starBonusRow" style="display: none; color: #fde047;">
-              <span>⭐ Perfect Tree Star Bonus</span>
-              <strong>+1,500</strong>
-            </div>
-            <div class="stat-row">
-              <span>🏆 Personal Best</span>
-              <strong id="statBestScore">0</strong>
-            </div>
-            <div class="stat-row">
-              <span>FINAL SCORE</span>
-              <span id="statTotalScore">0</span>
+        <section id="finaleStage" class="finale-stage" aria-label="Animated homecoming">
+          <canvas id="finaleCanvas" width="960" height="420" role="img" aria-describedby="finaleCaption" aria-label="The carriers bring your Christmas tree into a warmly lit home, decorate it with your collected baubles, and switch on the lights."></canvas>
+          <p class="finale-caption" id="finaleCaption" aria-live="polite">The carriers are nearly home…</p>
+          <button id="skipFinaleBtn" class="btn btn-green finale-skip" type="button">Skip scene · Show results</button>
+        </section>
+
+        <section id="victoryResults" class="victory-results hidden" role="region" aria-labelledby="victoryResultsTitle">
+          <h2 id="victoryResultsTitle" class="visually-hidden" tabindex="-1">Final tree and score breakdown</h2>
+          <div id="perfectBadge" class="badge-perfect hidden">⭐ Master Tree Carrier — Golden Star Awarded! ⭐</div>
+          <div id="newRecordNotice" class="badge-perfect hidden" aria-live="polite">🏆 NEW PERSONAL BEST! 🏆</div>
+
+          <div class="victory-layout">
+            <canvas id="treeShowcaseCanvas" width="230" height="290" role="img" aria-label="Illustration of the delivered Christmas tree, scaled to its remaining fullness and decorated with collected baubles."></canvas>
+            <div class="stats-box">
+              <div class="stat-row">
+                <span>🌲 Tree Fullness (<span id="statFullnessPct">100%</span>)</span>
+                <strong id="statFullnessPts">+2,000</strong>
+              </div>
+              <div class="stat-row">
+                <span>🔮 Collected Baubles (<span id="statBaublesCnt">0/75</span>)</span>
+                <strong id="statBaublesPts">+0</strong>
+              </div>
+              <div class="stat-row">
+                <span>⏱️ Time Bonus (<span id="statTimeSec">0s</span>)</span>
+                <strong id="statTimePts">+0</strong>
+              </div>
+              <div class="stat-row" id="extraBonusRow" style="display: none;">
+                <span>☕ Cocoa &amp; Pine Bonus</span>
+                <strong id="statExtraPts">+0</strong>
+              </div>
+              <div class="stat-row" id="comboBonusRow" style="display: none;">
+                <span>✨ Bauble Streak Bonus</span>
+                <strong id="statComboPts">+0</strong>
+              </div>
+              <div class="stat-row" id="starBonusRow" style="display: none; color: #fde047;">
+                <span>⭐ Perfect Tree Star Bonus</span>
+                <strong>+1,500</strong>
+              </div>
+              <div class="stat-row">
+                <span>🏆 Personal Best</span>
+                <strong id="statBestScore">0</strong>
+              </div>
+              <div class="stat-row">
+                <span>FINAL SCORE</span>
+                <span id="statTotalScore">0</span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="end-actions">
-          <button id="playAgainBtn" class="btn btn-green" type="button">🎄 Play Again</button>
-          <button id="newSeededLevelBtn" class="btn" type="button">🎲 New Random Level</button>
-        </div>
+          <div class="end-actions">
+            <button id="playAgainBtn" class="btn btn-green" type="button">🎄 Play Again</button>
+            <button id="newSeededLevelBtn" class="btn" type="button">🎲 New Random Level</button>
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -206,6 +216,7 @@
   <script src="js/rendering/render-pipeline.js"></script>
   <script src="js/rendering/world-art.js"></script>
   <script src="js/rendering/hud-results.js"></script>
+  <script src="js/animation/victory-sequence.js"></script>
   <script src="js/core/boot.js"></script>
   <script src="js/core/pwa.js"></script>
 
