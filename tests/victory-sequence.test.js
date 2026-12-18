@@ -36,7 +36,7 @@ function makeCanvasAudit() {
 }
 
 test('homecoming renders every stage cleanly for a sparse tree and a full haul of ornaments', () => {
-  const { elements, context } = createContext('current');
+  const { elements, frameQueue, context } = createContext('current');
   const audit = makeCanvasAudit();
   elements.get('finaleCanvas').context = audit.ctx;
   elements.get('generateLevelBtn').dispatch('click');
@@ -48,9 +48,10 @@ test('homecoming renders every stage cleanly for a sparse tree and a full haul o
   context.__testUpdate(0);
   assert.equal(context.__testState(), 'VICTORY');
 
-  for (let frame = 0; frame < 180; frame++) {
-    context.__testUpdateVictorySequence(0.05);
-    context.__testRenderVictorySequence();
+  assert.equal(frameQueue.length, 2, 'the finale should own a render loop alongside gameplay');
+  for (let frame = 0; frame < 180 && !context.__testVictoryState().resultsShown; frame++) {
+    const finaleFrame = frameQueue.pop();
+    finaleFrame(frame * 50);
   }
 
   assert.deepEqual(audit.invalidCalls, [], `canvas calls should stay finite: ${audit.invalidCalls.slice(0, 8).join('; ')}`);
@@ -58,4 +59,22 @@ test('homecoming renders every stage cleanly for a sparse tree and a full haul o
   assert.equal(context.__testVictoryState().resultsShown, true);
   assert.equal(elements.get('statFullnessPct').textContent, '8%');
   assert.equal(elements.get('statBaublesCnt').textContent, '75/75');
+});
+
+test('a canvas renderer failure still reveals the score instead of leaving an empty scene', () => {
+  const { elements, frameQueue, context } = createContext('current');
+  context.console = { warn() {} };
+  elements.get('finaleCanvas').context = {
+    setTransform() { throw new Error('simulated canvas failure'); }
+  };
+  elements.get('generateLevelBtn').dispatch('click');
+  const level = context.__testActiveLevels()[0];
+  context.__testPlayer.x = level.endX - context.__testPlayer.w + 1;
+  context.__testUpdate(0);
+
+  const finaleFrame = frameQueue.pop();
+  finaleFrame(0);
+  assert.equal(context.__testVictoryState().resultsShown, true);
+  assert.equal(elements.get('finaleStage').classList.contains('hidden'), true);
+  assert.equal(elements.get('victoryResults').classList.contains('hidden'), false);
 });
