@@ -4,6 +4,10 @@ A small, single-player holiday platform game built with HTML Canvas and the Web 
 
 The script tags in `index.html` intentionally load these files in dependency order; keep that order when changing the boot sequence. The DOM-free test harness loads those same script files.
 
+## Orientation
+
+The game works in landscape and portrait. In portrait, the view is drawn at a minimum logical width (`PORTRAIT_MIN_LOGICAL_WIDTH` in `js/core/setup.js`) and scaled to fit the screen, so the level remains readable on a phone. Landscape is drawn at 1:1.
+
 ## Run locally
 
 No build step or package installation is needed. Open `index.html` in a current desktop or mobile browser, or serve this directory over HTTP (for example, `python3 -m http.server 8000`) and open `http://localhost:8000`.
@@ -66,9 +70,10 @@ node --test
 Tinsel Timber can be installed like an app and played offline after its first successful load. The PWA setup is deliberately build-free:
 
 - `manifest.webmanifest` provides the app name, standalone window settings, theme color, and install icons.
-- `service-worker.js` pre-caches the game shell and serves it offline; bump `CACHE_NAME` when changing shell assets so browsers install a fresh cache.
+- `service-worker.js` pre-caches the game shell and serves it offline. No version bump is needed for updates: on each launch and whenever the app returns to the foreground, the worker re-fetches every shell file, refreshes its cache if any file changed, and tells open pages to reload.
 - `js/core/pwa.js` registers the worker on supported secure origins, checks for updates on launch and when the app returns to the foreground, and applies an installed update automatically at the title screen. It defers a reload during an active run so progress is not interrupted; players do not need to find or install updates manually.
-- The worker precaches a new shell, activates it, and refreshes the page when it is safe to do so. `updateViaCache: 'none'` avoids a stale browser-cached worker script delaying an update check.
+- A changed shell is applied at the next safe point (the title screen), never mid-run. `updateViaCache: 'none'` avoids a stale browser-cached worker script delaying an update check.
+- `manifest.webmanifest` sets `orientation: any`, so the installed app works in both landscape and portrait.
 - The install button still appears when the browser offers its install prompt.
 - `icons/` contains the 192px, 512px, and maskable app icons.
 
