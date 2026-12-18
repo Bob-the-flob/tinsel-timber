@@ -1,6 +1,11 @@
 // 8. RENDERING PIPELINE
     // ----------------------------------------------------------------------------
     function render() {
+      if (typeof homecomingState !== 'undefined' && homecomingState && homecomingState.active) {
+        renderHomecoming(ctx);
+        return;
+      }
+
       const gy = getGroundY();
 
       // 1. Evening Winter Sky Gradient — each biome has its own colorway and the

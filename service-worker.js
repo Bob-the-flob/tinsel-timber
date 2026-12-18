@@ -1,8 +1,8 @@
 'use strict';
 
-// Bump this name whenever the shell files below change. Old versions are cleaned
-// up on activation so installed players don't keep stale game code indefinitely.
-const CACHE_NAME = 'tinsel-timber-shell-v1';
+// The cache name removes older precaches on activation. Shell requests are also
+// network-first, so an asset-only deployment never depends on a manual cache bump.
+const CACHE_NAME = 'tinsel-timber-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './js/world/generation.js',
   './js/events/street-events.js',
   './js/animation/rest-animations.js',
+  './js/animation/homecoming.js',
   './js/game/update.js',
   './js/rendering/render-pipeline.js',
   './js/rendering/world-art.js',
@@ -30,6 +31,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(APP_SHELL);
+    // Do not leave installed players waiting for every old tab to close.
     await self.skipWaiting();
   })());
 });
@@ -48,34 +50,20 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  if (request.mode === 'navigate') {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request);
-        if (response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put('./index.html', response.clone());
-        }
-        return response;
-      } catch {
-        return (await caches.match('./index.html')) || Response.error();
-      }
-    })());
-    return;
-  }
-
   event.respondWith((async () => {
-    const cached = await caches.match(request);
-    if (cached) return cached;
+    const cache = await caches.open(CACHE_NAME);
     try {
-      const response = await fetch(request);
+      // Revalidate online so installed apps receive new HTML, scripts and art on
+      // their own. If the network is unavailable, the precache keeps playing.
+      const response = await fetch(request, { cache: 'no-cache' });
       if (response.ok && response.type === 'basic') {
-        const cache = await caches.open(CACHE_NAME);
-        cache.put(request, response.clone());
+        const cacheKey = request.mode === 'navigate' ? './index.html' : request;
+        await cache.put(cacheKey, response.clone());
       }
       return response;
     } catch {
-      return Response.error();
+      const fallbackKey = request.mode === 'navigate' ? './index.html' : request;
+      return (await caches.match(fallbackKey)) || (await cache.match(fallbackKey)) || Response.error();
     }
   })());
 });

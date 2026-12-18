@@ -41,9 +41,9 @@
         osc.stop(now + duration + 0.02);
       }
 
-      playNoise(duration, vol = 0.15, filterFreq = 900) {
+      playNoise(duration, vol = 0.15, filterFreq = 900, delay = 0) {
         if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
+        const now = this.ctx.currentTime + delay;
         const bufferSize = Math.floor(this.ctx.sampleRate * duration);
         const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
         const data = buffer.getChannelData(0);
@@ -220,6 +220,55 @@
 
       sfxRestPuff() {
         this.playNoise(0.10, 0.04, 1600);
+      }
+
+      sfxHomecomingDoor() {
+        this.playTone(170, 'sawtooth', 0.42, 0.045, 85);
+        this.playNoise(0.16, 0.035, 520);
+        this.playTone(120, 'triangle', 0.12, 0.08, 75, 0.38);
+      }
+
+      sfxHomecomingStruggle() {
+        [0, 0.42, 0.96].forEach((delay, i) => {
+          this.playTone(105 + i * 18, 'square', 0.11, 0.07, 70, delay);
+          this.playNoise(0.09, 0.045, 380, delay);
+        });
+        this.playTone(240, 'triangle', 0.2, 0.05, 180, 1.28);
+        this.playTone(190, 'triangle', 0.24, 0.05, 140, 1.52);
+      }
+
+      sfxHomecomingFlourish(quality = 1, hasGoldenStar = false) {
+        if (quality < 0.34) {
+          // A gentle comic descent for a spectacularly unsuccessful tree.
+          const comicNotes = [392, 370, 349, 330, 294];
+          comicNotes.forEach((freq, i) => {
+            this.playTone(freq, 'triangle', 0.18, 0.11, freq * 0.94, i * 0.18);
+            this.playTone(freq * 0.5, 'sine', 0.2, 0.05, null, i * 0.18);
+          });
+          this.playTone(220, 'sawtooth', 0.5, 0.055, 165, 0.98);
+          return;
+        }
+
+        const notes = [
+          [523, 0.16, 0.00],
+          [659, 0.16, 0.16],
+          [784, 0.18, 0.32],
+          [1047, 0.28, 0.50],
+          [784, 0.14, 0.76],
+          [1047, 0.22, 0.92]
+        ];
+        notes.forEach(([freq, duration, delay]) => {
+          this.playTone(freq, 'triangle', duration, 0.12, null, delay);
+          this.playTone(freq * 0.5, 'sine', duration, 0.045, null, delay);
+        });
+        const chord = hasGoldenStar ? [523, 659, 784, 1047, 1319] : [523, 659, 784, 1047];
+        chord.forEach((freq, i) => {
+          this.playTone(freq, 'triangle', 0.62, 0.075, null, 1.16 + i * 0.025);
+        });
+        if (quality >= 0.85) {
+          this.playTone(1568, 'sine', 0.42, 0.07, null, 1.28);
+          this.playTone(2093, 'sine', 0.36, 0.045, null, 1.40);
+        }
       }
 
       sfxVictory() {

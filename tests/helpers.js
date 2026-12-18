@@ -222,6 +222,12 @@ function createContext(helperMode) {
       return restAnim.id === id;
     };
     window.__testRender = render;
+    window.__testHomecomingState = () => homecomingState;
+    window.__testHomecomingPhases = () => HOME_COMING_PHASES.map(phase => ({ ...phase }));
+    window.__testHomecomingDuration = () => HOME_COMING_DURATION;
+    window.__testUpdateHomecoming = updateHomecoming;
+    window.__testFinishHomecoming = finishHomecoming;
+    window.__testHomecomingCaption = () => getHomecomingCaption(homecomingState);
     window.__testParseStyled = text => JSON.stringify(parseStyledSegments(text));`, context, { timeout: 2000 });
 
   return { elements, frameQueue, windowHandlers, documentHandlers, context };

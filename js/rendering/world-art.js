@@ -534,10 +534,27 @@
       c.fillText('🏠 HOME SWEET HOME! 🏠', x + 110, gy - 131);
     }
 
-    function drawBauble(c, x, y, r, colorObj) {
+    function drawBauble(c, x, y, r, colorObj, simple = false) {
       // Gold cap
       c.fillStyle = '#fde047';
       c.fillRect(x - 3, y - r - 3, 6, 4);
+
+      if (simple) {
+        // The showcase can hang 75 ornaments at once. Solid shading avoids
+        // creating 75 radial gradients every frame without changing gameplay art.
+        c.fillStyle = colorObj.main;
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = colorObj.dark;
+        c.lineWidth = Math.max(1, r * 0.16);
+        c.stroke();
+        c.fillStyle = colorObj.light;
+        c.beginPath();
+        c.arc(x - r * 0.32, y - r * 0.35, Math.max(1, r * 0.28), 0, Math.PI * 2);
+        c.fill();
+        return;
+      }
 
       // Sphere gradient
       const grad = c.createRadialGradient(x - r * 0.35, y - r * 0.35, 1, x, y, r);

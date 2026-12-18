@@ -4,7 +4,7 @@
       return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
     }
 
-    function update(dt) {
+    function update(dt, cinematicDt = dt) {
       globalTime += dt;
 
       // Update ambient snowflakes even on overlays (blizzards & gusts blow them sideways)
@@ -19,6 +19,12 @@
         }
         if (sf.x < -20) sf.x += viewWidth + 40;
         if (sf.x > viewWidth + 20) sf.x -= viewWidth + 40;
+      }
+
+      if (typeof homecomingState !== 'undefined' && homecomingState && homecomingState.active) {
+        updateHomecoming(cinematicDt);
+        keys.jumpJustPressed = false;
+        return;
       }
 
       if (gameState !== 'PLAYING') {

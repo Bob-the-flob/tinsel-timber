@@ -157,89 +157,245 @@
     // ----------------------------------------------------------------------------
     // 11. VICTORY SCREEN TREE ILLUSTRATION RENDERER
     // ----------------------------------------------------------------------------
-    function renderVictoryTreeIllustration(fullness, collectedList, hasGoldenStar) {
+    function getTreeCelebrationQuality(fullness, collectedCount, totalBaubleCount) {
+      const fullnessRatio = Math.max(0, Math.min(1, fullness / 100));
+      const baubleRatio = totalBaubleCount > 0
+        ? Math.max(0, Math.min(1, collectedCount / totalBaubleCount))
+        : (collectedCount > 0 ? 1 : 0);
+      return Math.max(0, Math.min(1, fullnessRatio * 0.72 + baubleRatio * 0.28));
+    }
+
+    function isOrnamentOverload(fullness, collectedCount, totalBaubleCount) {
+      return fullness <= 20 && collectedCount >= Math.max(12, totalBaubleCount * 0.6);
+    }
+
+    /**
+     * Shared upright-tree artwork for the living-room finale and the original
+     * results-card illustration. All drawing coordinates are relative to the
+     * pot, so the same tree can be rendered at any position or scale.
+     */
+    function drawVictoryTreeArt(c, w, h, fullness, collectedList, hasGoldenStar, options = {}) {
+      const list = Array.isArray(collectedList) ? collectedList : [];
+      const cx = Number.isFinite(options.cx) ? options.cx : w * 0.5;
+      const baseY = Number.isFinite(options.baseY) ? options.baseY : h - 32;
+      const scale = Number.isFinite(options.scale) && options.scale > 0 ? options.scale : 1;
+      const ratio = Math.max(0, Math.min(1, fullness / 100));
+      const totalBaubleCount = Number.isFinite(options.totalBaubleCount) ? options.totalBaubleCount : list.length;
+      const quality = Number.isFinite(options.quality)
+        ? Math.max(0, Math.min(1, options.quality))
+        : getTreeCelebrationQuality(fullness, list.length, totalBaubleCount);
+      const ornamentOverload = options.ornamentOverload === undefined
+        ? isOrnamentOverload(fullness, list.length, totalBaubleCount)
+        : Boolean(options.ornamentOverload);
+      const placementProgress = options.placementProgress === undefined
+        ? 1
+        : Math.max(0, Math.min(1, options.placementProgress));
+      const lightsOn = Boolean(options.lightsOn);
+      const lightPower = lightsOn
+        ? Math.max(0, Math.min(1, options.lightPower === undefined ? 1 : options.lightPower))
+        : 0;
+      const time = Number.isFinite(options.time) ? options.time : 0;
+      const alpha = options.alpha === undefined ? 1 : Math.max(0, Math.min(1, options.alpha));
+      const layerBases = [
+        { y: -34, halfW: 86, height: 64, color: '#14532d' },
+        { y: -76, halfW: 72, height: 60, color: '#15803d' },
+        { y: -116, halfW: 56, height: 54, color: '#16a34a' },
+        { y: -152, halfW: 40, height: 48, color: '#22c55e' }
+      ];
+      const layers = layerBases.map(layer => ({ ...layer, halfW: layer.halfW * ratio }));
+      const canopyWidthAt = (y, spreadRatio) => {
+        let width = 0;
+        for (const layer of layerBases) {
+          if (y > layer.y || y < layer.y - layer.height) continue;
+          const along = (y - (layer.y - layer.height)) / layer.height;
+          width = Math.max(width, layer.halfW * spreadRatio * along);
+        }
+        return Math.max(4, width);
+      };
+
+      c.save();
+      c.translate(cx, baseY);
+      c.scale(scale, scale);
+      const parentAlpha = typeof c.globalAlpha === 'number' ? c.globalAlpha : 1;
+      const baseAlpha = parentAlpha * alpha;
+      c.globalAlpha = baseAlpha;
+
+      // A warm halo makes better runs visibly more spectacular once lit.
+      if (lightPower > 0) {
+        c.save();
+        c.globalAlpha = baseAlpha * lightPower * (0.3 + quality * 0.7);
+        const halo = c.createRadialGradient(0, -112, 8, 0, -112, 150);
+        halo.addColorStop(0, `rgba(253, 224, 71, ${0.2 + quality * 0.22})`);
+        halo.addColorStop(0.55, 'rgba(250, 204, 21, 0.08)');
+        halo.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        c.fillStyle = halo;
+        c.beginPath();
+        c.arc(0, -112, 150, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+
+      // Tree stand / pot.
+      c.fillStyle = '#991b1b';
+      c.beginPath();
+      c.moveTo(-28, -26);
+      c.lineTo(28, -26);
+      c.lineTo(22, 0);
+      c.lineTo(-22, 0);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#f87171';
+      c.fillRect(-27, -25, 54, 4);
+
+      // Central wooden trunk remains visible even for a nearly bare tree.
+      c.fillStyle = '#78350f';
+      c.fillRect(-8, -202, 16, 176);
+      c.fillStyle = '#92400e';
+      c.fillRect(-5, -200, 4, 172);
+
+      // A few bare twigs keep a low-fullness tree readable rather than invisible.
+      if (ratio < 0.22) {
+        c.strokeStyle = '#78350f';
+        c.lineWidth = 4;
+        c.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const ty = -48 - i * 24;
+          const reach = 15 + (i % 3) * 7;
+          c.beginPath();
+          c.moveTo(0, ty + 9);
+          c.lineTo(side * reach, ty - 5);
+          c.stroke();
+        }
+      }
+
+      // The original lush branch tiers, scaled by actual remaining fullness.
+      if (ratio > 0.02) {
+        for (const layer of layers) {
+          if (layer.halfW < 4) continue;
+          c.fillStyle = layer.color;
+          c.beginPath();
+          c.moveTo(0, layer.y - layer.height);
+          c.lineTo(-layer.halfW, layer.y);
+          c.lineTo(layer.halfW, layer.y);
+          c.closePath();
+          c.fill();
+          c.strokeStyle = 'rgba(187, 247, 208, 0.2)';
+          c.lineWidth = 1.2;
+          c.stroke();
+        }
+      }
+
+      // Festive bulbs follow the branch silhouette and increase in number and
+      // brightness with quality. No criss-crossing wire obscures the ornaments.
+      if (lightPower > 0) {
+        const bulbColors = ['#ef4444', '#fde047', '#60a5fa', '#4ade80', '#e879f9'];
+        const lightCount = Math.round(6 + quality * 30);
+        const points = [];
+        const spreadRatio = ornamentOverload ? Math.max(0.72, ratio) : ratio;
+        for (let i = 0; i < lightCount; i++) {
+          const tier = i % layerBases.length;
+          const layer = layerBases[tier];
+          const ly = layer.y - layer.height * (0.16 + ((i * 53) % 97) / 97 * 0.68);
+          const tierWidth = canopyWidthAt(ly, spreadRatio);
+          const along = ((i * 37) % 101) / 100;
+          let lx = (along * 2 - 1) * tierWidth * 0.82;
+          if (Math.abs(lx) < 3) lx = (i % 2 === 0 ? -1 : 1) * (3 + (i % 3) * 1.5);
+          points.push({ x: lx, y: ly, color: bulbColors[i % bulbColors.length] });
+        }
+
+        c.save();
+        points.forEach((point, i) => {
+          const twinkle = 0.72 + Math.sin(time * 5 + i * 1.7) * 0.28;
+          c.globalAlpha = baseAlpha * lightPower * twinkle * 0.14;
+          c.fillStyle = point.color;
+          c.beginPath();
+          c.arc(point.x, point.y, 5 + quality * 3, 0, Math.PI * 2);
+          c.fill();
+          c.globalAlpha = baseAlpha * lightPower * twinkle;
+          c.beginPath();
+          c.arc(point.x, point.y, 2 + quality * 1.1, 0, Math.PI * 2);
+          c.fill();
+        });
+        c.restore();
+      }
+
+      // Hang the actual collected baubles. A low-discrepancy layout scatters them
+      // through the branches instead of forming rigid columns; overload mode uses
+      // the missing canopy's full width for the intentionally ridiculous ending.
+      const densityRows = Math.max(1, Math.ceil(list.length / 4));
+      const baubleR = densityRows > 8 ? 5 : 7.5;
+      const spreadRatio = ornamentOverload ? Math.max(0.9, ratio) : Math.max(0.28, ratio);
+      list.forEach((bColor, i) => {
+        const localPlacement = Math.max(0, Math.min(1, placementProgress * list.length - i));
+        if (localPlacement <= 0) return;
+        const eased = 1 - Math.pow(1 - localPlacement, 3);
+        const depth = list.length === 1 ? 0.35 : i / Math.max(1, list.length - 1);
+        const targetY = -50 - depth * 134 + Math.sin(i * 2.37) * 2.2;
+        const canopyWidth = canopyWidthAt(targetY, spreadRatio);
+        const horizontal = list.length === 1 ? 0 : ((i * 0.61803398875) % 1) * 2 - 1;
+        const targetX = horizontal * canopyWidth * 0.82;
+        const bx = targetX + (1 - eased) * (i % 2 === 0 ? -34 : 34);
+        const by = targetY - (1 - eased) * 76;
+
+        c.save();
+        c.globalAlpha = baseAlpha * eased;
+        c.strokeStyle = 'rgba(254, 240, 138, 0.62)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(bx, by - baubleR - 8);
+        c.lineTo(bx, by - baubleR - 2);
+        c.stroke();
+        drawBauble(c, bx, by, baubleR * (0.65 + eased * 0.35), bColor, true);
+        c.restore();
+      });
+
+      // Glowing Golden Star if 100% fullness AND every bauble collected.
+      if (hasGoldenStar) {
+        const starY = -212;
+        c.save();
+        const glow = c.createRadialGradient(0, starY, 2, 0, starY, 34 + quality * 12);
+        glow.addColorStop(0, 'rgba(253, 224, 71, 0.9)');
+        glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        c.fillStyle = glow;
+        c.beginPath();
+        c.arc(0, starY, 34 + quality * 12, 0, Math.PI * 2);
+        c.fill();
+
+        c.fillStyle = '#fde047';
+        c.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? 18 : 7.5;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const sx = Math.cos(a) * r;
+          const sy = starY + Math.sin(a) * r;
+          if (i === 0) c.moveTo(sx, sy);
+          else c.lineTo(sx, sy);
+        }
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
+
+      c.restore();
+    }
+
+    function renderVictoryTreeIllustration(fullness, collectedList, hasGoldenStar, totalBaubleCount = collectedList.length) {
       const sc = document.getElementById('treeShowcaseCanvas');
       if (!sc) return;
       const sctx = sc.getContext('2d');
       const w = sc.width;
       const h = sc.height;
       sctx.clearRect(0, 0, w, h);
-
-      const cx = w * 0.5;
-      const baseY = h - 32;
-
-      // Tree Stand / Pot
-      sctx.fillStyle = '#991b1b';
-      sctx.beginPath();
-      sctx.moveTo(cx - 28, baseY - 26);
-      sctx.lineTo(cx + 28, baseY - 26);
-      sctx.lineTo(cx + 22, baseY);
-      sctx.lineTo(cx - 22, baseY);
-      sctx.closePath();
-      sctx.fill();
-
-      // Central Wooden Trunk
-      sctx.fillStyle = '#78350f';
-      sctx.fillRect(cx - 8, 56, 16, baseY - 82);
-
-      // Lush Green Branch Tiers scaled by remaining fullness
-      const ratio = fullness / 100;
-      if (ratio > 0.02) {
-        const layers = [
-          { y: baseY - 34, halfW: 86 * ratio, height: 64, color: '#14532d' },
-          { y: baseY - 76, halfW: 72 * ratio, height: 60, color: '#15803d' },
-          { y: baseY - 116, halfW: 56 * ratio, height: 54, color: '#16a34a' },
-          { y: baseY - 152, halfW: 40 * ratio, height: 48, color: '#22c55e' }
-        ];
-        for (const l of layers) {
-          if (l.halfW < 4) continue;
-          sctx.fillStyle = l.color;
-          sctx.beginPath();
-          sctx.moveTo(cx, l.y - l.height);
-          sctx.lineTo(cx - l.halfW, l.y);
-          sctx.lineTo(cx + l.halfW, l.y);
-          sctx.closePath();
-          sctx.fill();
-        }
-      }
-
-      // Hang all collected baubles on the upright tree (spacing adapts to the haul)
-      const rows = Math.max(1, Math.ceil(collectedList.length / 4));
-      const rowGap = Math.max(9, Math.min(36, (baseY - 128) / Math.max(1, rows - 1)));
-      const baubleR = rows > 8 ? 5 : 7.5;
-      collectedList.forEach((bColor, i) => {
-        const row = Math.floor(i / 4);
-        const col = (i % 4) - 1.5;
-        const spread = Math.max(0.28, ratio) * Math.max(10, 34 - row * (26 / rows));
-        const bx = cx + col * spread;
-        const by = baseY - 52 - row * rowGap;
-        drawBauble(sctx, bx, by, baubleR, bColor);
+      drawVictoryTreeArt(sctx, w, h, fullness, collectedList, hasGoldenStar, {
+        totalBaubleCount,
+        quality: getTreeCelebrationQuality(fullness, collectedList.length, totalBaubleCount),
+        ornamentOverload: isOrnamentOverload(fullness, collectedList.length, totalBaubleCount),
+        lightsOn: true,
+        lightPower: 1,
+        placementProgress: 1,
+        time: 0.65
       });
-
-      // Glowing Golden Star if 100% fullness AND every bauble collected
-      if (hasGoldenStar) {
-        const starY = 46;
-        const glow = sctx.createRadialGradient(cx, starY, 2, cx, starY, 34);
-        glow.addColorStop(0, 'rgba(253, 224, 71, 0.9)');
-        glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
-        sctx.fillStyle = glow;
-        sctx.beginPath();
-        sctx.arc(cx, starY, 34, 0, Math.PI * 2);
-        sctx.fill();
-
-        sctx.fillStyle = '#fde047';
-        sctx.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const r = i % 2 === 0 ? 18 : 7.5;
-          const a = (i * Math.PI) / 5 - Math.PI / 2;
-          const sx = cx + Math.cos(a) * r;
-          const sy = starY + Math.sin(a) * r;
-          if (i === 0) sctx.moveTo(sx, sy);
-          else sctx.lineTo(sx, sy);
-        }
-        sctx.closePath();
-        sctx.fill();
-      }
     }
 
     // ----------------------------------------------------------------------------

@@ -41,7 +41,7 @@ for (const helperMode of ['current', 'missing', 'stale']) {
   });
 }
 
-test('campaign advances through all five levels and awards victory at home', () => {
+test('campaign advances through all five levels and plays the homecoming before results', () => {
   const { elements, context } = createContext('current');
   assert.equal(context.__testLevels.length, 5);
 
@@ -67,8 +67,13 @@ test('campaign advances through all five levels and awards victory at home', () 
   context.__testPlayer.x = context.__testLevels[4].endX - context.__testPlayer.w + 1;
   context.__testUpdate(0);
   assert.equal(context.__testState(), 'VICTORY');
-  assert.equal(elements.get('victoryOverlay').classList.contains('hidden'), false);
+  assert.equal(context.__testHomecomingState().active, true);
+  assert.equal(elements.get('homecomingOverlay').classList.contains('hidden'), false);
+  assert.equal(elements.get('victoryOverlay').classList.contains('hidden'), true, 'results wait for the celebration');
   assert.equal(elements.get('victoryTitle').textContent, 'ALL FIVE LEVELS CLEARED!');
+  context.__testFinishHomecoming();
+  assert.equal(elements.get('homecomingOverlay').classList.contains('hidden'), true);
+  assert.equal(elements.get('victoryOverlay').classList.contains('hidden'), false);
 });
 
 test('seeded level generation is repeatable and blank seeds receive a random seed', () => {
@@ -95,9 +100,13 @@ test('seeded level generation is repeatable and blank seeds receive a random see
   first.context.__testPlayer.x = seededLevel.endX - first.context.__testPlayer.w + 1;
   first.context.__testUpdate(0);
   assert.equal(first.context.__testState(), 'VICTORY');
+  assert.equal(first.context.__testHomecomingState().active, true);
+  assert.equal(first.elements.get('victoryOverlay').classList.contains('hidden'), true);
   assert.equal(first.elements.get('victoryTitle').textContent, 'SEEDED LEVEL COMPLETE!');
   assert.match(first.elements.get('victorySubtitle').textContent, /winter-route-42/);
 
+  first.context.__testFinishHomecoming();
+  assert.equal(first.elements.get('victoryOverlay').classList.contains('hidden'), false);
   first.elements.get('newSeededLevelBtn').dispatch('click');
   assert.equal(first.context.__testState(), 'PLAYING');
   assert.notEqual(first.context.__testSeed(), 'winter-route-42', 'the victory action should launch a new random seed');

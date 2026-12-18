@@ -32,6 +32,8 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 - Choose a text seed and select **Generate Level** for a repeatable procedural route, or leave the seed blank for a random one. Seeded routes stitch together all five biomes (the four journey districts in a seeded shuffle, Home Stretch always last), each stretch at least 6,000px long with blended backgrounds at the borders. The seed is shown during play and on the results screen; the victory screen can also launch another random route.
 - Each biome stretch hides 15 baubles (75 in total) plus shield stars and cocoa stands. Collect every bauble at 100% tree fullness for the Golden Star.
 - Tree fullness, baubles, shields, and score carry between campaign levels; losing all tree fullness restarts the current run.
+- The final delivery plays a short homecoming cinematic: approach the warm house, open the door, wedge the tree inside, enter the living room, reveal its actual remaining fullness, hang every collected bauble, switch on the lights, and play a festive flourish before the existing results and score breakdown appear.
+- Better runs produce brighter lights and more confetti. A nearly bare tree with a huge bauble haul gets an intentionally ridiculous ornament-overload ending. Select **Skip to results** (or press Enter, Space, or Escape) to jump ahead; reduced-motion preferences go straight to the decorated results.
 - Your personal-best score is saved in this browser when storage is available.
 - The route includes mandatory rests, hazards, crossings, and collectibles; the title screen summarizes these rules.
 
@@ -50,21 +52,22 @@ node --test
 3. Pause and resume with P, Escape, and the pause button; switch tabs and return to confirm the run auto-pauses.
 4. Start runs at each difficulty and verify hazards remove less/more tree fullness as expected.
 5. Toggle sound, complete or fail a run, and check that only the relevant end screen appears.
-6. On victory, verify that the displayed score rows—including cocoa bonus points—sum to the final score and that a new best is saved.
+6. On victory, watch the homecoming through to the results (or skip it), verify that the tree and ornaments match the run, and check that the displayed score rows—including cocoa bonus points—sum to the final score and that a new best is saved.
 7. While holding a movement key, switch away from the page and return; input should not remain stuck.
 8. Generate a level with a fixed seed twice and confirm the obstacle layout repeats; leave the seed blank to verify a random seed is generated and displayed.
 9. Play through a seeded route and confirm the sky, skyline and street blend smoothly into new colours at each biome border, with a floating name banner announcing each new biome.
 10. In Metro Dig, ride a moving construction platform and dodge a slam press and a rolling barrier cart; in Market Mile and Old Town, jump onto a stall awning and onto a passing tram's roof (both are one-way platforms — the tram roof carries you along); in Frostbite, let a wind gust push you across an icy patch; on the Home Stretch, climb the final hill past cheering neighbours to the house.
 11. Play for a couple of minutes and confirm a street-event warning banner and sound cue appear roughly every 30–60 seconds before an event starts, and that the event banner counts down while it runs.
 12. Generate the same seed twice and confirm the same street events trigger in the same order at the same times; try a different seed to confirm the schedule changes.
+13. Complete a run with very low fullness and most baubles, then a high-fullness run; confirm the first gets the comic ornament-overload ending and the second gets the brighter, more spectacular celebration.
 
 ## Installable PWA / offline play
 
 Tinsel Timber can be installed like an app and played offline after its first successful load. The PWA setup is deliberately build-free:
 
 - `manifest.webmanifest` provides the app name, standalone window settings, theme color, and install icons.
-- `service-worker.js` pre-caches the game shell and serves it offline; bump `CACHE_NAME` when changing the shell assets so browsers install a fresh cache.
-- `js/core/pwa.js` registers the worker on supported secure origins and reveals the install button when the browser offers its install prompt.
+- `service-worker.js` pre-caches the game shell for offline play and revalidates shell requests whenever the network is available, so new HTML, scripts, styles, and artwork replace stale cached responses automatically. A cache version is still used to clean up older precaches, but players never need to clear storage or manually refresh a cache.
+- `js/core/pwa.js` registers the worker on supported secure origins, checks for updates on load, focus, visibility changes, and every 30 minutes, and reveals the install button when the browser offers its install prompt. New workers activate immediately; an open app then reloads itself when idle, or after active play, the homecoming, and an eight-second results-reading window. A small status notice explains when an update is waiting—there is no manual update step.
 - `icons/` contains the 192px, 512px, and maskable app icons.
 
 ### Test it locally
@@ -77,4 +80,4 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000`. To test offline behavior, load the game once, wait for the service worker to install, then use the browser's developer tools to switch the network to offline and reload. To install, use the browser's **Install app** / **Add to Home Screen** action; supported browsers also show the in-game **Install Tinsel Timber** button. On iOS, use Safari's Share menu → **Add to Home Screen**. For a public deployment, serve the site over HTTPS (GitHub Pages does this automatically for a configured site).
 
-`node --test` includes a static PWA check for the manifest, worker shell paths, and icon dimensions.
+`node --test` checks the manifest, worker shell paths, and icon dimensions, and also exercises online revalidation, offline fallback, and automatic-update timing with mocked browser services.

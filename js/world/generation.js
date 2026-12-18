@@ -1,6 +1,7 @@
 // 5. LEVEL GENERATION & RESET
     // ----------------------------------------------------------------------------
     function resetGame() {
+      if (typeof cancelHomecoming === 'function') cancelHomecoming();
       const gy = getGroundY();
 
       player.x = 150;

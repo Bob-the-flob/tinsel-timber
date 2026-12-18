@@ -141,6 +141,25 @@
       </div>
     </div>
 
+    <!-- Animated homecoming, shown before the existing victory results -->
+    <div id="homecomingOverlay" class="homecoming-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="homecomingTitle" aria-describedby="homecomingCaption">
+      <div class="homecoming-heading">
+        <span>THE FINAL DELIVERY</span>
+        <h2 id="homecomingTitle" tabindex="-1">Home sweet holiday home</h2>
+      </div>
+      <div class="homecoming-controls">
+        <div class="homecoming-copy">
+          <p id="homecomingCaption" aria-live="polite"></p>
+          <div class="homecoming-progress" role="progressbar" aria-label="Homecoming celebration progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="homecomingProgress">
+            <div id="homecomingProgressBar"></div>
+          </div>
+        </div>
+        <button id="skipHomecomingBtn" class="btn" type="button">Skip to results →</button>
+      </div>
+    </div>
+
+    <div id="updateNotice" class="update-notice hidden" role="status" aria-live="polite"></div>
+
     <!-- Victory Screen -->
     <div id="victoryOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
       <div class="card">
@@ -206,6 +225,7 @@
   <script src="js/rendering/render-pipeline.js"></script>
   <script src="js/rendering/world-art.js"></script>
   <script src="js/rendering/hud-results.js"></script>
+  <script src="js/animation/homecoming.js"></script>
   <script src="js/core/boot.js"></script>
   <script src="js/core/pwa.js"></script>
 

@@ -99,6 +99,13 @@
       }
       sfx.unlock();
 
+      if (typeof homecomingState !== 'undefined' && homecomingState && homecomingState.active
+        && ['Escape', 'Enter', 'NumpadEnter', 'Space'].includes(e.code)) {
+        e.preventDefault();
+        if (!e.repeat) finishHomecoming();
+        return;
+      }
+
       if (e.code === 'KeyP' || e.code === 'Escape') {
         if (!e.repeat && gameState === 'PLAYING') pauseGame();
         else if (!e.repeat && gameState === 'PAUSED') resumeGame();
@@ -232,11 +239,13 @@
     }
 
     window.addEventListener('blur', () => {
+      lastTimestamp = 0;
       clearInputState();
       if (gameState === 'PLAYING') pauseGame();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        lastTimestamp = 0;
         clearInputState();
         if (gameState === 'PLAYING') pauseGame();
       }

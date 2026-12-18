@@ -94,10 +94,14 @@
 
     function gameLoop(timestamp) {
       if (!lastTimestamp) lastTimestamp = timestamp;
-      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      const rawDt = Math.max(0, (timestamp - lastTimestamp) / 1000);
+      const dt = Math.min(0.05, rawDt);
       lastTimestamp = timestamp;
 
-      update(dt);
+      // Physics stays stable on slow frames, but the short cinematic follows
+      // wall time instead of taking minutes on low-end devices. Blur and tab
+      // hiding reset lastTimestamp so returning does not skip the celebration.
+      update(dt, rawDt);
       render();
       requestAnimationFrame(gameLoop);
     }
