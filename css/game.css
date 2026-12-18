@@ -514,3 +514,145 @@
         font-size: 0.84rem;
       }
     }
+
+    /* Wardrobe: cosmetic carrier outfits & tree varieties */
+    .wardrobe-btn {
+      padding: 11px 22px;
+      font-size: 0.94rem;
+      background: linear-gradient(180deg, #38bdf8 0%, #0369a1 100%);
+      border-color: #7dd3fc;
+      box-shadow: 0 8px 20px rgba(14, 116, 144, 0.4);
+    }
+    .wardrobe-btn:hover {
+      box-shadow: 0 12px 26px rgba(14, 116, 144, 0.55);
+    }
+    .wardrobe-card {
+      max-width: 780px;
+    }
+    .wardrobe-bank {
+      color: #fde047;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .wardrobe-hint {
+      color: #93c5fd;
+      font-size: 0.83rem;
+      line-height: 1.45;
+      margin-bottom: 6px;
+    }
+    .wardrobe-msg {
+      min-height: 1.1em;
+      color: #fda4af;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .wardrobe-section-title {
+      font-size: 0.95rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fde047;
+      text-align: left;
+      margin: 14px 0 8px;
+    }
+    .wardrobe-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+      text-align: left;
+      margin-bottom: 6px;
+    }
+    .wardrobe-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: #0f172a;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 10px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .wardrobe-item.is-equipped {
+      border-color: #4ade80;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.25), inset 0 0 0 1px rgba(74, 222, 128, 0.35);
+    }
+    .wardrobe-swatch {
+      display: block;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: #1e293b;
+    }
+    .wardrobe-item strong {
+      font-size: 0.9rem;
+      line-height: 1.25;
+      color: #f8fafc;
+    }
+    .wardrobe-item small {
+      color: #94a3b8;
+      font-size: 0.74rem;
+      line-height: 1.35;
+      min-height: 2.6em;
+      font-weight: 500;
+    }
+    .wardrobe-meta {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #fde047;
+      letter-spacing: 0.03em;
+    }
+    .wardrobe-action {
+      font-size: 0.84rem;
+      padding: 8px 10px;
+      border-radius: 10px;
+      width: 100%;
+      margin-top: auto;
+      box-shadow: none;
+    }
+    .wardrobe-action.is-ready {
+      background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 100%);
+      border-color: #7dd3fc;
+      box-shadow: 0 6px 14px rgba(14, 165, 233, 0.35);
+    }
+    .wardrobe-action.is-buyable {
+      background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+      border-color: #fcd34d;
+      box-shadow: 0 6px 14px rgba(180, 83, 9, 0.4);
+    }
+    .wardrobe-action.is-equipped {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      border-color: #86efac;
+      box-shadow: 0 6px 14px rgba(22, 163, 74, 0.35);
+      cursor: default;
+    }
+    .wardrobe-action.is-locked {
+      background: linear-gradient(180deg, #475569 0%, #334155 100%);
+      border-color: #64748b;
+      color: #cbd5e1;
+      cursor: not-allowed;
+    }
+    .wardrobe-action:disabled {
+      cursor: default;
+      transform: none;
+      filter: none;
+      opacity: 1;
+    }
+    .wardrobe-action.is-locked:disabled {
+      opacity: 0.85;
+      cursor: not-allowed;
+    }
+    #victoryBankSummary,
+    #gameOverBankSummary {
+      color: #fde047;
+      font-weight: 700;
+    }
+    @media (max-width: 640px) {
+      .wardrobe-grid {
+        grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+        gap: 8px;
+      }
+      .wardrobe-item small {
+        min-height: 0;
+      }
+    }
