@@ -38,6 +38,7 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 - Each biome stretch hides 15 baubles (75 in total) plus shield stars and cocoa stands. Collect every bauble at 100% tree fullness for the Golden Star.
 - Tree fullness, baubles, shields, and score carry between campaign levels; losing all tree fullness restarts the current run.
 - Your personal-best score is saved in this browser when storage is available.
+- **Wardrobe (cosmetic unlocks):** every bauble you collect is banked in a wardrobe jar when a run ends — win or lose. From the title screen, spend the jar on purely cosmetic carrier outfits (classic winter jackets, matching Christmas jumpers, Santa and elf costumes, reindeer onesies, elegant winter coats, ridiculous oversized scarves, high-visibility workwear) and tree varieties (traditional Norway spruce, Nordmann fir, blue spruce, snow-covered fir, a slightly wonky bargain tree, an extremely tall tree, a tiny but determined tree, and a luxury golden tree). The rarer the look, the higher its cost. Every skin keeps identical collision boxes and gameplay stats — they only change how the carriers and tree look — and unlocks, the equipped pair, and the jar are stored on this device.
 - The route includes mandatory rests, hazards, crossings, and collectibles; the title screen summarizes these rules.
 
 ## Tests
@@ -64,6 +65,7 @@ node --test
 12. Generate the same seed twice and confirm the same street events trigger in the same order at the same times; try a different seed to confirm the schedule changes.
 13. Complete the final level and watch the homecoming: approach, opening door, tree manoeuvre, warm room transition, collected baubles arriving, lights switching on, flourish, then the original score breakdown. Use **Skip scene · Show results** and confirm the breakdown still appears immediately.
 14. Repeat with low tree fullness and many baubles; the final tree should retain the sparse foliage, show every collected ornament, and keep the score breakdown accurate. On a PWA install, publish a changed shell and verify it checks on launch/foreground and updates at the title screen without interrupting a run.
+15. Open the Wardrobe from the title screen, finish a run to bank its baubles, buy an outfit and a tree variety, equip them, and reload the page: the unlocks, equipped skins, and jar should persist on the device while hitboxes, physics, damage, and scoring stay exactly the same.
 
 ## Installable PWA / offline play
 

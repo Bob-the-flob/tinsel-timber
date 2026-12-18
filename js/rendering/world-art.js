@@ -675,7 +675,7 @@
     }
 
     function makeWalkPose(p, index) {
-      const style = CARRIER_STYLES[index];
+      const style = getCarrierStyle(index);
       const inwardWorld = index === 0 ? 1 : -1;
       const facing = p.facing === -1 ? -1 : 1;
       const reachX = inwardWorld * facing * 7;
@@ -729,29 +729,80 @@
       const trunkStart = (p.x + 12) - treeCx;
       const trunkEnd = (p.x + p.w - 10) - treeCx;
 
-      // Wooden trunk
-      c.fillStyle = '#78350f';
+      // Wooden trunk (colour follows the equipped tree variety)
+      const treeSkin = getTreeSkin().render;
+      c.fillStyle = treeSkin.trunk;
       c.fillRect(trunkStart, -4, trunkEnd - trunkStart, 8);
 
-      // Green foliage tiers scaled by treeFullness (0% -> bare stick, 100% -> lush full tree)
+      // Green foliage tiers scaled by treeFullness (0% -> bare stick, 100% -> lush full tree).
+      // Equipped tree varieties recolour and reshape the tiers only — the carried
+      // tree is pure decoration, so collision boxes and gameplay stay identical.
       const fullnessRatio = p.treeFullness / 100;
       if (fullnessRatio > 0.02) {
+        const wonkJitter = treeSkin.wonk ? [0.14, -0.2, 0.16, -0.1] : [0, 0, 0, 0];
+        const wonkShift = treeSkin.wonk ? [0, -3, 2.5, -2] : [0, 0, 0, 0];
+        const halfScale = treeSkin.size * (treeSkin.tall ? 0.88 : 1);
+        const lenScale = treeSkin.size * (treeSkin.tall ? 1.22 : 1);
         const tiers = [
-          { offset: 18, halfH: 20 * fullnessRatio, len: 26, color: '#14532d' },
-          { offset: 36, halfH: 17 * fullnessRatio, len: 26, color: '#15803d' },
-          { offset: 54, halfH: 14 * fullnessRatio, len: 24, color: '#16a34a' },
-          { offset: 70, halfH: 10 * fullnessRatio, len: 20, color: '#22c55e', isTip: true }
+          { offset: 18, halfH: 20, len: 26 },
+          { offset: 36, halfH: 17, len: 26 },
+          { offset: 54, halfH: 14, len: 24 },
+          { offset: 70, halfH: 10, len: 20, isTip: true }
         ];
-        for (const t of tiers) {
-          if (t.halfH < 2.2) continue;
+        for (let i = 0; i < tiers.length; i++) {
+          const t = tiers[i];
+          const halfH = t.halfH * fullnessRatio * halfScale * (1 + wonkJitter[i]);
+          if (halfH < 2.2) continue;
+          const len = t.len * lenScale;
           const lx = (p.x + t.offset) - treeCx;
-          c.fillStyle = t.color;
+          const shift = wonkShift[i];
+          const tipY = shift + (t.isTip ? tipDroop : 0);
+          c.fillStyle = treeSkin.foliage[i];
           c.beginPath();
-          c.moveTo(lx, -t.halfH);
-          c.lineTo(lx + t.len, t.isTip ? tipDroop : 0);
-          c.lineTo(lx, t.halfH);
+          c.moveTo(lx, shift - halfH);
+          c.lineTo(lx + len, tipY);
+          c.lineTo(lx, shift + halfH);
           c.closePath();
           c.fill();
+
+          // Snow-dusted variety: white caps along each tier's upper edge.
+          if (treeSkin.snow) {
+            c.save();
+            c.globalAlpha = 0.92;
+            c.strokeStyle = '#f8fafc';
+            c.lineWidth = Math.max(1.6, halfH * 0.4);
+            c.lineCap = 'round';
+            c.beginPath();
+            c.moveTo(lx + 1.5, shift - halfH + 1);
+            c.lineTo(lx + len - 1.5, tipY - 0.5);
+            c.stroke();
+            c.restore();
+          }
+        }
+
+        // Golden luxury variety twinkles along the carried tree.
+        if (treeSkin.gold) {
+          c.save();
+          for (let k = 0; k < 6; k++) {
+            const twX = 21 + k * 11;
+            const twY = (k % 2 === 0 ? -1 : 1) * (4 + (k % 3) * 4) * treeSkin.size;
+            const twAlpha = 0.4 + 0.6 * Math.abs(Math.sin(globalTime * 4 + k * 1.3));
+            const twR = 1.6 + (k % 2) * 0.8;
+            c.globalAlpha = twAlpha;
+            c.fillStyle = k % 2 === 0 ? '#fef9c3' : '#fde047';
+            c.beginPath();
+            c.moveTo(twX, twY - twR * 2);
+            c.lineTo(twX + twR * 0.6, twY - twR * 0.6);
+            c.lineTo(twX + twR * 2, twY);
+            c.lineTo(twX + twR * 0.6, twY + twR * 0.6);
+            c.lineTo(twX, twY + twR * 2);
+            c.lineTo(twX - twR * 0.6, twY + twR * 0.6);
+            c.lineTo(twX - twR * 2, twY);
+            c.lineTo(twX - twR * 0.6, twY - twR * 0.6);
+            c.closePath();
+            c.fill();
+          }
+          c.restore();
         }
       }
 
@@ -784,8 +835,11 @@
       // 2. Two Winter Characters Carrying the Tree (Rear & Front)
       const pose0 = restFrame ? restFrame.carriers[0] : (p.isResting ? makeBasePose(0) : makeWalkPose(p, 0));
       const pose1 = restFrame ? restFrame.carriers[1] : (p.isResting ? makeBasePose(1) : makeWalkPose(p, 1));
-      drawCarrierCharacter(c, p.x + 10, p.y + p.h, CARRIER_STYLES[0].jacket, CARRIER_STYLES[0].trim, p.walkCycle, p.isResting, pose0);
-      drawCarrierCharacter(c, p.x + p.w - 22, p.y + p.h, CARRIER_STYLES[1].jacket, CARRIER_STYLES[1].trim, p.walkCycle + Math.PI, p.isResting, pose1);
+      const equippedOutfit = Cosmetics.getOutfit(cosmeticsStore.getEquipped().outfit);
+      const rearStyle = getCarrierStyle(0);
+      const frontStyle = getCarrierStyle(1);
+      drawCarrierCharacter(c, p.x + 10, p.y + p.h, rearStyle.jacket, rearStyle.trim, p.walkCycle, p.isResting, pose0, equippedOutfit);
+      drawCarrierCharacter(c, p.x + p.w - 22, p.y + p.h, frontStyle.jacket, frontStyle.trim, p.walkCycle + Math.PI, p.isResting, pose1, equippedOutfit);
 
       // 2B. Shared resting props (tossed thermos, dropped mitten, pigeon/crow, skid streak)
       if (restFrame) {
@@ -1011,7 +1065,7 @@
       }
     }
 
-    function drawCarrierCharacter(c, x, footY, jacketColor, hatTrim, cycle, isResting, pose = null) {
+    function drawCarrierCharacter(c, x, footY, jacketColor, hatTrim, cycle, isResting, pose = null, outfit = null) {
       const crouch = (pose && Number.isFinite(pose.crouch)) ? pose.crouch : (isResting ? 8 : 0);
       const legSwing = isResting ? 0 : Math.sin(cycle) * 4;
 
@@ -1061,7 +1115,7 @@
       const lfY = (pose.leftFootY || 0) + walkSwing;
       const rfX = pose.rightFootX || 0;
       const rfY = (pose.rightFootY || 0) - walkSwing;
-      c.strokeStyle = '#1e293b';
+      c.strokeStyle = (outfit && outfit.legs) || '#1e293b';
       c.lineWidth = 5;
       c.lineCap = 'round';
       c.beginPath();
@@ -1099,9 +1153,9 @@
       // Back arm (behind parka)
       drawArm(-facing * 5, backHand, false);
 
-      // Winter Parka
+      // Winter Parka (elegant coats hang a little longer — visuals only)
       const parkaTop = -21 + slump * 2;
-      const parkaH = Math.max(12, 20 - crouch * 0.4 - slump * 1.5);
+      const parkaH = Math.max(12, 20 - crouch * 0.4 - slump * 1.5) + (outfit && outfit.coat ? 5 : 0);
       c.fillStyle = jacketColor;
       c.beginPath();
       c.roundRect(-9, parkaTop, 18, parkaH, 4);
@@ -1137,6 +1191,66 @@
         c.restore();
       }
 
+      // Cosmetic outfit details on the parka — purely decorative.
+      if (outfit) {
+        switch (outfit.id) {
+          case 'santa-costume': {
+            // White fur hem, black belt, gold buckle
+            c.fillStyle = '#f8fafc';
+            c.beginPath();
+            c.roundRect(-9, parkaTop + parkaH - 4.5, 18, 4.5, 2);
+            c.fill();
+            c.fillStyle = '#111827';
+            c.fillRect(-9, parkaTop + parkaH * 0.5, 18, 3.4);
+            c.fillStyle = '#fde047';
+            c.fillRect(-2.2, parkaTop + parkaH * 0.5 - 0.7, 4.4, 4.8);
+            break;
+          }
+          case 'hiviz-outfit': {
+            // Reflective safety bands
+            c.fillStyle = 'rgba(241, 245, 249, 0.92)';
+            c.fillRect(-9, parkaTop + 3.5, 18, 2.6);
+            c.fillRect(-9, parkaTop + parkaH - 6.5, 18, 2.6);
+            break;
+          }
+          case 'christmas-jumper': {
+            // Fair-isle band of little white diamonds
+            c.fillStyle = 'rgba(248, 250, 252, 0.95)';
+            const bandY = parkaTop + parkaH * 0.45;
+            for (let d = -6; d <= 6; d += 4) {
+              c.beginPath();
+              c.moveTo(d, bandY - 2.4);
+              c.lineTo(d + 1.8, bandY);
+              c.lineTo(d, bandY + 2.4);
+              c.lineTo(d - 1.8, bandY);
+              c.closePath();
+              c.fill();
+            }
+            break;
+          }
+          case 'elegant-coat': {
+            // Tailored front buttons
+            c.fillStyle = '#0f172a';
+            for (let b = 0; b < 3; b++) {
+              c.beginPath();
+              c.arc(0, parkaTop + 4.5 + b * 5.5, 1.1, 0, Math.PI * 2);
+              c.fill();
+            }
+            break;
+          }
+          case 'reindeer-onesie': {
+            // Light muzzle patch on the chest
+            c.fillStyle = '#e7c9a9';
+            c.beginPath();
+            c.ellipse(facing * 2.5, parkaTop + parkaH - 6, 4.2, 3.2, 0, 0, Math.PI * 2);
+            c.fill();
+            break;
+          }
+          default:
+            break;
+        }
+      }
+
       // Head & Winter Pom-Pom Hat
       const headY = -26 + slump * 2.5 + (pose.headOffsetY || 0);
       const hatLift = pose.hatLift || 0;
@@ -1169,6 +1283,33 @@
         c.ellipse(facing * 1.5, -7.2 + hatLift, 3.6, 1.4, 0, 0, Math.PI * 2);
         c.fill();
         c.restore();
+      }
+
+      // Costume headwear: elf cap and reindeer antlers (visual only).
+      if (outfit && outfit.id === 'elf-costume') {
+        c.fillStyle = jacketColor;
+        c.beginPath();
+        c.moveTo(-5.5, -7 + hatLift);
+        c.lineTo(5.5, -7 + hatLift);
+        c.lineTo(1.5, -16 + hatLift);
+        c.closePath();
+        c.fill();
+        c.fillStyle = hatTrim;
+        c.beginPath();
+        c.arc(1.5, -16.5 + hatLift, 1.8, 0, Math.PI * 2);
+        c.fill();
+      } else if (outfit && outfit.id === 'reindeer-onesie') {
+        c.strokeStyle = '#92400e';
+        c.lineWidth = 1.6;
+        c.lineCap = 'round';
+        for (const side of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(side * 3.6, -9 + hatLift);
+          c.lineTo(side * 5.4, -14.5 + hatLift);
+          c.moveTo(side * 4.6, -12 + hatLift);
+          c.lineTo(side * 7, -13 + hatLift);
+          c.stroke();
+        }
       }
 
       // Cartoon slap starburst on cheek during branchSmack
@@ -1209,6 +1350,19 @@
       c.beginPath();
       c.roundRect(-facing * 5.5 - 1.4, scarfBottom - 1, 2.8, 5.5, 1);
       c.fill();
+
+      // Ridiculous oversized scarf: an extra-long tail streaming behind.
+      if (outfit && outfit.id === 'oversized-scarf') {
+        const wave = Math.sin(globalTime * 6 + (facing > 0 ? 0 : Math.PI)) * 2.2;
+        const tailX = -facing * 6.5;
+        c.beginPath();
+        c.moveTo(tailX, scarfBottom - 1.5);
+        c.quadraticCurveTo(tailX - facing * 9, scarfBottom + 2 + wave, tailX - facing * 18, scarfBottom + 0.5 + wave * 1.4);
+        c.lineTo(tailX - facing * 18, scarfBottom + 6 + wave * 1.4);
+        c.quadraticCurveTo(tailX - facing * 9, scarfBottom + 8 + wave, tailX, scarfBottom + 4.5);
+        c.closePath();
+        c.fill();
+      }
 
       // Front arm (in front of parka) + held prop
       const fh = drawArm(facing * 4, frontHand, Boolean(pose.hideFrontGlove));

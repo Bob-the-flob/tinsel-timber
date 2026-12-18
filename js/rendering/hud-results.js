@@ -158,16 +158,21 @@
     // 11. VICTORY TREE ILLUSTRATION — shared by the animated finale and results.
     // ----------------------------------------------------------------------------
     function getVictoryOrnamentPosition(index, fullness, totalCount) {
+      // Follow the equipped tree variety so baubles sit on the actual foliage;
+      // the default skin keeps the exact original layout.
+      const skin = getTreeSkin().render;
+      const widthScale = skin.size * (skin.tall ? 0.9 : 1);
+      const heightScale = Math.min(1, skin.size * (skin.tall ? 1.16 : 1));
       const baseY = 258;
       const rows = Math.max(1, Math.ceil(totalCount / 4));
       const rowGap = Math.max(9, Math.min(36, (baseY - 128) / Math.max(1, rows - 1)));
       const row = Math.floor(index / 4);
       const col = (index % 4) - 1.5;
-      const spread = Math.max(0.28, fullness / 100) * Math.max(10, 34 - row * (26 / rows));
+      const spread = Math.max(0.28, fullness / 100) * Math.max(10, 34 - row * (26 / rows)) * widthScale;
       return {
         x: 115 + col * spread,
-        y: baseY - 52 - row * rowGap,
-        radius: rows > 8 ? 5 : 7.5
+        y: baseY - (52 + row * rowGap) * heightScale,
+        radius: (rows > 8 ? 5 : 7.5) * Math.max(0.6, Math.min(1, widthScale))
       };
     }
 
@@ -233,6 +238,12 @@
       const cx = 115;
       const baseY = 258;
 
+      // The equipped wardrobe tree variety themes this illustration only —
+      // fullness, ornaments, and scoring rules are completely unchanged.
+      const skin = getTreeSkin().render;
+      const skinW = skin.size * (skin.tall ? 0.9 : 1);
+      const skinH = skin.size * (skin.tall ? 1.16 : 1);
+
       // Tree stand and trunk remain visible even when the run has lost every needle.
       c.fillStyle = '#991b1b';
       c.beginPath();
@@ -242,26 +253,72 @@
       c.lineTo(cx - 22, baseY);
       c.closePath();
       c.fill();
-      c.fillStyle = '#78350f';
+      c.fillStyle = skin.trunk;
       c.fillRect(cx - 8, 56, 16, baseY - 82);
 
       // Foliage shrinks with the tree's actual remaining fullness.
       if (ratio > 0.02) {
         const layers = [
-          { y: baseY - 34, halfW: 86 * ratio, height: 64, color: '#14532d' },
-          { y: baseY - 76, halfW: 72 * ratio, height: 60, color: '#15803d' },
-          { y: baseY - 116, halfW: 56 * ratio, height: 54, color: '#16a34a' },
-          { y: baseY - 152, halfW: 40 * ratio, height: 48, color: '#22c55e' }
+          { y: baseY - 34, halfW: 86, height: 64 },
+          { y: baseY - 76, halfW: 72, height: 60 },
+          { y: baseY - 116, halfW: 56, height: 54 },
+          { y: baseY - 152, halfW: 40, height: 48 }
         ];
-        for (const layer of layers) {
-          if (layer.halfW < 4) continue;
-          c.fillStyle = layer.color;
+        const wonkWidth = skin.wonk ? [1.12, 0.8, 1.16, 0.86] : [1, 1, 1, 1];
+        const wonkShiftX = skin.wonk ? [0, 7, -5, 4] : [0, 0, 0, 0];
+        for (let i = 0; i < layers.length; i++) {
+          const layer = layers[i];
+          const halfW = layer.halfW * ratio * skinW * wonkWidth[i];
+          if (halfW < 4) continue;
+          const height = layer.height * skinH;
+          const apexX = cx + wonkShiftX[i];
+          c.fillStyle = skin.foliage[i];
           c.beginPath();
-          c.moveTo(cx, layer.y - layer.height);
-          c.lineTo(cx - layer.halfW, layer.y);
-          c.lineTo(cx + layer.halfW, layer.y);
+          c.moveTo(apexX, layer.y - height);
+          c.lineTo(cx - halfW, layer.y);
+          c.lineTo(cx + halfW, layer.y);
           c.closePath();
           c.fill();
+
+          // Snow-capped variety: a white cap around each layer's apex.
+          if (skin.snow) {
+            const capH = height * 0.4;
+            const capW = halfW * (capH / height);
+            c.fillStyle = 'rgba(248, 250, 252, 0.95)';
+            c.beginPath();
+            c.moveTo(apexX, layer.y - height);
+            c.lineTo(apexX - capW, layer.y - height + capH);
+            c.lineTo(apexX + capW, layer.y - height + capH);
+            c.closePath();
+            c.fill();
+          }
+        }
+
+        // Golden luxury variety sparkles through the foliage.
+        if (skin.gold) {
+          const shimmerTime = options.lightTime || 0;
+          c.save();
+          for (let k = 0; k < 8; k++) {
+            const sy = 96 + ((k * 47) % 120);
+            const spread = Math.max(14, (baseY - 40 - sy) * 0.62) * skinW;
+            const sx = cx + Math.sin(k * 1.9 + 0.5) * spread;
+            const sparkleAlpha = 0.35 + 0.65 * Math.abs(Math.sin(shimmerTime * 4 + k * 1.7));
+            const sparkleR = 1.8 + (k % 3) * 0.7;
+            c.globalAlpha = sparkleAlpha;
+            c.fillStyle = k % 2 === 0 ? '#fef9c3' : '#fde047';
+            c.beginPath();
+            c.moveTo(sx, sy - sparkleR * 2);
+            c.lineTo(sx + sparkleR * 0.6, sy - sparkleR * 0.6);
+            c.lineTo(sx + sparkleR * 2, sy);
+            c.lineTo(sx + sparkleR * 0.6, sy + sparkleR * 0.6);
+            c.lineTo(sx, sy + sparkleR * 2);
+            c.lineTo(sx - sparkleR * 0.6, sy + sparkleR * 0.6);
+            c.lineTo(sx - sparkleR * 2, sy);
+            c.lineTo(sx - sparkleR * 0.6, sy - sparkleR * 0.6);
+            c.closePath();
+            c.fill();
+          }
+          c.restore();
         }
       }
 

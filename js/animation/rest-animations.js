@@ -2,11 +2,7 @@
     // ----------------------------------------------------------------------------
     // Purely visual personality played during the existing 1.5s mandatory rest.
     // Never alters rest duration, movement, physics, hitboxes, or hazard damage.
-    const CARRIER_STYLES = Object.freeze([
-      Object.freeze({ jacket: '#ef4444', trim: '#fde047', scarf: '#22c55e', glove: '#fde047' }), // Rear (trunk)
-      Object.freeze({ jacket: '#2563eb', trim: '#f8fafc', scarf: '#ef4444', glove: '#fb923c' })  // Front (tip)
-    ]);
-
+    // Carrier colours come from the equipped wardrobe outfit (getCarrierStyle).
     const REST_ANIMATIONS = Object.freeze([
       Object.freeze({ id: 'rubHands',          category: 'basic' }),
       Object.freeze({ id: 'drinkThermos',      category: 'basic' }),
@@ -170,7 +166,7 @@
         delay,
         age: 0,
         duration,
-        accent: CARRIER_STYLES[carrier].jacket
+        accent: getCarrierStyle(carrier).jacket
       });
       restAnim.hadBubble = true;
     }
@@ -430,7 +426,7 @@
     }
 
     function makeBasePose(index) {
-      const style = CARRIER_STYLES[index];
+      const style = getCarrierStyle(index);
       return {
         facing: index === 0 ? 1 : -1,
         scarfColor: style.scarf,
@@ -935,7 +931,7 @@
               my = lerp(footY - 3, footY - 14, u);
               rot = 0;
             }
-            shared.mitten = { x: mx, y: my, rot, color: CARRIER_STYLES[aIdx].glove };
+            shared.mitten = { x: mx, y: my, rot, color: getCarrierStyle(aIdx).glove };
           }
           break;
         }

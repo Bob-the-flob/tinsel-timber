@@ -87,9 +87,14 @@
             <strong>🏁 Five-Level Delivery</strong>
             Clear each glowing gate to move on. Your tree, collected baubles, shields, and score carry through the whole campaign.
           </div>
+          <div class="rule-item">
+            <strong>🧥 Wardrobe of Unlocks</strong>
+            Every bauble you collect is banked when a run ends. Spend the jar on cosmetic carrier outfits and tree varieties — pure style, never stats. Unlocks save on this device.
+          </div>
         </div>
         <div class="start-actions">
           <button id="startBtn" class="btn btn-green" type="button">▶ Start 5-Level Campaign</button>
+          <button id="wardrobeBtn" class="btn wardrobe-btn" type="button">🧥 Wardrobe · 🔮 0</button>
           <button id="installAppBtn" class="btn install-btn hidden" type="button">⬇ Install Tinsel Timber</button>
         </div>
         <div class="seeded-level-picker">
@@ -99,6 +104,140 @@
             <button id="generateLevelBtn" class="btn" type="button">🎲 Generate Level</button>
           </div>
           <p class="seed-hint" id="seedHint">The same seed always creates the same obstacle layout — and the same random street events. Seeded routes stitch together all five biomes (each stretch at least 6,000px long, backgrounds blending at the borders, Home Stretch always last). Blank seeds are randomized and shown when the level starts.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wardrobe: cosmetic carrier outfits & tree varieties (no gameplay effect) -->
+    <div id="wardrobeOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wardrobeTitle">
+      <div class="card wardrobe-card">
+        <h1 class="title" id="wardrobeTitle" tabindex="-1">WARDROBE</h1>
+        <p class="subtitle wardrobe-bank" id="wardrobeBank" aria-live="polite">🔮 0 baubles in your jar</p>
+        <p class="wardrobe-hint">Every bauble you collect is banked when a run ends (win or lose). Cosmetics are purely visual — they never change collision boxes, physics, damage, or scoring. Unlocks are stored on this device.</p>
+        <p class="wardrobe-msg" id="wardrobeMsg" aria-live="polite"></p>
+
+        <h2 class="wardrobe-section-title" id="outfitSectionTitle">🧥 Carrier Outfits</h2>
+        <div class="wardrobe-grid" role="list" aria-labelledby="outfitSectionTitle">
+          <div class="wardrobe-item" id="wCard-classic-jacket" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-classic-jacket" aria-hidden="true"></span>
+            <strong id="wName-classic-jacket"></strong>
+            <small id="wBlurb-classic-jacket"></small>
+            <span class="wardrobe-meta" id="wMeta-classic-jacket"></span>
+            <button class="btn wardrobe-action" id="wAct-classic-jacket" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-christmas-jumper" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-christmas-jumper" aria-hidden="true"></span>
+            <strong id="wName-christmas-jumper"></strong>
+            <small id="wBlurb-christmas-jumper"></small>
+            <span class="wardrobe-meta" id="wMeta-christmas-jumper"></span>
+            <button class="btn wardrobe-action" id="wAct-christmas-jumper" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-oversized-scarf" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-oversized-scarf" aria-hidden="true"></span>
+            <strong id="wName-oversized-scarf"></strong>
+            <small id="wBlurb-oversized-scarf"></small>
+            <span class="wardrobe-meta" id="wMeta-oversized-scarf"></span>
+            <button class="btn wardrobe-action" id="wAct-oversized-scarf" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-elegant-coat" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-elegant-coat" aria-hidden="true"></span>
+            <strong id="wName-elegant-coat"></strong>
+            <small id="wBlurb-elegant-coat"></small>
+            <span class="wardrobe-meta" id="wMeta-elegant-coat"></span>
+            <button class="btn wardrobe-action" id="wAct-elegant-coat" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-elf-costume" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-elf-costume" aria-hidden="true"></span>
+            <strong id="wName-elf-costume"></strong>
+            <small id="wBlurb-elf-costume"></small>
+            <span class="wardrobe-meta" id="wMeta-elf-costume"></span>
+            <button class="btn wardrobe-action" id="wAct-elf-costume" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-hiviz-outfit" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-hiviz-outfit" aria-hidden="true"></span>
+            <strong id="wName-hiviz-outfit"></strong>
+            <small id="wBlurb-hiviz-outfit"></small>
+            <span class="wardrobe-meta" id="wMeta-hiviz-outfit"></span>
+            <button class="btn wardrobe-action" id="wAct-hiviz-outfit" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-reindeer-onesie" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-reindeer-onesie" aria-hidden="true"></span>
+            <strong id="wName-reindeer-onesie"></strong>
+            <small id="wBlurb-reindeer-onesie"></small>
+            <span class="wardrobe-meta" id="wMeta-reindeer-onesie"></span>
+            <button class="btn wardrobe-action" id="wAct-reindeer-onesie" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-santa-costume" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-santa-costume" aria-hidden="true"></span>
+            <strong id="wName-santa-costume"></strong>
+            <small id="wBlurb-santa-costume"></small>
+            <span class="wardrobe-meta" id="wMeta-santa-costume"></span>
+            <button class="btn wardrobe-action" id="wAct-santa-costume" type="button"></button>
+          </div>
+        </div>
+
+        <h2 class="wardrobe-section-title" id="treeSectionTitle">🎄 Tree Varieties</h2>
+        <div class="wardrobe-grid" role="list" aria-labelledby="treeSectionTitle">
+          <div class="wardrobe-item" id="wCard-norway-spruce" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-norway-spruce" aria-hidden="true"></span>
+            <strong id="wName-norway-spruce"></strong>
+            <small id="wBlurb-norway-spruce"></small>
+            <span class="wardrobe-meta" id="wMeta-norway-spruce"></span>
+            <button class="btn wardrobe-action" id="wAct-norway-spruce" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-wonky-bargain" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-wonky-bargain" aria-hidden="true"></span>
+            <strong id="wName-wonky-bargain"></strong>
+            <small id="wBlurb-wonky-bargain"></small>
+            <span class="wardrobe-meta" id="wMeta-wonky-bargain"></span>
+            <button class="btn wardrobe-action" id="wAct-wonky-bargain" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-nordmann-fir" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-nordmann-fir" aria-hidden="true"></span>
+            <strong id="wName-nordmann-fir"></strong>
+            <small id="wBlurb-nordmann-fir"></small>
+            <span class="wardrobe-meta" id="wMeta-nordmann-fir"></span>
+            <button class="btn wardrobe-action" id="wAct-nordmann-fir" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-blue-spruce" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-blue-spruce" aria-hidden="true"></span>
+            <strong id="wName-blue-spruce"></strong>
+            <small id="wBlurb-blue-spruce"></small>
+            <span class="wardrobe-meta" id="wMeta-blue-spruce"></span>
+            <button class="btn wardrobe-action" id="wAct-blue-spruce" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-snow-fir" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-snow-fir" aria-hidden="true"></span>
+            <strong id="wName-snow-fir"></strong>
+            <small id="wBlurb-snow-fir"></small>
+            <span class="wardrobe-meta" id="wMeta-snow-fir"></span>
+            <button class="btn wardrobe-action" id="wAct-snow-fir" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-tiny-determined" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-tiny-determined" aria-hidden="true"></span>
+            <strong id="wName-tiny-determined"></strong>
+            <small id="wBlurb-tiny-determined"></small>
+            <span class="wardrobe-meta" id="wMeta-tiny-determined"></span>
+            <button class="btn wardrobe-action" id="wAct-tiny-determined" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-tall-tree" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-tall-tree" aria-hidden="true"></span>
+            <strong id="wName-tall-tree"></strong>
+            <small id="wBlurb-tall-tree"></small>
+            <span class="wardrobe-meta" id="wMeta-tall-tree"></span>
+            <button class="btn wardrobe-action" id="wAct-tall-tree" type="button"></button>
+          </div>
+          <div class="wardrobe-item" id="wCard-golden-luxury" role="listitem">
+            <span class="wardrobe-swatch" id="wSwatch-golden-luxury" aria-hidden="true"></span>
+            <strong id="wName-golden-luxury"></strong>
+            <small id="wBlurb-golden-luxury"></small>
+            <span class="wardrobe-meta" id="wMeta-golden-luxury"></span>
+            <button class="btn wardrobe-action" id="wAct-golden-luxury" type="button"></button>
+          </div>
+        </div>
+
+        <div class="start-actions">
+          <button id="wardrobeCloseBtn" class="btn btn-green" type="button">✓ Done</button>
         </div>
       </div>
     </div>
@@ -137,6 +276,7 @@
         <p class="subtitle" id="gameOverReason" aria-live="polite">
           Every single pine needle fell off along the journey—all you're carrying is a bare wooden stick!
         </p>
+        <p class="subtitle" id="gameOverBankSummary" aria-live="polite"></p>
         <button id="retryBtn" class="btn">↻ Try Again</button>
       </div>
     </div>
@@ -156,7 +296,8 @@
         <section id="victoryResults" class="victory-results hidden" role="region" aria-labelledby="victoryResultsTitle">
           <h2 id="victoryResultsTitle" class="visually-hidden" tabindex="-1">Final tree and score breakdown</h2>
           <div id="perfectBadge" class="badge-perfect hidden">⭐ Master Tree Carrier — Golden Star Awarded! ⭐</div>
-          <div id="newRecordNotice" class="badge-perfect hidden" aria-live="polite">🏆 NEW PERSONAL BEST! 🏆</div>
+            <div id="newRecordNotice" class="badge-perfect hidden" aria-live="polite">🏆 NEW PERSONAL BEST! 🏆</div>
+            <p class="subtitle" id="victoryBankSummary" aria-live="polite"></p>
 
           <div class="victory-layout">
             <canvas id="treeShowcaseCanvas" width="230" height="290" role="img" aria-label="Illustration of the delivered Christmas tree, scaled to its remaining fullness and decorated with collected baubles."></canvas>
@@ -206,6 +347,7 @@
   </div>
 
   <script src="game-logic.js"></script>
+  <script src="js/core/cosmetics.js"></script>
   <script src="js/core/audio.js"></script>
   <script src="js/core/setup.js"></script>
   <script src="js/world/biomes.js"></script>
@@ -217,6 +359,7 @@
   <script src="js/rendering/world-art.js"></script>
   <script src="js/rendering/hud-results.js"></script>
   <script src="js/animation/victory-sequence.js"></script>
+  <script src="js/core/wardrobe.js"></script>
   <script src="js/core/boot.js"></script>
   <script src="js/core/pwa.js"></script>
 

@@ -102,6 +102,17 @@
       if (reasonEl) {
         reasonEl.textContent = `Your tree lost all its branches (${reason})—all you're carrying is a bare wooden stick!`;
       }
+      // Bank this run's baubles toward cosmetic wardrobe unlocks (win or lose).
+      const banked = player.collectedBaubles.length;
+      if (banked > 0) cosmeticsStore.credit(banked);
+      const bankTotal = cosmeticsStore.getBank();
+      const bankEl = document.getElementById('gameOverBankSummary');
+      if (bankEl) {
+        bankEl.textContent = banked > 0
+          ? `🔮 ${banked} bauble${banked === 1 ? '' : 's'} banked for the wardrobe · jar: ${bankTotal}`
+          : `No baubles to bank this time · wardrobe jar: ${bankTotal}`;
+      }
+      if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
       document.getElementById('gameOverOverlay').classList.remove('hidden');
       document.getElementById('gameOverTitle').focus();
     }
@@ -142,6 +153,18 @@
       document.getElementById('startBestScore').textContent = `Personal best: ${bestScore.toLocaleString()}`;
       document.getElementById('statBestScore').textContent = bestScore.toLocaleString();
       document.getElementById('newRecordNotice').classList.toggle('hidden', !newRecord);
+
+      // Bank this run's baubles toward cosmetic wardrobe unlocks.
+      const banked = player.collectedBaubles.length;
+      if (banked > 0) cosmeticsStore.credit(banked);
+      const bankTotal = cosmeticsStore.getBank();
+      const victoryBankEl = document.getElementById('victoryBankSummary');
+      if (victoryBankEl) {
+        victoryBankEl.textContent = banked > 0
+          ? `🔮 ${banked} bauble${banked === 1 ? '' : 's'} banked for the wardrobe · jar: ${bankTotal}`
+          : `No baubles to bank this time · wardrobe jar: ${bankTotal}`;
+      }
+      if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
 
       document.getElementById('statFullnessPct').textContent = `${player.treeFullness}%`;
       document.getElementById('statFullnessPts').textContent = `+${fullnessPts.toLocaleString()}`;
