@@ -37,23 +37,37 @@
       applyPendingUpdate();
     });
 
+    // The worker reports when it has refreshed the shell files (deployments do not
+    // change the worker script itself, so this is how an open app learns of them).
+    navigator.serviceWorker.addEventListener('message', event => {
+      if (event.data && event.data.type === 'tinsel-timber:update-ready') {
+        updateWaiting = true;
+        applyPendingUpdate();
+      }
+    });
+
+    function checkForUpdates(registration) {
+      if (typeof registration.update === 'function') {
+        registration.update().catch(error => {
+          console.warn('Tinsel Timber could not check for an app update:', error);
+        });
+      }
+      const worker = registration.active || navigator.serviceWorker.controller;
+      if (worker && typeof worker.postMessage === 'function') {
+        worker.postMessage({ type: 'tinsel-timber:check-update' });
+      }
+    }
+
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
         .then(registration => {
-          // Check on launch and again whenever a backgrounded app returns. The
-          // worker precaches the new shell, then controllerchange applies it.
-          if (typeof registration.update === 'function') {
-            registration.update().catch(error => {
-              console.warn('Tinsel Timber could not check for an app update:', error);
-            });
-          }
+          // Check on launch and again whenever a backgrounded app returns. Updated
+          // files are applied automatically at a safe point, so players never have
+          // to reinstall or refresh by hand.
           document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && typeof registration.update === 'function') {
-              registration.update().catch(error => {
-                console.warn('Tinsel Timber could not check for an app update:', error);
-              });
-            }
+            if (!document.hidden) checkForUpdates(registration);
           });
+          checkForUpdates(registration);
         })
         .catch(error => {
           console.warn('Tinsel Timber could not enable offline play:', error);

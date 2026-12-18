@@ -26,6 +26,7 @@
 
     let viewWidth = window.innerWidth;
     let viewHeight = window.innerHeight;
+    // viewWidth/viewHeight are logical (game) units; resizeCanvas() sets them.
     let isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
     const player = {
@@ -62,14 +63,24 @@
       elapsedTime: 0
     };
 
+    // Portrait screens are narrow, so the side-scrolling level would show only a
+    // sliver of each stretch. In portrait the game is drawn at a minimum logical
+    // width and scaled down to fit, so the layout stays playable. Landscape is
+    // unchanged (scale 1).
+    const PORTRAIT_MIN_LOGICAL_WIDTH = 600;
+    let viewScale = 1;
+
     function resizeCanvas() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const prevGroundY = viewHeight - (viewHeight < 460 ? 78 : BASE_GROUND_OFFSET);
-      viewWidth = window.innerWidth;
-      viewHeight = window.innerHeight;
-      canvas.width = Math.floor(viewWidth * dpr);
-      canvas.height = Math.floor(viewHeight * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const screenW = window.innerWidth;
+      const screenH = window.innerHeight;
+      viewScale = screenH > screenW ? Math.min(1, screenW / PORTRAIT_MIN_LOGICAL_WIDTH) : 1;
+      viewWidth = screenW / viewScale;
+      viewHeight = screenH / viewScale;
+      canvas.width = Math.floor(screenW * dpr);
+      canvas.height = Math.floor(screenH * dpr);
+      ctx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
 
       // Keep grounded player anchored cleanly to sidewalk on orientation change
       if (player.onGround) {

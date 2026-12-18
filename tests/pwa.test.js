@@ -111,3 +111,84 @@ test('service-worker updates are checked automatically and deferred until a safe
   assert.equal(reloads, 1, 'the pending update should refresh automatically at the safe point');
   assert.equal(window.__tinselTimberApplyPendingUpdate(), false, 'the same update should only reload once');
 });
+
+test('manifest does not lock the app to landscape', () => {
+  assert.notEqual(manifest.orientation, 'landscape');
+  assert.ok(['any', 'natural', 'portrait', 'portrait-primary', 'landscape', undefined].includes(manifest.orientation));
+});
+
+test('service worker refreshes changed shell files and tells open windows to reload', async () => {
+  const store = new Map();
+  const cache = {
+    async match(url) { return store.has(url) ? store.get(url).clone() : undefined; },
+    async put(url, response) { store.set(url, response); }
+  };
+  const origin = 'https://game.example/';
+  const served = new Map();
+  const fetched = [];
+  const clientMessages = [];
+  const workerHandlers = new Map();
+  const sandbox = {
+    console,
+    URL,
+    Request,
+    Response,
+    Uint8Array,
+    self: {
+      location: { origin: 'https://game.example' },
+      registration: { scope: origin },
+      addEventListener(type, handler) { workerHandlers.set(type, handler); },
+      skipWaiting: async () => {},
+      clients: {
+        claim: async () => {},
+        matchAll: async () => [{ postMessage: message => clientMessages.push(message) }]
+      }
+    },
+    caches: {
+      open: async () => cache,
+      keys: async () => [],
+      delete: async () => true
+    },
+    fetch: async request => {
+      const url = typeof request === 'string' ? request : request.url;
+      fetched.push({ url, cache: request.cache });
+      const body = served.get(url);
+      if (!body) return new Response('missing', { status: 404 });
+      return new Response(body.slice(), { status: 200 });
+    }
+  };
+  // Serve every shell asset with distinct bytes.
+  const shellUrls = [...worker.match(/const APP_SHELL = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)]
+    .map(([, file]) => new URL(file, origin).href);
+  for (const url of shellUrls) served.set(url, new TextEncoder().encode(`v1 ${url}`));
+
+  vm.runInNewContext(worker, sandbox, { timeout: 2000 });
+  const messageHandler = workerHandlers.get('message');
+  assert.ok(messageHandler, 'worker should listen for update checks');
+  const runCheck = async () => {
+    let pending;
+    messageHandler({ data: { type: 'tinsel-timber:check-update' }, waitUntil: promise => { pending = promise; } });
+    await pending;
+  };
+
+  // Seed the cache the way install does.
+  for (const url of shellUrls) await cache.put(url, new Response(served.get(url).slice()));
+
+  await runCheck();
+  assert.equal(clientMessages.length, 0, 'an unchanged shell should not trigger a reload');
+  assert.ok(fetched.every(entry => entry.cache === 'no-store'), 'update checks must bypass the HTTP cache');
+
+  const indexUrl = new URL('./index.html', origin).href;
+  served.set(indexUrl, new TextEncoder().encode('v2 index'));
+  await runCheck();
+  assert.equal(JSON.stringify(clientMessages), JSON.stringify([{ type: 'tinsel-timber:update-ready' }]));
+  assert.equal(new TextDecoder().decode(await (await cache.match(indexUrl)).arrayBuffer()), 'v2 index');
+
+  await runCheck();
+  assert.equal(clientMessages.length, 1, 'the refreshed shell should only be announced once');
+
+  // Offline: a failed network check keeps the cached shell and does not throw.
+  sandbox.fetch = async () => { throw new TypeError('offline'); };
+  await runCheck();
+  assert.equal(clientMessages.length, 1);
+});
