@@ -57,3 +57,24 @@ node --test
 10. In Metro Dig, ride a moving construction platform and dodge a slam press and a rolling barrier cart; in Market Mile and Old Town, jump onto a stall awning and onto a passing tram's roof (both are one-way platforms — the tram roof carries you along); in Frostbite, let a wind gust push you across an icy patch; on the Home Stretch, climb the final hill past cheering neighbours to the house.
 11. Play for a couple of minutes and confirm a street-event warning banner and sound cue appear roughly every 30–60 seconds before an event starts, and that the event banner counts down while it runs.
 12. Generate the same seed twice and confirm the same street events trigger in the same order at the same times; try a different seed to confirm the schedule changes.
+
+## Installable PWA / offline play
+
+Tinsel Timber can be installed like an app and played offline after its first successful load. The PWA setup is deliberately build-free:
+
+- `manifest.webmanifest` provides the app name, standalone window settings, theme color, and install icons.
+- `service-worker.js` pre-caches the game shell and serves it offline; bump `CACHE_NAME` when changing the shell assets so browsers install a fresh cache.
+- `js/core/pwa.js` registers the worker on supported secure origins and reveals the install button when the browser offers its install prompt.
+- `icons/` contains the 192px, 512px, and maskable app icons.
+
+### Test it locally
+
+Service workers do **not** work from a `file://` URL. Serve the project over `localhost` instead, for example:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open `http://localhost:8000`. To test offline behavior, load the game once, wait for the service worker to install, then use the browser's developer tools to switch the network to offline and reload. To install, use the browser's **Install app** / **Add to Home Screen** action; supported browsers also show the in-game **Install Tinsel Timber** button. On iOS, use Safari's Share menu → **Add to Home Screen**. For a public deployment, serve the site over HTTPS (GitHub Pages does this automatically for a configured site).
+
+`node --test` includes a static PWA check for the manifest, worker shell paths, and icon dimensions.

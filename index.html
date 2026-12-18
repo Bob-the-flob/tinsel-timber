@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d1a" />
+  <meta name="description" content="Carry a Christmas tree through five snowy-city biomes in Tinsel Timber, a festive holiday platformer." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <title>Tinsel Timber — Holiday Platformer</title>
   <link rel="stylesheet" href="css/game.css" />
 </head>
@@ -83,7 +88,10 @@
             Clear each glowing gate to move on. Your tree, collected baubles, shields, and score carry through the whole campaign.
           </div>
         </div>
-        <button id="startBtn" class="btn btn-green" type="button">▶ Start 5-Level Campaign</button>
+        <div class="start-actions">
+          <button id="startBtn" class="btn btn-green" type="button">▶ Start 5-Level Campaign</button>
+          <button id="installAppBtn" class="btn install-btn hidden" type="button">⬇ Install Tinsel Timber</button>
+        </div>
         <div class="seeded-level-picker">
           <label for="levelSeedInput">Or generate a new seeded level</label>
           <div class="seed-input-row">
@@ -199,6 +207,7 @@
   <script src="js/rendering/world-art.js"></script>
   <script src="js/rendering/hud-results.js"></script>
   <script src="js/core/boot.js"></script>
+  <script src="js/core/pwa.js"></script>
 
 </body>
 </html>
