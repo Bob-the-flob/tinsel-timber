@@ -70,9 +70,20 @@ function startVictorySequence({ fullness, collectedBaubles, hasGoldenStar, resul
   if (results) results.classList.add('hidden');
   setVictoryCaption(victoryCaptionForTime(0, victorySequence));
 
+  const sceneCanvas = document.getElementById('finaleCanvas');
+  if (sceneCanvas) {
+    sceneCanvas.width = VICTORY_SCENE.width;
+    sceneCanvas.height = VICTORY_SCENE.height;
+  }
+
   const reducedMotion = typeof window.matchMedia === 'function'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reducedMotion) revealVictoryResults();
+  if (reducedMotion) {
+    revealVictoryResults();
+  } else {
+    victorySequence.lastFrame = null;
+    requestAnimationFrame(runVictorySequenceFrame);
+  }
 }
 
 function setVictoryCaption(caption) {
@@ -94,12 +105,18 @@ function revealVictoryResults() {
 
   const subtitle = document.getElementById('victorySubtitle');
   if (subtitle && victorySequence.resultsSubtitle) subtitle.textContent = victorySequence.resultsSubtitle;
-  renderVictoryTreeIllustration(
-    victorySequence.fullness,
-    victorySequence.baubles,
-    victorySequence.hasGoldenStar,
-    { lightsOn: true, lightTime: globalTime }
-  );
+  try {
+    renderVictoryTreeIllustration(
+      victorySequence.fullness,
+      victorySequence.baubles,
+      victorySequence.hasGoldenStar,
+      { lightsOn: true, lightTime: victorySequence.time }
+    );
+  } catch (error) {
+    // Keep the score accessible even on canvas implementations that cannot draw
+    // the optional tree illustration.
+    console.warn('Tinsel Timber could not draw the final tree illustration:', error);
+  }
 
   const skipButton = document.getElementById('skipFinaleBtn');
   if (skipButton && document.activeElement === skipButton) {
@@ -119,6 +136,26 @@ function updateVictorySequence(dt) {
 
   setVictoryCaption(victoryCaptionForTime(victorySequence.time, victorySequence));
   if (victorySequence.time >= VICTORY_SCENE.resultsAt) revealVictoryResults();
+}
+
+function runVictorySequenceFrame(timestamp) {
+  if (!victorySequence || victorySequence.resultsShown || gameState !== 'VICTORY') return;
+  const previousFrame = victorySequence.lastFrame;
+  victorySequence.lastFrame = timestamp;
+  const dt = previousFrame === null ? 0 : Math.min(0.05, Math.max(0, (timestamp - previousFrame) / 1000));
+  updateVictorySequence(dt);
+  if (victorySequence.resultsShown) return;
+
+  try {
+    renderVictorySequence();
+  } catch (error) {
+    // A device with an incomplete canvas implementation should still reach the
+    // score screen instead of getting stuck on an empty finale canvas.
+    console.warn('Tinsel Timber could not draw the homecoming scene:', error);
+    revealVictoryResults();
+    return;
+  }
+  requestAnimationFrame(runVictorySequenceFrame);
 }
 
 function drawFinaleStars(c, time) {

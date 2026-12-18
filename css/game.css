@@ -206,14 +206,16 @@
       flex-direction: column;
       align-items: center;
       gap: 10px;
+      width: 100%;
       margin: 12px 0 2px;
     }
     #finaleCanvas {
       display: block;
-      width: min(100%, calc(45dvh * 16 / 7));
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 920px;
       height: auto;
       aspect-ratio: 16 / 7;
-      max-height: 45dvh;
       background: #101a31;
       border: 2px solid rgba(253, 224, 71, 0.44);
       border-radius: 18px;
@@ -502,8 +504,6 @@
         padding: 14px;
       }
       #finaleCanvas {
-        width: min(100%, calc(38dvh * 16 / 7));
-        max-height: 38dvh;
         border-radius: 13px;
       }
       .finale-stage {

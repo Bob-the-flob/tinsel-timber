@@ -441,8 +441,6 @@
       // 18. HUD Overlay
       if (gameState === 'PLAYING') {
         drawHUD(ctx);
-      } else if (gameState === 'VICTORY') {
-        renderVictorySequence();
       }
     }
 
