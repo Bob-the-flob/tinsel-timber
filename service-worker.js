@@ -2,7 +2,7 @@
 
 // Bump this name whenever the shell files below change. Old versions are cleaned
 // up on activation so installed players don't keep stale game code indefinitely.
-const CACHE_NAME = 'tinsel-timber-shell-v2';
+const CACHE_NAME = 'tinsel-timber-shell-v1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -17,7 +17,6 @@ const APP_SHELL = [
   './js/world/generation.js',
   './js/events/street-events.js',
   './js/animation/rest-animations.js',
-  './js/animation/victory-sequence.js',
   './js/game/update.js',
   './js/rendering/render-pipeline.js',
   './js/rendering/world-art.js',
@@ -30,11 +29,7 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    const shellRequests = APP_SHELL.map(asset => new Request(
-      new URL(asset, self.registration.scope).href,
-      { cache: 'reload' }
-    ));
-    await cache.addAll(shellRequests);
+    await cache.addAll(APP_SHELL);
     await self.skipWaiting();
   })());
 });

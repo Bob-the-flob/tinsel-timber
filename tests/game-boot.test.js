@@ -69,42 +69,6 @@ test('campaign advances through all five levels and awards victory at home', () 
   assert.equal(context.__testState(), 'VICTORY');
   assert.equal(elements.get('victoryOverlay').classList.contains('hidden'), false);
   assert.equal(elements.get('victoryTitle').textContent, 'ALL FIVE LEVELS CLEARED!');
-  assert.equal(elements.get('finaleStage').classList.contains('hidden'), false, 'the homecoming should play first');
-  assert.equal(elements.get('victoryResults').classList.contains('hidden'), true, 'the original score breakdown waits until the finale ends');
-  assert.equal(elements.get('statFullnessPct').textContent, '73%');
-  assert.equal(elements.get('statBaublesCnt').textContent, '1/75');
-
-  for (let frame = 0; frame < 150; frame++) context.__testUpdateVictorySequence(0.05);
-  assert.equal(context.__testVictoryState().lightsOn, true, 'the tree lights should switch on before the results');
-  assert.equal(context.__testVictoryState().resultsShown, false);
-  for (let frame = 0; frame < 30; frame++) context.__testUpdateVictorySequence(0.05);
-  assert.equal(context.__testVictoryState().resultsShown, true);
-  assert.equal(elements.get('finaleStage').classList.contains('hidden'), true);
-  assert.equal(elements.get('victoryResults').classList.contains('hidden'), false);
-});
-
-test('a battered tree still gets every collected bauble in the homecoming and can skip to its score', () => {
-  const { elements, context } = createContext('current');
-  elements.get('generateLevelBtn').dispatch('click');
-  context.__testPlayer.treeFullness = 5;
-  context.__testPlayer.collectedBaubles = context.__testBaubles.map(bauble => bauble.color);
-
-  const level = context.__testActiveLevels()[0];
-  context.__testPlayer.x = level.endX - context.__testPlayer.w + 1;
-  context.__testUpdate(0);
-
-  assert.equal(context.__testVictoryState().fullness, 5);
-  assert.equal(context.__testVictoryState().baubleCount, 75);
-  assert.equal(elements.get('statFullnessPct').textContent, '5%');
-  assert.equal(elements.get('statBaublesCnt').textContent, '75/75');
-  assert.match(elements.get('finaleCaption').textContent, /carriers reach/i);
-
-  elements.get('skipFinaleBtn').dispatch('click');
-  assert.equal(context.__testVictoryState().lightsOn, true);
-  assert.equal(context.__testVictoryState().resultsShown, true);
-  assert.equal(elements.get('victoryResults').classList.contains('hidden'), false);
-  assert.equal(elements.get('finaleStage').classList.contains('hidden'), true);
-  assert.match(elements.get('victorySubtitle').textContent, /brought you home/);
 });
 
 test('seeded level generation is repeatable and blank seeds receive a random seed', () => {

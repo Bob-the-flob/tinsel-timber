@@ -34,9 +34,6 @@
       document.getElementById('pauseBtn').classList.add('hidden');
       document.getElementById('startOverlay').classList.remove('hidden');
       document.getElementById('startTitle').focus();
-      if (typeof window.__tinselTimberApplyPendingUpdate === 'function') {
-        window.__tinselTimberApplyPendingUpdate();
-      }
     }
 
     function launchConfiguredRun() {
@@ -94,9 +91,6 @@
     document.getElementById('retryBtn').addEventListener('click', restartCurrentRun);
     document.getElementById('playAgainBtn').addEventListener('click', restartCurrentRun);
     document.getElementById('newSeededLevelBtn').addEventListener('click', () => startSeededRun(''));
-
-    // Updates may replace the page only at the title screen, never mid-run.
-    window.__tinselTimberCanReloadForUpdate = () => gameState === 'START';
 
     function gameLoop(timestamp) {
       if (!lastTimestamp) lastTimestamp = timestamp;

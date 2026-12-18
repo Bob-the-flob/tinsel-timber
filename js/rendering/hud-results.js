@@ -155,97 +155,35 @@
     }
 
     // ----------------------------------------------------------------------------
-    // 11. VICTORY TREE ILLUSTRATION — shared by the animated finale and results.
+    // 11. VICTORY SCREEN TREE ILLUSTRATION RENDERER
     // ----------------------------------------------------------------------------
-    function getVictoryOrnamentPosition(index, fullness, totalCount) {
-      const baseY = 258;
-      const rows = Math.max(1, Math.ceil(totalCount / 4));
-      const rowGap = Math.max(9, Math.min(36, (baseY - 128) / Math.max(1, rows - 1)));
-      const row = Math.floor(index / 4);
-      const col = (index % 4) - 1.5;
-      const spread = Math.max(0.28, fullness / 100) * Math.max(10, 34 - row * (26 / rows));
-      return {
-        x: 115 + col * spread,
-        y: baseY - 52 - row * rowGap,
-        radius: rows > 8 ? 5 : 7.5
-      };
-    }
+    function renderVictoryTreeIllustration(fullness, collectedList, hasGoldenStar) {
+      const sc = document.getElementById('treeShowcaseCanvas');
+      if (!sc) return;
+      const sctx = sc.getContext('2d');
+      const w = sc.width;
+      const h = sc.height;
+      sctx.clearRect(0, 0, w, h);
 
-    function drawVictoryTreeLights(c, cx, fullnessRatio, lightTime = 0, lightsOn = false) {
-      const count = 22;
-      c.save();
-      c.lineWidth = 1.4;
-      c.strokeStyle = lightsOn ? 'rgba(255, 255, 255, 0.58)' : 'rgba(30, 64, 40, 0.62)';
-      c.beginPath();
-      for (let i = 0; i < count; i++) {
-        const progress = i / (count - 1);
-        const y = 78 + progress * 143;
-        const extent = (10 + progress * 57) * Math.max(0.28, fullnessRatio);
-        const side = i % 2 === 0 ? -1 : 1;
-        const x = cx + side * extent;
-        if (i === 0) c.moveTo(x, y);
-        else c.lineTo(x, y);
-      }
-      c.stroke();
+      const cx = w * 0.5;
+      const baseY = h - 32;
 
-      if (lightsOn) {
-        const colors = ['#fb7185', '#fde047', '#60a5fa', '#4ade80', '#c084fc'];
-        for (let i = 0; i < count; i++) {
-          const progress = i / (count - 1);
-          const y = 78 + progress * 143;
-          const extent = (10 + progress * 57) * Math.max(0.28, fullnessRatio);
-          const side = i % 2 === 0 ? -1 : 1;
-          const x = cx + side * extent;
-          const color = colors[i % colors.length];
-          const shimmer = 0.74 + 0.26 * Math.sin(lightTime * 8 + i * 1.7);
-          const glow = c.createRadialGradient(x, y, 0.5, x, y, 7.5);
-          glow.addColorStop(0, color);
-          glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
-          c.globalAlpha = shimmer;
-          c.fillStyle = glow;
-          c.beginPath();
-          c.arc(x, y, 7.5, 0, Math.PI * 2);
-          c.fill();
-          c.globalAlpha = 1;
-          c.fillStyle = color;
-          c.beginPath();
-          c.arc(x, y, 2.7, 0, Math.PI * 2);
-          c.fill();
-        }
-      }
-      c.restore();
-    }
+      // Tree Stand / Pot
+      sctx.fillStyle = '#991b1b';
+      sctx.beginPath();
+      sctx.moveTo(cx - 28, baseY - 26);
+      sctx.lineTo(cx + 28, baseY - 26);
+      sctx.lineTo(cx + 22, baseY);
+      sctx.lineTo(cx - 22, baseY);
+      sctx.closePath();
+      sctx.fill();
 
-    function drawVictoryTree(c, bounds, fullness, collectedList, hasGoldenStar, options = {}) {
-      const x = bounds.x || 0;
-      const y = bounds.y || 0;
-      const width = bounds.width || 230;
-      const height = bounds.height || 290;
-      const safeFullness = Math.max(0, Math.min(100, Number(fullness) || 0));
-      const ratio = safeFullness / 100;
-      const baubles = Array.isArray(collectedList) ? collectedList : [];
-      const requestedCount = Number.isFinite(options.ornamentCount) ? Math.floor(options.ornamentCount) : baubles.length;
-      const ornamentCount = Math.max(0, Math.min(baubles.length, requestedCount));
+      // Central Wooden Trunk
+      sctx.fillStyle = '#78350f';
+      sctx.fillRect(cx - 8, 56, 16, baseY - 82);
 
-      c.save();
-      c.translate(x, y);
-      c.scale(width / 230, height / 290);
-      const cx = 115;
-      const baseY = 258;
-
-      // Tree stand and trunk remain visible even when the run has lost every needle.
-      c.fillStyle = '#991b1b';
-      c.beginPath();
-      c.moveTo(cx - 28, baseY - 26);
-      c.lineTo(cx + 28, baseY - 26);
-      c.lineTo(cx + 22, baseY);
-      c.lineTo(cx - 22, baseY);
-      c.closePath();
-      c.fill();
-      c.fillStyle = '#78350f';
-      c.fillRect(cx - 8, 56, 16, baseY - 82);
-
-      // Foliage shrinks with the tree's actual remaining fullness.
+      // Lush Green Branch Tiers scaled by remaining fullness
+      const ratio = fullness / 100;
       if (ratio > 0.02) {
         const layers = [
           { y: baseY - 34, halfW: 86 * ratio, height: 64, color: '#14532d' },
@@ -253,65 +191,55 @@
           { y: baseY - 116, halfW: 56 * ratio, height: 54, color: '#16a34a' },
           { y: baseY - 152, halfW: 40 * ratio, height: 48, color: '#22c55e' }
         ];
-        for (const layer of layers) {
-          if (layer.halfW < 4) continue;
-          c.fillStyle = layer.color;
-          c.beginPath();
-          c.moveTo(cx, layer.y - layer.height);
-          c.lineTo(cx - layer.halfW, layer.y);
-          c.lineTo(cx + layer.halfW, layer.y);
-          c.closePath();
-          c.fill();
+        for (const l of layers) {
+          if (l.halfW < 4) continue;
+          sctx.fillStyle = l.color;
+          sctx.beginPath();
+          sctx.moveTo(cx, l.y - l.height);
+          sctx.lineTo(cx - l.halfW, l.y);
+          sctx.lineTo(cx + l.halfW, l.y);
+          sctx.closePath();
+          sctx.fill();
         }
       }
 
-      // A full haul is laid out against the same positions throughout the animation,
-      // so newly placed ornaments never jump as the next bauble arrives.
-      for (let i = 0; i < ornamentCount; i++) {
-        const ornament = getVictoryOrnamentPosition(i, safeFullness, baubles.length);
-        drawBauble(c, ornament.x, ornament.y, ornament.radius, baubles[i]);
-      }
+      // Hang all collected baubles on the upright tree (spacing adapts to the haul)
+      const rows = Math.max(1, Math.ceil(collectedList.length / 4));
+      const rowGap = Math.max(9, Math.min(36, (baseY - 128) / Math.max(1, rows - 1)));
+      const baubleR = rows > 8 ? 5 : 7.5;
+      collectedList.forEach((bColor, i) => {
+        const row = Math.floor(i / 4);
+        const col = (i % 4) - 1.5;
+        const spread = Math.max(0.28, ratio) * Math.max(10, 34 - row * (26 / rows));
+        const bx = cx + col * spread;
+        const by = baseY - 52 - row * rowGap;
+        drawBauble(sctx, bx, by, baubleR, bColor);
+      });
 
-      drawVictoryTreeLights(c, cx, ratio, options.lightTime || 0, Boolean(options.lightsOn));
-
-      // The Golden Star still uses the existing perfect-run rule.
+      // Glowing Golden Star if 100% fullness AND every bauble collected
       if (hasGoldenStar) {
         const starY = 46;
-        const glow = c.createRadialGradient(cx, starY, 2, cx, starY, 34);
+        const glow = sctx.createRadialGradient(cx, starY, 2, cx, starY, 34);
         glow.addColorStop(0, 'rgba(253, 224, 71, 0.9)');
         glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
-        c.fillStyle = glow;
-        c.beginPath();
-        c.arc(cx, starY, 34, 0, Math.PI * 2);
-        c.fill();
+        sctx.fillStyle = glow;
+        sctx.beginPath();
+        sctx.arc(cx, starY, 34, 0, Math.PI * 2);
+        sctx.fill();
 
-        c.fillStyle = '#fde047';
-        c.beginPath();
+        sctx.fillStyle = '#fde047';
+        sctx.beginPath();
         for (let i = 0; i < 10; i++) {
-          const radius = i % 2 === 0 ? 18 : 7.5;
-          const angle = (i * Math.PI) / 5 - Math.PI / 2;
-          const sx = cx + Math.cos(angle) * radius;
-          const sy = starY + Math.sin(angle) * radius;
-          if (i === 0) c.moveTo(sx, sy);
-          else c.lineTo(sx, sy);
+          const r = i % 2 === 0 ? 18 : 7.5;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const sx = cx + Math.cos(a) * r;
+          const sy = starY + Math.sin(a) * r;
+          if (i === 0) sctx.moveTo(sx, sy);
+          else sctx.lineTo(sx, sy);
         }
-        c.closePath();
-        c.fill();
+        sctx.closePath();
+        sctx.fill();
       }
-      c.restore();
-    }
-
-    function renderVictoryTreeIllustration(fullness, collectedList, hasGoldenStar, options = {}) {
-      const showcase = document.getElementById('treeShowcaseCanvas');
-      if (!showcase) return;
-      const showcaseContext = showcase.getContext('2d');
-      showcaseContext.clearRect(0, 0, showcase.width, showcase.height);
-      drawVictoryTree(showcaseContext, {
-        x: 0,
-        y: 0,
-        width: showcase.width,
-        height: showcase.height
-      }, fullness, collectedList, hasGoldenStar, options);
     }
 
     // ----------------------------------------------------------------------------

@@ -117,6 +117,8 @@
       document.getElementById('victorySubtitle').textContent = runMode === 'seeded'
         ? `Seed ${activeSeed} brought you home. Try another seed for a different route.`
         : 'You made it all the way home with your Christmas tree. Great carrying!';
+      sfx.sfxVictory();
+
       const score = gameLogic.calculateScore({
         treeFullness: player.treeFullness,
         collectedBaubleCount: player.collectedBaubles.length,
@@ -165,14 +167,9 @@
       }
 
       document.getElementById('statTotalScore').textContent = totalScore.toLocaleString();
+      renderVictoryTreeIllustration(player.treeFullness, player.collectedBaubles, isPerfect);
       document.getElementById('victoryOverlay').classList.remove('hidden');
       document.getElementById('victoryTitle').focus();
-      startVictorySequence({
-        fullness: player.treeFullness,
-        collectedBaubles: player.collectedBaubles,
-        hasGoldenStar: isPerfect,
-        resultsSubtitle: document.getElementById('victorySubtitle').textContent
-      });
     }
 
     function completeCurrentLevel() {

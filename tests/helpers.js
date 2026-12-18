@@ -48,8 +48,6 @@ function createContext(helperMode) {
     const listeners = new Map();
     const element = {
       id,
-      width: Number(markup.match(/\bwidth="(\d+)"/)?.[1] || 0),
-      height: Number(markup.match(/\bheight="(\d+)"/)?.[1] || 0),
       value: id === 'difficultySelect' ? 'normal' : '',
       textContent: '',
       style: {},
@@ -224,15 +222,6 @@ function createContext(helperMode) {
       return restAnim.id === id;
     };
     window.__testRender = render;
-    window.__testVictoryState = () => victorySequence ? ({
-      time: victorySequence.time,
-      fullness: victorySequence.fullness,
-      baubleCount: victorySequence.baubles.length,
-      lightsOn: victorySequence.lightsOn,
-      resultsShown: victorySequence.resultsShown
-    }) : null;
-    window.__testUpdateVictorySequence = updateVictorySequence;
-    window.__testRenderVictorySequence = renderVictorySequence;
     window.__testParseStyled = text => JSON.stringify(parseStyledSegments(text));`, context, { timeout: 2000 });
 
   return { elements, frameQueue, windowHandlers, documentHandlers, context };
