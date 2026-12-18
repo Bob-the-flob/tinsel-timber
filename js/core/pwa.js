@@ -3,14 +3,61 @@
 (() => {
   const installButton = document.getElementById('installAppBtn');
   let installPrompt = null;
+  let hadController = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+  let updateWaiting = false;
+  let reloadScheduled = false;
+
+  function canReloadForUpdate() {
+    const isSafe = window.__tinselTimberCanReloadForUpdate;
+    return typeof isSafe !== 'function' || isSafe();
+  }
+
+  function applyPendingUpdate() {
+    if (!updateWaiting || reloadScheduled || !canReloadForUpdate()) return false;
+    reloadScheduled = true;
+    window.location.reload();
+    return true;
+  }
+
+  // The game calls this after returning to its title screen. If an update arrived
+  // during a run, apply it there rather than interrupting play or losing progress.
+  window.__tinselTimberApplyPendingUpdate = applyPendingUpdate;
 
   // Service workers require HTTPS (localhost is also allowed). Keep the game
   // running normally when opened directly as a file or in an older browser.
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // The first controller only enables offline play. Later controller changes
+      // mean a new app shell has installed and can be applied automatically.
+      if (!hadController) {
+        hadController = true;
+        return;
+      }
+      updateWaiting = true;
+      applyPendingUpdate();
+    });
+
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./service-worker.js').catch(error => {
-        console.warn('Tinsel Timber could not enable offline play:', error);
-      });
+      navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
+        .then(registration => {
+          // Check on launch and again whenever a backgrounded app returns. The
+          // worker precaches the new shell, then controllerchange applies it.
+          if (typeof registration.update === 'function') {
+            registration.update().catch(error => {
+              console.warn('Tinsel Timber could not check for an app update:', error);
+            });
+          }
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && typeof registration.update === 'function') {
+              registration.update().catch(error => {
+                console.warn('Tinsel Timber could not check for an app update:', error);
+              });
+            }
+          });
+        })
+        .catch(error => {
+          console.warn('Tinsel Timber could not enable offline play:', error);
+        });
     }, { once: true });
   }
 

@@ -246,6 +246,22 @@
           this.playTone(f * 0.5, 'sine', d, 0.08, null, t);
         });
       }
+
+      sfxFinaleFlourish() {
+        const notes = [
+          [523, 0.16, 0.00],
+          [659, 0.16, 0.12],
+          [784, 0.19, 0.24],
+          [1047, 0.2, 0.39],
+          [1319, 0.24, 0.56],
+          [1047, 0.18, 0.76],
+          [1568, 0.38, 0.92]
+        ];
+        notes.forEach(([frequency, duration, delay]) => {
+          this.playTone(frequency, 'sine', duration, 0.12, null, delay);
+          this.playTone(frequency * 0.5, 'triangle', duration, 0.055, null, delay);
+        });
+      }
     }
 
     const sfx = new SoundEngine();
