@@ -823,8 +823,7 @@
       }
 
       // --- Snowbanks & snowdrifts slow footsteps ---
-      player.inSnowbank = sidewalkHazards.some(feature => feature.type === 'deepSnow' && pCenter > feature.x && pCenter < feature.x + feature.w) ||
-        se.snowbanks.some(bank => pCenter > bank.x + 4 && pCenter < bank.x + bank.w - 4) ||
+      player.inSnowbank = se.snowbanks.some(bank => pCenter > bank.x + 4 && pCenter < bank.x + bank.w - 4) ||
         snowdrifts.some(drift => pCenter > drift.x + 4 && pCenter < drift.x + drift.w - 4);
 
       // --- Reindeer-scattered baubles slide and settle ---
