@@ -152,10 +152,6 @@
           c.fillText(label, viewWidth * 0.5, bannerY + (isCompact ? 15 : 16.5));
         }
       }
-
-      // Active festive boosts and contextual route/rest prompts share the same
-      // screen-space HUD without changing the original gauges.
-      drawFestiveAdventureHUD(c);
     }
 
     // ----------------------------------------------------------------------------
