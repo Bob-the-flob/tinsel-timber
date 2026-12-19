@@ -160,6 +160,9 @@
         ctx.fillRect(ice.x + 8, gy - 3, ice.w - 16, 3);
       }
 
+      // Additional slush, black ice, deep snow, cobbles and signed slopes
+      drawFestiveSurfaces(ctx, gy);
+
       // Construction Trenches + Sawhorse Barriers
       for (const tr of trenches) {
         if (tr.x + tr.w < cameraX - 120 || tr.x > cameraX + viewWidth + 120) continue;
@@ -206,7 +209,9 @@
       for (const plat of platforms) {
         if (plat.x + plat.w < cameraX - 80 || plat.x > cameraX + viewWidth + 80) continue;
         const py = gy - plat.yOffset;
-        if (plat.style === 'crate') {
+        if (plat.style === 'route') {
+          drawFestiveRoutePlatform(ctx, plat, gy);
+        } else if (plat.style === 'crate') {
           ctx.fillStyle = '#92400e';
           ctx.fillRect(plat.x, py, plat.w, plat.yOffset);
           ctx.strokeStyle = '#d97706';
@@ -354,6 +359,10 @@
 
       // 14B. Random street event entities (sleigh, carollers, sledge, plough, …)
       drawStreetEvents(ctx, gy);
+
+      // 14C. Optional routes, festive pickups, rest spots and new street life
+      drawFestiveAdventures(ctx, gy);
+      drawFestivePowerUpAura(ctx, player);
 
       // 15. Player Duo + Horizontal Christmas Tree
       drawPlayerAndTree(ctx, player);

@@ -35,11 +35,51 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 - The campaign works as five sequential mini-levels — one biome each: Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard, and Home Stretch. Reach each glowing gate and continue from the level-clear screen. Every level is procedurally generated from a fixed campaign seed and is roughly five times longer than the original release's levels.
 - Choose a text seed and select **Generate Level** for a repeatable procedural route, or leave the seed blank for a random one. Seeded routes stitch together all five biomes (the four journey districts in a seeded shuffle, Home Stretch always last), each stretch at least 6,000px long with blended backgrounds at the borders. The seed is shown during play and on the results screen; the victory screen can also launch another random route.
 - After the final level, a skippable homecoming scene shows the carriers getting the tree through the door, settling it in a cosy living room, hanging the baubles you collected, and switching on the lights before the existing score breakdown appears. The tree keeps its actual remaining fullness, so a near-bare tree can end up hilariously ornament-heavy.
-- Each biome stretch hides 15 baubles (75 in total) plus shield stars and cocoa stands. Collect every bauble at 100% tree fullness for the Golden Star.
-- Tree fullness, baubles, shields, and score carry between campaign levels; losing all tree fullness restarts the current run.
+- Each biome stretch hides 15 core baubles (75 in total) plus shield stars and cocoa stands. Collect every core bauble at 100% tree fullness for the Golden Star; optional route baubles are separate bonus-point pickups.
+- Tree fullness, baubles, shields, score, and active festive timers carry between campaign levels; losing all tree fullness restarts the current run.
 - Your personal-best score is saved in this browser when storage is available.
 - **Wardrobe (cosmetic unlocks):** every bauble you collect is banked in a wardrobe jar when a run ends — win or lose. From the title screen, spend the jar on purely cosmetic carrier outfits (classic winter jackets, matching Christmas jumpers, Santa and elf costumes, reindeer onesies, elegant winter coats, ridiculous oversized scarves, high-visibility workwear) and tree varieties (traditional Norway spruce, Nordmann fir, blue spruce, snow-covered fir, a slightly wonky bargain tree, an extremely tall tree, a tiny but determined tree, and a luxury golden tree). The rarer the look, the higher its cost. Every skin keeps identical collision boxes and gameplay stats — they only change how the carriers and tree look — and unlocks, the equipped pair, and the jar are stored on this device.
 - The route includes mandatory rests, hazards, crossings, and collectibles; the title screen summarizes these rules.
+
+## Festive adventure systems
+
+These systems are entirely additive: the five biomes, ten street events, original hazards, 75 core baubles, shield stars, scoring rules, wardrobe, controls, and homecoming all remain in place. Seeded generation includes the new routes, pickups, surfaces, actors, and rest spots, so a seed replays the whole layout.
+
+### Rare festive power-ups
+
+Pickups activate automatically on contact. Active timers appear in the top-right HUD and freeze while paused or on a level-transition overlay. Every rooftop route contains one, with a smaller number of additional street pickups.
+
+| Pickup | Effect |
+| --- | --- |
+| 🧤 **Grippy Gloves** · 15s | Prevents ice and black-ice slipping and reduces damage knockback to 45%. |
+| 🥾 **Winter Boots** · 15s | Increases jump velocity by 16% and improves movement through snowbanks and deep snow. |
+| 🧲 **Festive Magnet** · 10s | Pulls nearby core and event baubles toward the carriers. |
+| 🧣 **Woolly Scarf** · 20s | Blocks blizzard and Frostbite wind push without hiding the weather visuals. |
+| 🎀 **Tree Netting** · 15s | Halves tree damage; shield stars still absorb a whole hit first. |
+| 🍪 **Gingerbread Man** · instant | Restores 10% tree fullness, or awards 75 points at full fullness. |
+| 🔔 **Christmas Bell** · 8s | Distracts nearby patrol and dog-walker dogs so they cannot chase or bite. |
+| ⭐ **Golden Bauble** · 10s | Doubles core bauble value. It stacks with Christmas Lights for triple value. |
+| 🥕 **Reindeer Carrot** · held | Waits in the HUD until a reindeer approaches, then distracts it for 3.5 seconds. |
+
+### Optional rooftop routes
+
+Each biome has one signed fork. **Jump near the fork to opt into its illuminated planks**; stay low to keep the original street. Route planks are intangible until that choice, so they do not alter ordinary street jumps or the existing stall, tram, scaffold, and hill platforms.
+
+The elevated option has four small jumps, a patrolling rooftop snowball, four **200-point bonus baubles**, one power-up, and a **100-point completion bonus** for actually reaching the upper planks—arming a fork and staying on the street does not count. These route baubles are separate from the original 75 collectible ornaments: they award bonus points but do not change the wardrobe jar, HUD ornament total, or Golden Star requirement. Bonus points appear in the **Cocoa, Routes & Festive Bonus** score row.
+
+### Rest destinations and winter street life
+
+Where the mandatory rest happens now matters. Each location can help once per rest:
+
+| Location | Rest bonus |
+| --- | --- |
+| 🪑 Park bench | Restore 3% tree fullness (50 points at full fullness). |
+| 🔥 Outdoor fire | Gain 8 seconds of woolly-scarf wind protection. |
+| 🏮 Streetlamp | Reveal three nearby 75-point bonus baubles for 12 seconds. |
+| 🎄 Christmas tree display | Restore 5% tree fullness (75 points at full fullness). |
+| ☕ Cocoa stand | The original +15% / 100-point pickup becomes +20% / 150 points when collected during a rest on the pavement. |
+
+New local surfaces add **black ice**, **slush**, **deep snow**, **loose cobblestone bumps**, and signed **uphill/downhill** sections alongside the original ice and snowdrifts. New moving street life includes suitcase shoppers, present-carrying cyclists, pavement skiers, growing rolling snowballs, darting cats, and another duo carrying an enormous tree in the opposite direction. They use the existing difficulty and damage rules rather than introducing a combat system.
 
 ## Tests
 
@@ -56,7 +96,7 @@ node --test
 3. Pause and resume with P, Escape, and the pause button; switch tabs and return to confirm the run auto-pauses.
 4. Start runs at each difficulty and verify hazards remove less/more tree fullness as expected.
 5. Toggle sound, complete or fail a run, and check that only the relevant end screen appears.
-6. On victory, verify that the displayed score rows—including cocoa bonus points—sum to the final score and that a new best is saved.
+6. On victory, verify that the displayed score rows—including cocoa, route, and festive bonus points—sum to the final score and that a new best is saved.
 7. While holding a movement key, switch away from the page and return; input should not remain stuck.
 8. Generate a level with a fixed seed twice and confirm the obstacle layout repeats; leave the seed blank to verify a random seed is generated and displayed.
 9. Play through a seeded route and confirm the sky, skyline and street blend smoothly into new colours at each biome border, with a floating name banner announcing each new biome.
@@ -66,6 +106,11 @@ node --test
 13. Complete the final level and watch the homecoming: approach, opening door, tree manoeuvre, warm room transition, collected baubles arriving, lights switching on, flourish, then the original score breakdown. Use **Skip scene · Show results** and confirm the breakdown still appears immediately.
 14. Repeat with low tree fullness and many baubles; the final tree should retain the sparse foliage, show every collected ornament, and keep the score breakdown accurate. On a PWA install, publish a changed shell and verify it checks on launch/foreground and updates at the title screen without interrupting a run.
 15. Open the Wardrobe from the title screen, finish a run to bank its baubles, buy an outfit and a tree variety, equip them, and reload the page: the unlocks, equipped skins, and jar should persist on the device while hitboxes, physics, damage, and scoring stay exactly the same.
+16. Collect each festive power-up and confirm its HUD timer and effect. Pause midway through a timer, verify that it freezes, and hold a carrot until an escaped reindeer approaches.
+17. Approach a signed fork while staying low and confirm that the original street and platforms behave normally. Jump at the fork, traverse the lit planks, collect their bonus baubles and power-up, and confirm the +100 completion bonus without changing the 75-core-bauble total.
+18. Cross black ice, slush, deep snow, cobbles, and both slope signs; meet each new street actor and verify that jumping and the existing shields/difficulty rules still work.
+19. Trigger mandatory rests beside a bench, fire, lamp, tree display, and cocoa stand. Confirm that each bonus happens once per rest and that lamp-revealed baubles expire after 12 seconds.
+20. Generate the same seed twice and compare the new fork positions, pickup types, surfaces, actors, and rest spots as well as the original layout and street-event schedule.
 
 ## Installable PWA / offline play
 

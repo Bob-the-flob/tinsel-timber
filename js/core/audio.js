@@ -128,6 +128,12 @@
         this.playTone(1110, 'triangle', 0.18, 0.10, 1480, 0.08);
       }
 
+      sfxPowerUp() {
+        this.playTone(523, 'triangle', 0.1, 0.11, null, 0);
+        this.playTone(784, 'triangle', 0.12, 0.12, null, 0.07);
+        this.playTone(1047, 'sine', 0.2, 0.13, 1319, 0.14);
+      }
+
       // --- Random street event cues ---
       sfxEventWarning() {
         this.playTone(622, 'square', 0.12, 0.12, null, 0);

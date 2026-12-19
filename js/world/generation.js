@@ -21,6 +21,10 @@
       player.baubleComboPoints = 0;
       player.shieldCharges = 0;
       player.onIce = false;
+      player.onBlackIce = false;
+      player.onSlush = false;
+      player.inDeepSnow = false;
+      player.slopeDir = 0;
       player.inSnowbank = false;
       player.ridePlat = null;
 
@@ -54,7 +58,9 @@
       }
 
       // Generate the whole world from the run's seeds: biome stretches with
-      // their signature features, hazards, collectibles and scenery.
+      // their signature features, hazards, collectibles and scenery. Festive
+      // adventures are additive and reset with the same run.
+      resetFestiveAdventures();
       buildWorld();
 
       // Roll the random street event schedule for this run (seeded runs replay
@@ -500,6 +506,11 @@
         helpers.push({ x: HOME_X + 150, yOffset: HILL_TOP_OFFSET, used: false, phase: 4 });
         shieldPickups.push({ x: HOME_X + 90, yOffset: HILL_TOP_OFFSET + 44, r: 14, collected: false, bobPhase: 1.4 });
       }
+
+      // Add optional routes, rare power-ups, resting destinations and extra
+      // street life only after the original segment content has been laid out.
+      // The shared seeded RNG keeps every addition reproducible.
+      generateFestiveAdventureContent(seg, index, rng, zoneStart, zoneEnd, zoneW);
     }
 
     // The Home Stretch finale: a stepped snowy hill bridging a deep gap, with the
