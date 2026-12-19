@@ -219,17 +219,18 @@
     Object.freeze({
       id: 'border-collie',
       name: 'Black & White Dog',
-      blurb: 'A loyal black and white dog who trots along behind you, tail wagging.',
+      blurb: 'A fluffy black dog with wide, perked ears, a white chest and paws, and a feathery tail.',
       cost: 0,
       rarity: 'Free',
       render: Object.freeze({
         species: 'dog',
+        fluffy: true,
         whitePaws: true,
         body: '#1f2937',
         belly: '#f8fafc',
         ear: '#111827',
         tail: '#1f2937',
-        accent: '#ef4444',
+        accent: '#64748b',
         size: 1
       })
     }),

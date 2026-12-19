@@ -486,7 +486,7 @@ const I18N_COSMETICS = Object.freeze({
     'tiny-determined': Object.freeze({ name: 'Petit sapin déterminé', blurb: 'Petit arbre, immense esprit de fête.' }),
     'tall-tree': Object.freeze({ name: 'Sapin extrêmement haut', blurb: 'Extrêmement haut. Il passe à peine par la porte.' }),
     'golden-luxury': Object.freeze({ name: 'Sapin de Noël doré de luxe', blurb: 'Ostentatoire, scintillant et fier de l’être.' }),
-    'border-collie': Object.freeze({ name: 'Chien noir et blanc', blurb: 'Un fidèle chien noir et blanc trottine derrière vous, la queue frétillante.' }),
+    'border-collie': Object.freeze({ name: 'Chien noir et blanc', blurb: 'Un chien noir tout doux aux oreilles dressées, avec un poitrail et des pattes blancs et une queue touffue.' }),
     'ginger-cat': Object.freeze({ name: 'Chat roux', blurb: 'Une chatte rousse malicieuse qui vous suit à son rythme — presque.' }),
     'snow-rabbit': Object.freeze({ name: 'Lapin des neiges', blurb: 'Un lapin blanc tout doux qui bondit dans la neige.' }),
     'dachshund': Object.freeze({ name: 'Teckel', blurb: 'Un long petit chien sur de courtes pattes, mais très déterminé.' }),
