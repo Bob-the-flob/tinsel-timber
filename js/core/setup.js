@@ -51,6 +51,8 @@
       shieldCharges: 0,
       onIce: false,
       inSnowbank: false,
+      onSlush: false,
+      slushTimer: 0,
       ridePlat: null,
 
       workTimer: 0,
@@ -274,6 +276,9 @@
     let trenches = [];
     let platforms = [];
     let icePatches = [];
+    let sidewalkHazards = []; // black ice, slush, deep snow, cobbles and street grades
+    let movingHazards = [];  // snowballs, skiers, cyclists, shoppers and tree carriers
+    let thrownSnowballs = [];
     let cocoaStands = [];
     let trafficCrossings = [];
     let cars = [];

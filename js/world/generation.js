@@ -22,6 +22,8 @@
       player.shieldCharges = 0;
       player.onIce = false;
       player.inSnowbank = false;
+      player.onSlush = false;
+      player.slushTimer = 0;
       player.ridePlat = null;
 
       player.workTimer = 0;
@@ -88,6 +90,9 @@
       trenches = [];
       platforms = [];
       icePatches = [];
+      sidewalkHazards = [];
+      movingHazards = [];
+      thrownSnowballs = [];
       cocoaStands = [];
       trafficCrossings = [];
       dogs = [];
@@ -369,6 +374,34 @@
           case 'bunting':
           case 'light': bunting.push({ x0: sx - 130, x1: sx + 130 }); break;
         }
+      }
+
+      // Winter street conditions appear in every district, with deterministic
+      // placement so seeded routes remain fully replayable.
+      const groundKinds = ['blackIce', 'slush', 'deepSnow', 'snowbank', 'cobbles', 'uphill', 'downhill'];
+      const groundCount = 7;
+      for (let i = 0; i < groundCount; i++) {
+        const type = groundKinds[(i + index * 2) % groundKinds.length];
+        const width = type === 'uphill' || type === 'downhill' ? randomInt(230, 340) : randomInt(78, 142);
+        sidewalkHazards.push({
+          type, x: zoneStart + ((i + 0.5) / groundCount) * zoneW + randomInt(-45, 45),
+          w: width, cooldown: 0, phase: rng() * Math.PI * 2, dir: rng() < 0.5 ? -1 : 1
+        });
+      }
+
+      const trafficKinds = ['snowball', 'snowballKid', 'skier', 'cyclist', 'suitcase', 'cat', 'boxWorker', 'treeCarrier'];
+      const trafficCount = 4;
+      for (let i = 0; i < trafficCount; i++) {
+        const type = trafficKinds[(index * 4 + i) % trafficKinds.length];
+        const x = zoneStart + ((i + 0.5) / trafficCount) * zoneW + randomInt(-70, 70);
+        movingHazards.push({
+          type, x, homeX: x, minX: Math.max(zoneStart, x - 190), maxX: Math.min(zoneEnd, x + 190),
+          dir: type === 'treeCarrier' ? -1 : (rng() < 0.5 ? -1 : 1), speed: type === 'skier' ? randomInt(155, 205) : randomInt(72, 120),
+          w: type === 'treeCarrier' ? 146 : (type === 'snowball' ? 38 : 48),
+          h: type === 'treeCarrier' ? 68 : (type === 'snowball' ? 38 : 50),
+          phase: rng() * Math.PI * 2, cooldown: 0, throwTimer: 1.2 + rng() * 2.2,
+          radius: 13, size: 1, bumpTimer: 0
+        });
       }
 
       // --- Guarantee every stretch shows its biome's signature features ---
