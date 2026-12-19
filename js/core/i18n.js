@@ -48,9 +48,13 @@ const I18N_STRINGS = Object.freeze({
     'wardrobe.hint': 'Every bauble you collect is banked when a run ends (win or lose). Cosmetics are purely visual — they never change collision boxes, physics, damage, or scoring. Unlocks are stored on this device.',
     'wardrobe.outfitsTitle': '🧥 Carrier Outfits',
     'wardrobe.treesTitle': '🎄 Tree Varieties',
+    'wardrobe.companionsTitle': '🐾 Companion Pals',
+    'wardrobe.companionsHint': 'A little friend trots along behind you. No hitbox, no bonuses — just company.',
     'wardrobe.doneBtn': '✓ Done',
     'wardrobe.actionWorn': '✓ Worn',
     'wardrobe.actionWear': 'Wear',
+    'wardrobe.actionFollowing': '✓ Following',
+    'wardrobe.actionFollow': 'Follow me',
     'wardrobe.actionBuy': 'Buy · 🔮 {cost}',
     'wardrobe.actionNeed': 'Need 🔮 {count} more',
     'wardrobe.msgInsufficient': 'Not enough baubles for {name} — collect more on your next run!',
@@ -115,6 +119,7 @@ const I18N_STRINGS = Object.freeze({
     'share.cardTitle': 'TINSEL TIMBER · MY RUN',
     'share.outfit': 'Outfit',
     'share.tree': 'Tree',
+    'share.companion': 'Companion',
     'share.link': 'Link',
     'share.cardFooterSeed': 'Can you do better? Play the same seed and beat this score!',
     'share.cardFooterCampaign': 'Can you do better? Beat this campaign score!',
@@ -255,9 +260,13 @@ const I18N_STRINGS = Object.freeze({
     'wardrobe.hint': 'Chaque boule collectée est mise de côté à la fin d’une partie (victoire ou défaite). Les accessoires sont purement visuels — ils ne changent ni les zones de collision, ni la physique, ni les dégâts, ni le score. Les déblocages sont conservés sur cet appareil.',
     'wardrobe.outfitsTitle': '🧥 Tenues des porteurs',
     'wardrobe.treesTitle': '🎄 Variétés d’arbres',
+    'wardrobe.companionsTitle': '🐾 Petits compagnons',
+    'wardrobe.companionsHint': 'Un petit ami trottine derrière vous. Ni collision ni bonus — juste de la compagnie.',
     'wardrobe.doneBtn': '✓ Terminé',
     'wardrobe.actionWorn': '✓ Porté',
     'wardrobe.actionWear': 'Porter',
+    'wardrobe.actionFollowing': '✓ Vous suit',
+    'wardrobe.actionFollow': 'Me suivre',
     'wardrobe.actionBuy': 'Acheter · 🔮 {cost}',
     'wardrobe.actionNeed': 'Encore 🔮 {count}',
     'wardrobe.msgInsufficient': 'Pas assez de boules pour {name} — collectez-en plus lors de votre prochaine partie !',
@@ -322,6 +331,7 @@ const I18N_STRINGS = Object.freeze({
     'share.cardTitle': 'TINSEL TIMBER · MA PARTIE',
     'share.outfit': 'Tenue',
     'share.tree': 'Sapin',
+    'share.companion': 'Compagnon',
     'share.link': 'Lien',
     'share.cardFooterSeed': 'Tu peux faire mieux ? Essaie la même graine et bats ce score !',
     'share.cardFooterCampaign': 'Tu peux faire mieux ? Bats ce score de campagne !',
@@ -440,7 +450,7 @@ const I18N_RULES = Object.freeze({
     '<strong>🛡 Shield Stars &amp; Bauble Streaks</strong>Pick up glowing shield stars to block one hit each. Collect baubles within five seconds of each other to build a streak and earn bonus points!',
     '<strong>🎲 Random Street Events</strong>Every 30–60s the street surprises you — Santa\'s sleigh, blizzards, carollers, runaway sledges and more — each with a warning first. The same seed replays the same events.',
     '<strong>🏁 Five-Level Delivery</strong>Clear each glowing gate to move on. Your tree, collected baubles, shields, and score carry through the whole campaign.',
-    '<strong>🧥 Wardrobe of Unlocks</strong>Every bauble you collect is banked when a run ends. Spend the jar on cosmetic carrier outfits and tree varieties — pure style, never stats. Unlocks save on this device.'
+    '<strong>🧥 Wardrobe of Unlocks</strong>Every bauble you collect is banked when a run ends. Spend the jar on cosmetic carrier outfits, tree varieties, and companion pals — pure style, never stats. Your black and white dog follows you from the start. Unlocks save on this device.'
   ]),
   fr: Object.freeze([
     '<strong>🎮 Bouger et repos obligatoire de 10 s</strong>Utilisez <b>A/D</b>, les <b>flèches</b> ou les <b>boutons tactiles</b> pour bouger et sauter. Toutes les 10 s, le duo pose le sapin pour se reposer 1,5 s — attention aux chiens à proximité !',
@@ -451,7 +461,7 @@ const I18N_RULES = Object.freeze({
     '<strong>🛡 Étoiles boucliers et séries de boules</strong>Ramassez des étoiles boucliers lumineuses pour bloquer un coup chacune. Collectez des boules à moins de cinq secondes d’intervalle pour créer une série et gagner des points bonus !',
     '<strong>🎲 Événements de rue aléatoires</strong>Toutes les 30–60 s, la rue vous surprend — traîneau du Père Noël, blizzards, chanteurs, luges emballées et plus — chacun avec un avertissement d’abord. La même graine rejoue les mêmes événements.',
     '<strong>🏁 Livraison en cinq niveaux</strong> Franchissez chaque portail lumineux pour continuer. Votre arbre, vos boules collectées, vos boucliers et votre score vous suivent dans toute la campagne.',
-    '<strong>🧥 Garde-robe de déblocages</strong>Chaque boule collectée est mise de côté à la fin d’une partie. Dépensez le bocal pour des tenues de porteurs et des variétés d’arbres — purement stylé, jamais de statistiques. Les déblocages sont conservés sur cet appareil.'
+    '<strong>🧥 Garde-robe de déblocages</strong>Chaque boule collectée est mise de côté à la fin d’une partie. Dépensez le bocal pour des tenues, des sapins et des petits compagnons — du style, jamais de statistiques. Un chien noir et blanc vous suit dès le début. Les déblocages sont conservés sur cet appareil.'
   ])
 });
 
@@ -475,7 +485,15 @@ const I18N_COSMETICS = Object.freeze({
     'snow-fir': Object.freeze({ name: 'Sapin enneigé', blurb: 'Encore saupoudré de neige — comme s’il venait de quitter la forêt.' }),
     'tiny-determined': Object.freeze({ name: 'Petit sapin déterminé', blurb: 'Petit arbre, immense esprit de fête.' }),
     'tall-tree': Object.freeze({ name: 'Sapin extrêmement haut', blurb: 'Extrêmement haut. Il passe à peine par la porte.' }),
-    'golden-luxury': Object.freeze({ name: 'Sapin de Noël doré de luxe', blurb: 'Ostentatoire, scintillant et fier de l’être.' })
+    'golden-luxury': Object.freeze({ name: 'Sapin de Noël doré de luxe', blurb: 'Ostentatoire, scintillant et fier de l’être.' }),
+    'border-collie': Object.freeze({ name: 'Chien noir et blanc', blurb: 'Un fidèle chien noir et blanc trottine derrière vous, la queue frétillante.' }),
+    'ginger-cat': Object.freeze({ name: 'Chat roux', blurb: 'Une chatte rousse malicieuse qui vous suit à son rythme — presque.' }),
+    'snow-rabbit': Object.freeze({ name: 'Lapin des neiges', blurb: 'Un lapin blanc tout doux qui bondit dans la neige.' }),
+    'dachshund': Object.freeze({ name: 'Teckel', blurb: 'Un long petit chien sur de courtes pattes, mais très déterminé.' }),
+    'penguin-pal': Object.freeze({ name: 'Copain manchot', blurb: 'Un poussin manchot qui se dandine avec un enthousiasme surprenant.' }),
+    'reindeer-calf': Object.freeze({ name: 'Faon de renne', blurb: 'Un bébé renne avec de petits bois et un nez très brillant.' }),
+    'red-fox': Object.freeze({ name: 'Renard roux', blurb: 'Un rusé renard roux avec une magnifique queue touffue.' }),
+    'golden-retriever': Object.freeze({ name: 'Golden retriever', blurb: 'Un adorable chien doré. Il ne porte rien, mais ne vous juge jamais.' })
   })
 });
 
@@ -705,6 +723,8 @@ const I18N_STATIC_TEXT = Object.freeze([
   ['wardrobeHint', 'wardrobe.hint'],
   ['outfitSectionTitle', 'wardrobe.outfitsTitle'],
   ['treeSectionTitle', 'wardrobe.treesTitle'],
+  ['companionSectionTitle', 'wardrobe.companionsTitle'],
+  ['companionSectionHint', 'wardrobe.companionsHint'],
   ['wardrobeCloseBtn', 'wardrobe.doneBtn'],
   ['wardrobeMenuBtn', 'pause.menuBtn'],
   ['pauseTitle', 'pause.title'],

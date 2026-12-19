@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const vm = require('node:vm');
 const { createContext } = require('./helpers');
 
 function makeCanvasAudit() {
@@ -59,6 +60,29 @@ test('homecoming renders every stage cleanly for a sparse tree and a full haul o
   assert.equal(context.__testVictoryState().resultsShown, true);
   assert.equal(elements.get('statFullnessPct').textContent, '8%');
   assert.equal(elements.get('statBaublesCnt').textContent, '75/75');
+});
+
+test('the equipped pet follows the carriers home and settles beside the tree', () => {
+  const { elements, context } = createContext('current');
+  const scenes = [];
+  context.__petScenes = scenes;
+  vm.runInNewContext(`const originalCompanionArt = drawCompanion;
+    drawCompanion = (c, pose, skin) => {
+      window.__petScenes.push({ x: pose.x, species: skin.species });
+      originalCompanionArt(c, pose, skin);
+    };`, context);
+  context.cosmeticsStore.credit(55);
+  assert.equal(context.cosmeticsStore.buy('penguin-pal').ok, true);
+  elements.get('generateLevelBtn').dispatch('click');
+  const level = context.__testActiveLevels()[0];
+  context.__testPlayer.x = level.endX - context.__testPlayer.w + 1;
+  context.__testUpdate(0);
+
+  context.__testRenderVictorySequence();
+  assert.ok(scenes.some(scene => scene.x < 95 && scene.species === 'penguin'), 'the penguin follows on the sidewalk');
+  for (let i = 0; i < 120; i++) context.__testUpdateVictorySequence(0.05);
+  context.__testRenderVictorySequence();
+  assert.ok(scenes.some(scene => scene.x === 622 && scene.species === 'penguin'), 'the penguin joins the warm room');
 });
 
 test('a canvas renderer failure still reveals the score instead of leaving an empty scene', () => {

@@ -56,6 +56,7 @@
       // Generate the whole world from the run's seeds: biome stretches with
       // their signature features, hazards, collectibles and scenery.
       buildWorld();
+      resetCompanion(); // Visual pose only; never a spawned world entity.
 
       // Roll the random street event schedule for this run (seeded runs replay
       // the exact same events; campaign runs randomise theirs).

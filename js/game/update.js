@@ -4,6 +4,48 @@
       return ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
     }
 
+    const COMPANION_GAP = 30;
+
+    function companionTargetX() {
+      // Follow the rear of the carriers in either direction. Keep the art on
+      // screen at the left edge; the follower has no collider or world entity.
+      return Math.max(22, Math.min(worldWidth - 22,
+        player.x + (player.facing < 0 ? player.w + COMPANION_GAP : -COMPANION_GAP)));
+    }
+
+    function resetCompanion() {
+      companion.x = companionTargetX();
+      companion.y = player.y + player.h;
+      companion.dir = player.facing;
+      companion.step = 0;
+      companion.time = 0;
+      companion.moving = false;
+    }
+
+    function updateCompanion(dt) {
+      const targetX = companionTargetX();
+      const targetY = player.y + player.h;
+      const dir = player.facing < 0 ? -1 : 1;
+      // Flip to the new rear side on a turn. Snap after a respawn or a large
+      // teleport rather than dragging a pet through a trench or across a level.
+      if (dir !== companion.dir || Math.abs(targetX - companion.x) > 190 || Math.abs(targetY - companion.y) > 200) {
+        companion.x = targetX;
+        companion.y = targetY;
+        companion.dir = dir;
+        companion.moving = false;
+      } else {
+        const beforeX = companion.x;
+        companion.x += (targetX - companion.x) * (1 - Math.exp(-9 * dt));
+        // A tiny delay makes the companion hop up after the carriers, including
+        // onto platforms. It never uses or changes the player's collision logic.
+        companion.y += (targetY - companion.y) * (1 - Math.exp(-13 * dt));
+        const travelled = Math.abs(companion.x - beforeX);
+        companion.moving = travelled > 0.15;
+        companion.step += travelled * 0.065;
+      }
+      companion.time += dt;
+    }
+
     function update(dt) {
       globalTime += dt;
 
@@ -667,6 +709,7 @@
       // -------------------------------------------------------------------------- 
       // CAMERA FOLLOW & VICTORY CHECK
       // --------------------------------------------------------------------------
+      updateCompanion(dt);
       const targetCamX = Math.max(0, Math.min(worldWidth - viewWidth, player.x - viewWidth * 0.34));
       cameraX += (targetCamX - cameraX) * Math.min(1, 8 * dt);
 

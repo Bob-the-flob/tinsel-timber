@@ -42,6 +42,29 @@ test('the language choice is remembered on the device and translated strings rea
   assert.equal(context.TinselI18n.translateEnglish('Unknown hazard'), 'Unknown hazard', 'unknown text falls back to English');
 });
 
+test('companion names, descriptions and actions follow the wardrobe language switch', () => {
+  const { elements, context } = createContext('current');
+  context.cosmeticsStore.credit(25);
+  elements.get('wardrobeBtn').dispatch('click');
+  assert.equal(elements.get('companionSectionTitle').textContent, '🐾 Companion Pals');
+  assert.equal(elements.get('wName-border-collie').textContent, 'Black & White Dog');
+
+  context.TinselI18n.setLanguage('fr');
+  assert.equal(elements.get('companionSectionTitle').textContent, '🐾 Petits compagnons');
+  assert.match(elements.get('companionSectionHint').textContent, /trottine derrière vous/);
+  assert.equal(elements.get('wName-border-collie').textContent, 'Chien noir et blanc');
+  assert.equal(elements.get('wName-ginger-cat').textContent, 'Chat roux');
+  assert.match(elements.get('wBlurb-ginger-cat').textContent, /rythme/);
+  assert.equal(elements.get('wAct-border-collie').textContent, '✓ Vous suit');
+  elements.get('wAct-ginger-cat').dispatch('click');
+  assert.equal(elements.get('wAct-border-collie').textContent, 'Me suivre');
+  assert.equal(elements.get('wAct-ginger-cat').textContent, '✓ Vous suit');
+
+  context.TinselI18n.setLanguage('en');
+  assert.equal(elements.get('wName-ginger-cat').textContent, 'Ginger Cat');
+  assert.equal(elements.get('wAct-ginger-cat').textContent, '✓ Following');
+});
+
 test('every end screen offers a route back to the main menu', () => {
   const { elements, context } = createContext('current');
 

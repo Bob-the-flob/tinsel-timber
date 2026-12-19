@@ -674,6 +674,185 @@
       }
     }
 
+    // The wardrobe preview and the in-run follower use the same tiny canvas
+    // creature. Unlike the hostile street dogs above, this only paints a pose:
+    // no collider, AI, bark, damage, pickup or world-spawn state is involved.
+    function drawCompanion(c, pose, skin) {
+      const kind = skin.species;
+      const stride = pose.moving ? Math.sin(pose.step) * 3 : 0;
+      const bob = pose.moving
+        ? (kind === 'rabbit' ? Math.abs(Math.sin(pose.step * 0.5)) * 4 : Math.abs(Math.sin(pose.step)) * 1.5)
+        : 0;
+      const outline = '#172033';
+      const oval = (x, y, rx, ry, color, edge = false) => {
+        c.fillStyle = color;
+        c.beginPath();
+        c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        c.fill();
+        if (edge) {
+          c.strokeStyle = outline;
+          c.lineWidth = 1.2;
+          c.stroke();
+        }
+      };
+
+      // Shadow anchors the feet to the sidewalk even while the body bobs.
+      c.save();
+      c.translate(pose.x, pose.y);
+      c.scale(skin.size, skin.size);
+      oval(0, 0, 23, 2.5, 'rgba(15, 23, 42, 0.23)');
+      c.restore();
+
+      c.save();
+      c.translate(pose.x, pose.y - bob);
+      c.scale((pose.dir < 0 ? -1 : 1) * skin.size, skin.size);
+
+      if (kind === 'penguin') {
+        // Waddling feet, flippers, rounded dark body, white bib and orange beak.
+        oval(-8 + stride * 0.3, -1, 7, 2.5, skin.accent);
+        oval(8 - stride * 0.3, -1, 7, 2.5, skin.accent);
+        c.fillStyle = skin.body;
+        c.beginPath();
+        c.moveTo(-10, -23);
+        c.quadraticCurveTo(-21, -13, -17 - stride * 0.3, -7);
+        c.quadraticCurveTo(-11, -9, -8, -16);
+        c.moveTo(10, -23);
+        c.quadraticCurveTo(20, -13, 17 + stride * 0.3, -7);
+        c.quadraticCurveTo(11, -9, 8, -16);
+        c.fill();
+        oval(0, -17, 12.5, 16, skin.body, true);
+        oval(2, -13, 8, 11, skin.belly);
+        oval(5, -26, 2, 2.5, '#f8fafc');
+        oval(5.6, -26, 1, 1.3, outline);
+        c.fillStyle = skin.accent;
+        c.beginPath();
+        c.moveTo(9, -23);
+        c.lineTo(17, -21);
+        c.lineTo(9, -19);
+        c.closePath();
+        c.fill();
+        c.restore();
+        return;
+      }
+
+      // Tails and back legs sit behind the body; their shape makes each pet
+      // legible even at a small size on a portrait phone.
+      if (kind === 'rabbit') {
+        oval(-20, -15, 5, 5, skin.tail, true);
+      } else if (kind === 'fox') {
+        c.save();
+        c.translate(-14, -17);
+        c.rotate(Math.sin(pose.time * 6) * 0.13);
+        oval(-10, -2, 14, 7, skin.tail, true);
+        oval(-20, -3, 5, 5, skin.accent);
+        c.restore();
+      } else if (kind === 'reindeer') {
+        oval(-19, -22, 5, 3.5, skin.tail);
+      } else {
+        c.save();
+        c.translate(skin.long ? -22 : -16, -18);
+        c.rotate(Math.sin(pose.time * (kind === 'cat' ? 5 : 9)) * 0.2);
+        c.strokeStyle = skin.tail;
+        c.lineWidth = kind === 'cat' ? 4 : 6;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(0, 3);
+        c.quadraticCurveTo(-13, -1, -14, kind === 'cat' ? -16 : -8);
+        c.stroke();
+        c.restore();
+      }
+
+      const legColor = kind === 'reindeer' ? '#3b2617' : skin.body;
+      for (const [x, swing] of [[skin.long ? -18 : -12, 1], [8, -1]]) {
+        c.fillStyle = legColor;
+        c.beginPath();
+        c.roundRect(x + stride * swing * 0.45, -11, 5, 11, 2);
+        c.fill();
+        oval(x + 2.5 + stride * swing * 0.6, -1, 4, 2, skin.whitePaws ? skin.belly : legColor);
+      }
+      oval(skin.long ? -6 : -3, -15, kind === 'dog' ? (skin.long ? 22 : 18) : 16, 9, skin.body, true);
+      oval(skin.long ? -3 : 0, -11, skin.long ? 14 : 11, 4.5, skin.belly);
+
+      if (kind === 'rabbit') {
+        // Long pink-lined ears and a soft nose above the hopping body.
+        for (const [x, tilt] of [[9, -0.13], [17, 0.16]]) {
+          c.save();
+          c.translate(x, -27);
+          c.rotate(tilt);
+          c.fillStyle = skin.body;
+          c.beginPath();
+          c.roundRect(-2.5, -12, 5, 17, 2.5);
+          c.fill();
+          c.fillStyle = skin.ear;
+          c.fillRect(-1, -10, 2, 10);
+          c.restore();
+        }
+      } else if (kind === 'reindeer') {
+        c.strokeStyle = '#fcd9a4';
+        c.lineWidth = 2.6;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(10, -25); c.lineTo(6, -38); c.lineTo(3, -41);
+        c.moveTo(6, -38); c.lineTo(10, -42);
+        c.moveTo(19, -25); c.lineTo(22, -38); c.lineTo(25, -40);
+        c.moveTo(22, -38); c.lineTo(18, -42);
+        c.stroke();
+      } else if (kind === 'cat' || kind === 'fox') {
+        c.fillStyle = skin.ear;
+        c.beginPath();
+        c.moveTo(7, -24); c.lineTo(8, -36); c.lineTo(16, -29);
+        c.moveTo(16, -28); c.lineTo(22, -36); c.lineTo(23, -22);
+        c.fill();
+      }
+
+      oval(14, -21, kind === 'rabbit' ? 8 : 9, 9, skin.body, true);
+      if (kind === 'dog') {
+        // The starter pal has a clear white blaze, chest and paws against the
+        // black coat, making it distinct from the brown hostile dogs.
+        c.fillStyle = skin.belly;
+        c.beginPath();
+        c.roundRect(15, -29, 4, 13, 2);
+        c.fill();
+        c.fillStyle = skin.ear;
+        c.beginPath();
+        c.moveTo(8, -28);
+        c.quadraticCurveTo(1, -25, 5, -16);
+        c.quadraticCurveTo(11, -17, 11, -27);
+        c.fill();
+        oval(20, -17, 5.5, 3.5, skin.belly);
+        oval(24, -18, 2, 1.5, outline);
+        c.fillStyle = skin.accent;
+        c.fillRect(8, -20, 3.5, 8); // festive collar
+        oval(11, -13, 2, 2, '#fde047');
+      } else if (kind === 'cat') {
+        oval(21, -17, 4, 3, skin.belly);
+        oval(23, -18, 1.3, 1.3, '#f472b6');
+        c.strokeStyle = '#f8fafc';
+        c.lineWidth = 0.9;
+        c.beginPath();
+        c.moveTo(22, -16); c.lineTo(29, -17);
+        c.moveTo(22, -15); c.lineTo(28, -13);
+        c.stroke();
+        c.fillStyle = skin.accent;
+        c.fillRect(9, -14, 5, 2);
+      } else if (kind === 'fox') {
+        c.fillStyle = skin.belly;
+        c.beginPath();
+        c.moveTo(15, -21); c.lineTo(27, -15); c.lineTo(15, -13);
+        c.fill();
+        oval(25, -16, 1.7, 1.4, outline);
+      } else if (kind === 'reindeer') {
+        oval(21, -17, 7, 4, skin.belly);
+        oval(27, -18, 2.5, 2.5, skin.accent);
+      } else {
+        oval(21, -17, 4, 3, skin.belly);
+        oval(23, -18, 1.3, 1.3, '#f472b6');
+      }
+      oval(17, -24, 1.7, 1.9, '#f8fafc');
+      oval(17.6, -24, 0.8, 1.2, outline);
+      c.restore();
+    }
+
     function makeWalkPose(p, index) {
       const style = getCarrierStyle(index);
       const inwardWorld = index === 0 ? 1 : -1;

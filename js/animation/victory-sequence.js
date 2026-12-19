@@ -387,6 +387,12 @@ function drawFinaleCarrierGroup(c, time, sequence) {
     workTimer: 0,
     restTimer: 0
   };
+  // The same equipped pal makes it home with the carriers. Keep it on the
+  // sidewalk rather than rotating it when the tree squeezes through the door.
+  drawCompanion(c, {
+    x: x - 35, y: 350, dir: 1, step: time * 12, time,
+    moving: time < VICTORY_SCENE.approachEnd || (time > VICTORY_SCENE.doorOpenEnd && time < VICTORY_SCENE.manoeuvreEnd)
+  }, getCompanionSkin().render);
   c.save();
   c.translate(x + 48, 324);
   c.rotate(angle);
@@ -686,6 +692,13 @@ function drawFinaleInterior(c, time, sequence) {
   c.beginPath();
   c.ellipse(759, 356, 178, 19, 0, 0, Math.PI * 2);
   c.stroke();
+
+  // The pal settles by the tree once inside. It stays purely decorative here
+  // too, just as it is on the street and in the wardrobe preview.
+  drawCompanion(c, {
+    x: 622, y: 350, dir: 1, step: time * 4, time,
+    moving: time < VICTORY_SCENE.treeSettleEnd
+  }, getCompanionSkin().render);
 
   // Let the room settle into view before the tree is carefully stood upright.
   const treeStart = 5.03;
