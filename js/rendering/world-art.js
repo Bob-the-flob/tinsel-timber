@@ -632,10 +632,11 @@
       } else if (type === 'cobbles') {
         c.fillStyle = '#94a3b8'; for (let sx = x; sx < x + w; sx += 18) { c.beginPath(); c.ellipse(sx + 7, gy + 2, 7, 4, 0, 0, Math.PI * 2); c.fill(); }
       } else {
-        const up = type === 'uphill'; const rise = up ? -16 : 16;
-        c.fillStyle = '#cbd5e1'; c.beginPath(); c.moveTo(x, gy + 8); c.lineTo(x, gy - 2); c.lineTo(x + w, gy + rise - 2); c.lineTo(x + w, gy + 8); c.closePath(); c.fill();
-        c.fillStyle = '#f8fafc'; c.beginPath(); c.moveTo(x, gy - 2); c.lineTo(x + w, gy + rise - 2); c.lineTo(x + w, gy + rise + 3); c.lineTo(x, gy + 3); c.closePath(); c.fill();
-        c.fillStyle = '#334155'; c.font = '900 10px sans-serif'; c.textAlign = 'center'; c.fillText(up ? 'UPHILL' : 'DOWNHILL', x + w * 0.5, gy - 12);
+        const up = type === 'uphill';
+        const midX = x + w * 0.5;
+        const midY = groundYAt(midX);
+        c.fillStyle = '#334155'; c.font = '900 10px sans-serif'; c.textAlign = 'center';
+        c.fillText(up ? 'UPHILL ↗' : 'DOWNHILL ↘', midX, midY - 12);
       }
     }
 

@@ -92,3 +92,44 @@ test('snowbanks stop an unprepared crossing, snowballs grow, and rival tree carr
     'the collision displays the comic rival-tree message'
   );
 });
+
+test('uphill and downhill grades change the real ground height and reverse with travel direction', () => {
+  const seed = 'reversible-hills-5';
+  const world = begin(seed);
+  const hills = JSON.parse(world.context.__testLayout()).sidewalkHazards;
+  const uphill = hills.find(feature => feature.type === 'uphill');
+  const downhill = hills.find(feature => feature.type === 'downhill');
+  const elevation = (x) => vm.runInNewContext(`groundYAt(${x})`, world.context);
+
+  assert.ok(elevation(uphill.x + uphill.w) < elevation(uphill.x) - 50, 'an uphill ramp raises the road and the following map');
+  assert.ok(elevation(downhill.x + downhill.w) > elevation(downhill.x) + 50, 'a downhill ramp lowers the road and the following map');
+  assert.ok(Math.abs(elevation(downhill.x + downhill.w + 40) - elevation(downhill.x + downhill.w)) < 0.01, 'the new elevation continues beyond the ramp');
+
+  function velocityOnGrade(feature, moveKey) {
+    const game = begin(seed);
+    vm.runInNewContext(`
+      const grade = sidewalkHazards.find(h => h.type === '${feature.type}');
+      player.x = grade.x + grade.w * 0.5 - player.w * 0.5;
+      player.y = groundYAt(player.x + player.w * 0.5) - player.h;
+      player.onGround = true; player.vx = 0; player.vy = 0;
+      keys.left = false; keys.right = false; keys.${moveKey} = true;
+      for (const hazard of movingHazards) hazard.cooldown = 100;
+      for (const ped of pedestrians) { ped.x = ped.minX = ped.maxX = -1000; }
+      for (const dog of dogs) { dog.x = dog.homeX = -1000; dog.range = 0; }
+      for (const tram of trams) tram.x = -1000;
+    `, game.context);
+    game.context.__testUpdate(0.016);
+    const footGap = vm.runInNewContext('Math.abs(player.y + player.h - groundYAt(player.x + player.w * 0.5))', game.context);
+    assert.ok(footGap < 1, 'the player stays planted on the changing street surface');
+    return game.context.__testPlayer.vx;
+  }
+
+  const uphillRight = velocityOnGrade(uphill, 'right');
+  const uphillLeft = velocityOnGrade(uphill, 'left');
+  assert.ok(uphillRight > 0 && uphillLeft < 0);
+  assert.ok(Math.abs(uphillLeft) > Math.abs(uphillRight), 'walking back down an uphill is quicker than climbing it');
+  const downhillRight = velocityOnGrade(downhill, 'right');
+  const downhillLeft = velocityOnGrade(downhill, 'left');
+  assert.ok(downhillRight > 0 && downhillLeft < 0);
+  assert.ok(Math.abs(downhillRight) > Math.abs(downhillLeft), 'walking back up a downhill slows like an uphill climb');
+});

@@ -75,11 +75,11 @@
 
       sfx.sfxWhistle();
       const spawnX = tc.x - 24;
-      spawnFloatingText(spawnX + 14, getGroundY() - 82, '🚨 NO JUMPING ON CROSSING! 🚨', '#fde047');
+      spawnFloatingText(spawnX + 14, groundYAt(spawnX) - 82, '🚨 NO JUMPING ON CROSSING! 🚨', '#fde047');
 
       wardens.push({
         x: spawnX,
-        y: getGroundY() - 54,
+        y: groundYAt(spawnX) - 54,
         w: 30,
         h: 54,
         vy: 0,
@@ -395,8 +395,8 @@
 
     function startStreetEvent(def, random) {
       const se = streetEvents;
-      const gy = getGroundY();
       const pCenter = player.x + player.w * 0.5;
+      const gy = groundYAt(pCenter);
       se.rand = random;
       se.wind = 0;
       se.lightsOn = false;
@@ -599,7 +599,7 @@
           const healed = Math.floor(se.carolHealAcc);
           if (healed > 0) {
             se.carolHealAcc -= healed;
-            spawnFloatingText(groupX, getGroundY() - 96, `🎶 CAROLS +${healed}% TREE`, '#4ade80');
+            spawnFloatingText(groupX, groundYAt(groupX) - 96, `🎶 CAROLS +${healed}% TREE`, '#4ade80');
           }
           se.carolTextTimer = 1;
         }
@@ -608,7 +608,7 @@
       // A stray note now and then (purely visual).
       if (Math.random() < dt * 1.5) {
         const singer = se.carolers[Math.floor(Math.random() * se.carolers.length)];
-        spawnFloatingText(singer.x + 12, getGroundY() - 74, Math.random() < 0.5 ? '♪' : '♫', '#fde047');
+        spawnFloatingText(singer.x + 12, groundYAt(singer.x) - 74, Math.random() < 0.5 ? '♪' : '♫', '#fde047');
       }
     }
 
@@ -777,8 +777,8 @@
 
     function updateActiveStreetEvent(dt) {
       const se = streetEvents;
-      const gy = getGroundY();
       const pCenter = player.x + player.w * 0.5;
+      const gy = groundYAt(pCenter);
 
       switch (se.active.id) {
         case 'santa': updateSantaEvent(dt, gy, pCenter); break;
@@ -908,7 +908,7 @@
 
     function drawRunawaySledge(c, s) {
       c.save();
-      c.translate(s.x, getGroundY());
+      c.translate(s.x, groundYAt(s.x));
       c.scale(s.dir, 1);
 
       // Speed lines
@@ -956,7 +956,7 @@
     function drawEventReindeer(c, r) {
       const leg = Math.sin(globalTime * 18) * 5;
       c.save();
-      c.translate(r.x, getGroundY());
+      c.translate(r.x, groundYAt(r.x));
       c.scale(r.dir, 1);
 
       // Legs
@@ -1016,7 +1016,7 @@
 
     function drawSnowplough(c, p) {
       c.save();
-      c.translate(p.x, getGroundY());
+      c.translate(p.x, groundYAt(p.x));
       c.scale(p.dir, 1);
 
       // Wheels
