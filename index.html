@@ -14,7 +14,7 @@
 <body>
   <div id="game-container">
     <canvas id="gameCanvas" tabindex="0" role="img" aria-label="Tinsel Timber game. Use A and D or the arrow keys to move, W, Up, or Space to jump, and M to toggle sound. On touchscreens, use the on-screen controls or swipe up to jump." aria-describedby="gameInstructions"></canvas>
-    <p class="visually-hidden" id="gameInstructions">Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights. Shield stars block one hit each, and collecting baubles within five seconds builds a score streak. Every thirty to sixty seconds an unusual street event — from Santa's sleigh to a sudden blizzard — briefly changes the rules; watch for the warning banner. Five city biomes each bring their own hazards: market crowds, passing trams, timed machinery, icy gusts and a final hill. Seeded runs replay the same events. Rare festive power-ups activate on pickup. At signed route forks, jump for a bonus rooftop route or stay low for the original street. Resting beside benches, fires, lamps, tree displays, or cocoa stands adds a location bonus.</p>
+    <p class="visually-hidden" id="gameInstructions">Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights. Shield stars block one hit each, and collecting baubles within five seconds builds a score streak. Every thirty to sixty seconds an unusual street event — from Santa's sleigh to a sudden blizzard — briefly changes the rules; watch for the warning banner. Five city biomes each bring their own hazards: market crowds, passing trams, timed machinery, icy gusts and a final hill. Seeded runs replay the same events.</p>
 
     <button id="pauseBtn" class="hidden" type="button" aria-label="Pause game (P)">⏸ Pause</button>
     <button id="muteBtn" title="Toggle Sound (M)">🔊 SFX: ON</button>
@@ -69,7 +69,7 @@
           </div>
           <div class="rule-item">
             <strong>☕ Cocoa Stands &amp; 75 Baubles</strong>
-            Pass <b>Cocoa &amp; Pine Care</b> stalls to restore +15% tree fullness—or +20% when you rest beside one—and collect all <b>75 baubles</b> (15 per biome) at 100% fullness for the Golden Star!
+            Pass <b>Cocoa &amp; Pine Care</b> stalls to restore +15% tree fullness, and collect all <b>75 baubles</b> (15 per biome) at 100% fullness for the Golden Star!
           </div>
           <div class="rule-item">
             <strong>🗺 Five Snowy Biomes</strong>
@@ -82,18 +82,6 @@
           <div class="rule-item">
             <strong>🎲 Random Street Events</strong>
             Every 30–60s the street surprises you — Santa's sleigh, blizzards, carollers, runaway sledges and more — each with a warning first. The same seed replays the same events.
-          </div>
-          <div class="rule-item">
-            <strong>🎁 Rare Festive Power-ups</strong>
-            Grippy gloves, winter boots, a bauble magnet, woolly scarf, tree netting, gingerbread, a dog bell, golden bauble and reindeer carrot activate on pickup. Timers appear at the top right; the carrot is held until a reindeer approaches.
-          </div>
-          <div class="rule-item">
-            <strong>🎄 Optional Rooftop Routes</strong>
-            At a signed fork, <b>jump to opt into the lit planks</b> for four bonus baubles, a power-up and a +100 completion bonus. Stay low to keep the original street. Bonus route baubles never change the original 75-ornament Golden Star goal.
-          </div>
-          <div class="rule-item">
-            <strong>🪑 Rest Spots &amp; Winter Street Life</strong>
-            Rest during a mandatory break beside benches, outdoor fires, lamps and tree displays for different bonuses. Watch for slush, black ice, deep snow, loose cobbles and signed slopes—plus skiers, present cyclists, cats, rolling snowballs and carriers passing with their own tree!
           </div>
           <div class="rule-item">
             <strong>🏁 Five-Level Delivery</strong>
@@ -115,7 +103,7 @@
             <input id="levelSeedInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Enter a seed, or leave blank for random" aria-describedby="seedHint" />
             <button id="generateLevelBtn" class="btn" type="button">🎲 Generate Level</button>
           </div>
-          <p class="seed-hint" id="seedHint">The same seed always creates the same obstacle layout, festive routes, power-ups and street events. Seeded routes stitch together all five biomes (each stretch at least 6,000px long, backgrounds blending at the borders, Home Stretch always last). Blank seeds are randomized and shown when the level starts.</p>
+          <p class="seed-hint" id="seedHint">The same seed always creates the same obstacle layout — and the same random street events. Seeded routes stitch together all five biomes (each stretch at least 6,000px long, backgrounds blending at the borders, Home Stretch always last). Blank seeds are randomized and shown when the level starts.</p>
         </div>
       </div>
     </div>
@@ -327,7 +315,7 @@
                 <strong id="statTimePts">+0</strong>
               </div>
               <div class="stat-row" id="extraBonusRow" style="display: none;">
-                <span>☕ Cocoa, Routes &amp; Festive Bonus</span>
+                <span>☕ Cocoa &amp; Pine Bonus</span>
                 <strong id="statExtraPts">+0</strong>
               </div>
               <div class="stat-row" id="comboBonusRow" style="display: none;">
@@ -365,12 +353,10 @@
   <script src="js/world/biomes.js"></script>
   <script src="js/world/generation.js"></script>
   <script src="js/events/street-events.js"></script>
-  <script src="js/events/festive-adventures.js"></script>
   <script src="js/animation/rest-animations.js"></script>
   <script src="js/game/update.js"></script>
   <script src="js/rendering/render-pipeline.js"></script>
   <script src="js/rendering/world-art.js"></script>
-  <script src="js/rendering/festive-art.js"></script>
   <script src="js/rendering/hud-results.js"></script>
   <script src="js/animation/victory-sequence.js"></script>
   <script src="js/core/wardrobe.js"></script>

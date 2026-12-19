@@ -43,8 +43,6 @@
         spawnFloatingText(cx, player.y - 14, '🛡 SHIELD BLOCK!', '#67e8f9');
         return;
       }
-      const netted = hasFestivePowerUp('netting');
-      if (netted) amount = Math.max(1, Math.round(amount * 0.5));
       amount = gameLogic.scaleDamage(amount, currentDifficulty);
 
       player.treeFullness = Math.max(0, Math.round(player.treeFullness - amount));
@@ -53,7 +51,7 @@
       shakeIntensity = Math.min(12, 4 + amount * 0.25);
 
       if (!player.isResting) {
-        player.vx = knockbackVx * (hasFestivePowerUp('gloves') ? 0.45 : 1);
+        player.vx = knockbackVx;
         player.vy = -210;
         player.onGround = false;
       }
@@ -64,7 +62,7 @@
       const cy = player.y + player.h * 0.45;
       spawnParticles(cx, cy, Math.max(12, amount), '#15803d', 200, true);
       spawnParticles(cx, cy, 8, '#bbf7d0', 140, false);
-      spawnFloatingText(cx, player.y - 14, `-${amount}% ${reasonText}${netted ? ' • 🎀 NETTED' : ''}`, '#f87171');
+      spawnFloatingText(cx, player.y - 14, `-${amount}% ${reasonText}`, '#f87171');
 
       if (player.treeFullness <= 0) {
         triggerGameOver(reasonText);
@@ -561,11 +559,6 @@
         if (dog.biteCooldown > 0) dog.biteCooldown = Math.max(0, dog.biteCooldown - dt);
         if (dog.barkTimer > 0) dog.barkTimer = Math.max(0, dog.barkTimer - dt);
 
-        if (isDogDistractedByBell(dog, pCenter)) {
-          dog.state = 'DISTRACTED';
-          continue;
-        }
-
         const dogCenter = dog.x + dog.w * 0.5;
         if (Math.abs(pCenter - dogCenter) < 132 && dog.biteCooldown <= 0) {
           // A strained lead: one of the dogs lunges at the carriers.
@@ -731,11 +724,6 @@
       const se = streetEvents;
       const r = se.reindeer;
       if (!r) return;
-      if (r.distractedTimer > 0) {
-        r.distractedTimer = Math.max(0, r.distractedTimer - dt);
-        r.x -= r.dir * 85 * dt;
-        return;
-      }
       r.x += r.dir * r.speed * dt;
 
       for (const ped of pedestrians) {
@@ -828,8 +816,7 @@
       }
 
       // --- Blizzard & Frostbite gusts push the carriers along after movement physics ---
-      // A woolly scarf (or a fireside rest bonus) blocks the push, not the visuals.
-      const pushWind = hasFestivePowerUp('scarf') ? 0 : se.wind + biomeWind.strength;
+      const pushWind = se.wind + biomeWind.strength;
       if (pushWind !== 0 && !player.isResting) {
         const maxWind = 420;
         player.vx = Math.max(-maxWind, Math.min(maxWind, player.vx + pushWind * dt));

@@ -50,10 +50,6 @@
       baubleComboPoints: 0,
       shieldCharges: 0,
       onIce: false,
-      onBlackIce: false,
-      onSlush: false,
-      inDeepSnow: false,
-      slopeDir: 0,
       inSnowbank: false,
       ridePlat: null,
 
@@ -86,13 +82,12 @@
       canvas.height = Math.floor(screenH * dpr);
       ctx.setTransform(dpr * viewScale, 0, 0, dpr * viewScale, 0, 0);
 
-      // Preserve the grounded player's height above the pavement on orientation
-      // changes. This covers the sidewalk and elevated stalls, trams and route
-      // planks instead of leaving a rooftop rider stranded in mid-air.
+      // Keep grounded player anchored cleanly to sidewalk on orientation change
       if (player.onGround) {
         const newGroundY = viewHeight - (viewHeight < 460 ? 78 : BASE_GROUND_OFFSET);
-        const heightAboveGround = prevGroundY - (player.y + player.h);
-        player.y = newGroundY - heightAboveGround - player.h;
+        if (Math.abs((player.y + player.h) - prevGroundY) < 20) {
+          player.y = newGroundY - player.h;
+        }
       }
     }
     window.addEventListener('resize', resizeCanvas);
