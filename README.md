@@ -39,6 +39,8 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 - Tree fullness, baubles, shields, and score carry between campaign levels; losing all tree fullness restarts the current run.
 - Your personal-best score is saved in this browser when storage is available.
 - **Wardrobe (cosmetic unlocks):** every bauble you collect is banked in a wardrobe jar when a run ends — win or lose. From the title screen, spend the jar on purely cosmetic carrier outfits (classic winter jackets, matching Christmas jumpers, Santa and elf costumes, reindeer onesies, elegant winter coats, ridiculous oversized scarves, high-visibility workwear) and tree varieties (traditional Norway spruce, Nordmann fir, blue spruce, snow-covered fir, a slightly wonky bargain tree, an extremely tall tree, a tiny but determined tree, and a luxury golden tree). The rarer the look, the higher its cost. Every skin keeps identical collision boxes and gameplay stats — they only change how the carriers and tree look — and unlocks, the equipped pair, and the jar are stored on this device.
+- **Language switch:** the title screen has a **🇫🇷 Français / 🇬🇧 English** button that translates the menu, wardrobe, pause, level-clear, game-over and victory screens along with the in-game HUD, signs and event banners. The choice is remembered on this device, and the button also appears on the pause, wardrobe and victory screens so it can be changed without leaving a run. Gameplay, physics, scoring and seeded level layouts are identical in both languages, and biome/seed names stay as they are so a seed still means the same route everywhere.
+- **Back to main menu:** the pause, level-clear, game-over and victory screens (including the homecoming finale and its results, plus the wardrobe) each have a **⌂ Back to Main Menu** button, so there is always a way home without starting another run.
 - The route includes mandatory rests, hazards, crossings, and collectibles; the title screen summarizes these rules.
 
 ## Tests
@@ -56,16 +58,18 @@ node --test
 3. Pause and resume with P, Escape, and the pause button; switch tabs and return to confirm the run auto-pauses.
 4. Start runs at each difficulty and verify hazards remove less/more tree fullness as expected.
 5. Toggle sound, complete or fail a run, and check that only the relevant end screen appears.
-6. On victory, verify that the displayed score rows—including cocoa bonus points—sum to the final score and that a new best is saved.
-7. While holding a movement key, switch away from the page and return; input should not remain stuck.
-8. Generate a level with a fixed seed twice and confirm the obstacle layout repeats; leave the seed blank to verify a random seed is generated and displayed.
-9. Play through a seeded route and confirm the sky, skyline and street blend smoothly into new colours at each biome border, with a floating name banner announcing each new biome.
-10. In Metro Dig, ride a moving construction platform and dodge a slam press and a rolling barrier cart; in Market Mile and Old Town, jump onto a stall awning and onto a passing tram's roof (both are one-way platforms — the tram roof carries you along); in Frostbite, let a wind gust push you across an icy patch; on the Home Stretch, climb the final hill past cheering neighbours to the house.
-11. Play for a couple of minutes and confirm a street-event warning banner and sound cue appear roughly every 30–60 seconds before an event starts, and that the event banner counts down while it runs.
-12. Generate the same seed twice and confirm the same street events trigger in the same order at the same times; try a different seed to confirm the schedule changes.
-13. Complete the final level and watch the homecoming: approach, opening door, tree manoeuvre, warm room transition, collected baubles arriving, lights switching on, flourish, then the original score breakdown. Use **Skip scene · Show results** and confirm the breakdown still appears immediately.
-14. Repeat with low tree fullness and many baubles; the final tree should retain the sparse foliage, show every collected ornament, and keep the score breakdown accurate. On a PWA install, publish a changed shell and verify it checks on launch/foreground and updates at the title screen without interrupting a run.
-15. Open the Wardrobe from the title screen, finish a run to bank its baubles, buy an outfit and a tree variety, equip them, and reload the page: the unlocks, equipped skins, and jar should persist on the device while hitboxes, physics, damage, and scoring stay exactly the same.
+6. Switch the menu to French and step through the menu, a paused run, the wardrobe, a level-clear screen and both end screens; every label, HUD line, sign and event banner should read French, and switching back should restore English. Reload afterwards to confirm the choice persisted.
+7. From each of the pause, level-clear, game-over and victory screens, use **Back to Main Menu** and confirm the title screen returns with no leftover overlay or animation.
+8. On victory, verify that the displayed score rows—including cocoa bonus points—sum to the final score and that a new best is saved.
+9. While holding a movement key, switch away from the page and return; input should not remain stuck.
+10. Generate a level with a fixed seed twice and confirm the obstacle layout repeats; leave the seed blank to verify a random seed is generated and displayed.
+11. Play through a seeded route and confirm the sky, skyline and street blend smoothly into new colours at each biome border, with a floating name banner announcing each new biome.
+12. In Metro Dig, ride a moving construction platform and dodge a slam press and a rolling barrier cart; in Market Mile and Old Town, jump onto a stall awning and onto a passing tram's roof (both are one-way platforms — the tram roof carries you along); in Frostbite, let a wind gust push you across an icy patch; on the Home Stretch, climb the final hill past cheering neighbours to the house.
+13. Play for a couple of minutes and confirm a street-event warning banner and sound cue appear roughly every 30–60 seconds before an event starts, and that the event banner counts down while it runs.
+14. Generate the same seed twice and confirm the same street events trigger in the same order at the same times; try a different seed to confirm the schedule changes.
+15. Complete the final level and watch the homecoming: approach, opening door, tree manoeuvre, warm room transition, collected baubles arriving, lights switching on, flourish, then the original score breakdown. Use **Skip scene · Show results** and confirm the breakdown still appears immediately.
+16. Repeat with low tree fullness and many baubles; the final tree should retain the sparse foliage, show every collected ornament, and keep the score breakdown accurate. On a PWA install, publish a changed shell and verify it checks on launch/foreground and updates at the title screen without interrupting a run.
+17. Open the Wardrobe from the title screen, finish a run to bank its baubles, buy an outfit and a tree variety, equip them, and reload the page: the unlocks, equipped skins, and jar should persist on the device while hitboxes, physics, damage, and scoring stay exactly the same.
 
 ## Installable PWA / offline play
 

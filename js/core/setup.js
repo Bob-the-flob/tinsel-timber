@@ -125,7 +125,7 @@
       }
       if (e.code === 'KeyM') {
         const muted = sfx.toggleMute();
-        document.getElementById('muteBtn').textContent = muted ? '🔇 SFX: OFF' : '🔊 SFX: ON';
+        document.getElementById('muteBtn').textContent = muted ? tr('mute.off') : tr('mute.on');
       }
     }, { passive: false });
 
@@ -256,7 +256,7 @@
     document.getElementById('muteBtn').addEventListener('click', () => {
       sfx.unlock();
       const muted = sfx.toggleMute();
-      document.getElementById('muteBtn').textContent = muted ? '🔇 SFX: OFF' : '🔊 SFX: ON';
+      document.getElementById('muteBtn').textContent = muted ? tr('mute.off') : tr('mute.on');
     });
 
     // ----------------------------------------------------------------------------

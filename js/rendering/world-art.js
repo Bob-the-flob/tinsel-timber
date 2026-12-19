@@ -17,7 +17,7 @@
       c.fillStyle = '#fde047';
       c.font = '900 12px sans-serif';
       c.textAlign = 'center';
-      c.fillText('🎄 FIR TREE MARKET 🎄', x + 87, gy - 79);
+      c.fillText(tr('world.marketSign'), x + 87, gy - 79);
 
       // Display trees for sale
       for (let i = 0; i < 3; i++) {
@@ -63,7 +63,7 @@
       c.fillStyle = '#fef08a';
       c.font = '900 9.5px sans-serif';
       c.textAlign = 'center';
-      c.fillText(stand.used ? 'SERVED' : '☕ COCOA +15%', x + 32, gy - 84);
+      c.fillText(stand.used ? tr('world.cocoaServed') : tr('world.cocoaAvailable'), x + 32, gy - 84);
     }
 
     function drawConstructionBarrier(c, x, gy) {
@@ -391,7 +391,7 @@
       c.fillStyle = isGreen ? '#4ade80' : '#f87171';
       c.font = '900 10.5px sans-serif';
       c.textAlign = 'center';
-      c.fillText(isGreen ? '🟢 WALK (NO JUMP!)' : '🔴 STOP — CARS!', tc.x + tc.w * 0.5, gy - 129);
+      c.fillText(isGreen ? tr('world.walk') : tr('world.stop'), tc.x + tc.w * 0.5, gy - 129);
     }
 
     function drawOncomingCar25D(c, car, gy) {
@@ -472,10 +472,10 @@
       c.textAlign = 'center';
       c.font = '900 8px sans-serif';
       c.fillStyle = '#cbd5e1';
-      c.fillText(`LEVEL ${index + 1} / ${activeLevels.length}`, x, gy - 146);
+      c.fillText(tr('world.levelGate', { current: index + 1, total: activeLevels.length }), x, gy - 146);
       c.font = '900 9px sans-serif';
       c.fillStyle = level.accent;
-      c.fillText(level.name.toUpperCase(), x, gy - 132);
+      c.fillText(getBiomeName(level).toUpperCase(), x, gy - 132);
       c.restore();
     }
 
@@ -531,7 +531,7 @@
       c.fillStyle = '#fde047';
       c.font = '900 13px sans-serif';
       c.textAlign = 'center';
-      c.fillText('🏠 HOME SWEET HOME! 🏠', x + 110, gy - 131);
+      c.fillText(tr('world.homeBanner'), x + 110, gy - 131);
     }
 
     function drawBauble(c, x, y, r, colorObj) {
@@ -610,7 +610,7 @@
       c.fillStyle = '#d9f99d';
       c.font = '900 9.5px sans-serif';
       c.textAlign = 'center';
-      c.fillText('📣 NO JUMPING!', w.x + 15, w.y - 12);
+      c.fillText(tr('world.noJumping'), w.x + 15, w.y - 12);
     }
 
     function drawPedestrian(c, ped, gy) {
@@ -670,7 +670,7 @@
         c.fillStyle = '#fef08a';
         c.font = '900 11px sans-serif';
         c.textAlign = 'center';
-        c.fillText('WOOF!', dog.x + dog.w * 0.5, dy - 10);
+        c.fillText(tr('world.woof'), dog.x + dog.w * 0.5, dy - 10);
       }
     }
 
@@ -855,7 +855,7 @@
         c.fillStyle = '#38bdf8';
         c.font = '900 11px sans-serif';
         c.textAlign = 'center';
-        c.fillText(`RESTING ${p.restTimer.toFixed(1)}s`, p.x + p.w * 0.5, p.y - 14);
+        c.fillText(tr('world.resting', { time: p.restTimer.toFixed(1) }), p.x + p.w * 0.5, p.y - 14);
       } else if (REST_INTERVAL - p.workTimer <= 3.0) {
         c.fillStyle = 'rgba(127, 29, 29, 0.9)';
         c.beginPath();
@@ -864,7 +864,7 @@
         c.fillStyle = '#fde047';
         c.font = '900 10.5px sans-serif';
         c.textAlign = 'center';
-        c.fillText(`REST IN ${(REST_INTERVAL - p.workTimer).toFixed(1)}s!`, p.x + p.w * 0.5, p.y - 14);
+        c.fillText(tr('world.restIn', { time: (REST_INTERVAL - p.workTimer).toFixed(1) }), p.x + p.w * 0.5, p.y - 14);
       }
     }
 

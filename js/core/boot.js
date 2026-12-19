@@ -1,14 +1,25 @@
 // 12. UI BUTTON WIRING & MAIN LOOP
     // ----------------------------------------------------------------------------
+    function refreshPauseSummary() {
+      const levelSummary = runMode === 'seeded'
+        ? tr('pause.levelSeeded', { seed: activeSeed })
+        : tr('pause.levelCampaign', {
+          current: levelIndex + 1,
+          total: activeLevels.length,
+          name: getBiomeName(activeLevels[levelIndex])
+        });
+      document.getElementById('pauseSummary').textContent = tr('pause.summary', {
+        levelSummary,
+        difficulty: getDifficultyName(currentDifficulty)
+      });
+    }
+
     function pauseGame() {
       if (!gameLogic.canEndRun(gameState)) return;
       gameState = 'PAUSED';
       clearInputState();
       document.getElementById('pauseBtn').classList.add('hidden');
-      const levelSummary = runMode === 'seeded'
-        ? `Seeded level ${activeSeed}`
-        : `Level ${levelIndex + 1} of ${activeLevels.length}: ${activeLevels[levelIndex].name}`;
-      document.getElementById('pauseSummary').textContent = `${levelSummary}. Challenge: ${currentDifficulty.name}. Your run is waiting right here.`;
+      refreshPauseSummary();
       document.getElementById('pauseOverlay').classList.remove('hidden');
       document.getElementById('resumeBtn').focus();
     }
@@ -21,8 +32,11 @@
       canvas.focus();
     }
 
+    // Home again: pause, the level-clear gate, game over and the victory screen
+    // (including its "hinge"/homecoming finale) all offer a route back here.
     function returnToMainMenu() {
-      if (gameState !== 'PAUSED') return;
+      const returnableStates = ['PAUSED', 'LEVEL_COMPLETE', 'GAMEOVER', 'VICTORY'];
+      if (!returnableStates.includes(gameState)) return;
       gameState = 'START';
       clearInputState();
       clearStreetEventEntities();
@@ -30,9 +44,16 @@
       streetEvents.warningDef = null;
       streetEvents.active = null;
       streetEvents.activeTimer = 0;
-      document.getElementById('pauseOverlay').classList.add('hidden');
+      if (typeof stopVictorySequence === 'function') stopVictorySequence();
+      // Stage a fresh world behind the title screen instead of leaving the
+      // camera at the end of the run that just ended.
+      resetGame();
+      for (const overlayId of ['pauseOverlay', 'levelCompleteOverlay', 'gameOverOverlay', 'victoryOverlay']) {
+        document.getElementById(overlayId).classList.add('hidden');
+      }
       document.getElementById('pauseBtn').classList.add('hidden');
       document.getElementById('startOverlay').classList.remove('hidden');
+      if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
       document.getElementById('startTitle').focus();
       if (typeof window.__tinselTimberApplyPendingUpdate === 'function') {
         window.__tinselTimberApplyPendingUpdate();
@@ -88,7 +109,9 @@
     });
     document.getElementById('pauseBtn').addEventListener('click', pauseGame);
     document.getElementById('resumeBtn').addEventListener('click', resumeGame);
-    document.getElementById('backToMenuBtn').addEventListener('click', returnToMainMenu);
+    for (const menuButtonId of ['backToMenuBtn', 'levelCompleteMenuBtn', 'gameOverMenuBtn', 'victoryMenuBtn', 'victoryMenuBtnFinale']) {
+      document.getElementById(menuButtonId).addEventListener('click', returnToMainMenu);
+    }
     document.getElementById('continueLevelBtn').addEventListener('click', continueToNextLevel);
     document.getElementById('restartPausedBtn').addEventListener('click', restartCurrentRun);
     document.getElementById('retryBtn').addEventListener('click', restartCurrentRun);

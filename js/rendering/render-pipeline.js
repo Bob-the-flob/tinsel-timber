@@ -195,7 +195,7 @@
         ctx.fillStyle = '#facc15';
         ctx.font = '900 10px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`⚠ ${tr.label}`, tr.x + tr.w * 0.5, gy + 44);
+        ctx.fillText(`⚠ ${translateEnglish(tr.label)}`, tr.x + tr.w * 0.5, gy + 44);
 
         // Sawhorse barriers at both sides of trench
         drawConstructionBarrier(ctx, tr.x - 30, gy);

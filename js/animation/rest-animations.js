@@ -162,7 +162,8 @@
     function queueRestBubble(carrier, text, delay = 0.2, duration = 2.25) {
       restBubbles.push({
         carrier,
-        text,
+        // Quips stay English in the data; the dictionary translates them for display.
+        text: translateEnglish(text),
         delay,
         age: 0,
         duration,

@@ -9,6 +9,7 @@ const APP_SHELL = [
   './manifest.webmanifest',
   './css/game.css',
   './game-logic.js',
+  './js/core/i18n.js',
   './js/core/cosmetics.js',
   './js/core/audio.js',
   './js/core/setup.js',
