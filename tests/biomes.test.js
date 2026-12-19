@@ -187,6 +187,8 @@ test('market stall awnings and tram roofs are standable one-way platforms', () =
   assert.ok(entities.tramTops.length >= 1, 'the campaign should place trams');
   assert.equal(entities.tramTops.length, entities.trams.length, 'every tram needs a walkable roof');
 
+  const gy = vm.runInNewContext('getGroundY()', context);
+
   function dropOnto(style, frames) {
     vm.runInNewContext(`(() => {
       const target = platforms.find(p => p.style === '${style}');
@@ -197,7 +199,7 @@ test('market stall awnings and tram roofs are standable one-way platforms', () =
         target.followTram.x = target.followTram.minX + 60;
       }
       player.x = (target.followTram ? target.followTram.x : target.x) + 30;
-      player.y = groundYAt(target.x) - target.yOffset - player.h - 110;
+      player.y = ${gy} - target.yOffset - player.h - 110;
       player.vx = 0;
       player.vy = 0;
       player.onGround = false;
@@ -212,7 +214,7 @@ test('market stall awnings and tram roofs are standable one-way platforms', () =
       return JSON.stringify({
         onGround: player.onGround,
         feetY: player.y + player.h,
-        surfaceY: groundYAt(target.x) - target.yOffset,
+        surfaceY: ${gy} - target.yOffset,
         rideStyle: player.ridePlat ? player.ridePlat.style : null,
         surfaceX: target.x
       });

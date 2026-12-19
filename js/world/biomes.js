@@ -254,36 +254,4 @@
       return viewHeight - offset;
     }
 
-    // Grades change the actual street elevation. Each ramp raises or lowers the
-    // road smoothly, then carries that elevation across the map until another
-    // grade changes it again. Paired generated slopes return stretches toward
-    // their starting height while still creating real hills and dips in between.
-    function terrainElevationAt(x) {
-      let elevation = 0;
-      for (const feature of sidewalkHazards) {
-        if (feature.type !== 'uphill' && feature.type !== 'downhill') continue;
-        const t = Math.max(0, Math.min(1, (x - feature.x) / feature.w));
-        const eased = t * t * (3 - 2 * t);
-        elevation += (feature.type === 'uphill' ? 62 : -62) * eased;
-      }
-      return elevation;
-    }
-
-    function groundYAt(x) {
-      return getGroundY() - terrainElevationAt(x);
-    }
-
-    // Positive means the ground rises toward increasing world x.
-    function terrainSlopeAt(x) {
-      let slope = 0;
-      for (const feature of sidewalkHazards) {
-        if (feature.type !== 'uphill' && feature.type !== 'downhill') continue;
-        const t = (x - feature.x) / feature.w;
-        if (t <= 0 || t >= 1) continue;
-        const direction = feature.type === 'uphill' ? 1 : -1;
-        slope += direction * 62 * 6 * t * (1 - t) / feature.w;
-      }
-      return slope;
-    }
-
     // ----------------------------------------------------------------------------
