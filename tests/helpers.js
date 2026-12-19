@@ -123,7 +123,7 @@ function createContext(helperMode) {
     window.__testLayout = () => JSON.stringify({
       trenches,
       platforms: platforms.map(p => ({ x: p.x, yOffset: p.yOffset, w: p.w, style: p.style, motion: p.motion ? p.motion.axis : null, tramX: p.followTram ? p.followTram.x : null })),
-      icePatches, sidewalkHazards, movingHazards, thrownSnowballs, cocoaStands, trafficCrossings, dogs, pedestrians, fallingHazards, baubles, shieldPickups, buildings,
+      icePatches, cocoaStands, trafficCrossings, dogs, pedestrians, fallingHazards, baubles, shieldPickups, buildings,
       biomeSegments: biomeSegments.map(s => [s.biomeId, s.startX, s.endX]),
       marketStalls, archways, trams, pistons, barrierCarts, snowdrifts, helpers, bunting, lampPosts
     });
@@ -150,14 +150,11 @@ function createContext(helperMode) {
       tramTops: platforms.filter(p => p.style === 'tram').map(p => ({ x: p.x, yOffset: p.yOffset, w: p.w })),
       hillTerraces: platforms.filter(p => p.style === 'hill').map(p => ({ x: p.x, yOffset: p.yOffset, w: p.w })),
       icePatches: icePatches.map(i => ({ x: i.x, w: i.w })),
-      sidewalkHazards: sidewalkHazards.map(h => ({ type: h.type, x: h.x, w: h.w })),
-      movingHazards: movingHazards.map(h => ({ type: h.type, x: h.x, minX: h.minX, maxX: h.maxX, dir: h.dir, speed: h.speed })),
       homeX: HOME_X,
       worldWidth
     });
     window.__testLevelIndex = () => levelIndex;
     window.__testUpdate = update;
-    window.__testRender = render;
     window.__testState = () => gameState;
     window.__testEventIds = STREET_EVENTS.map(event => event.id);
     window.__testStreetEvents = () => JSON.stringify({
