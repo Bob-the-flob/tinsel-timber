@@ -160,6 +160,12 @@
         ctx.fillRect(ice.x + 8, gy - 3, ice.w - 16, 3);
       }
 
+      // Snowy street surfaces and grades: black ice, slush, drifts, cobbles and hills.
+      for (const feature of sidewalkHazards) {
+        if (feature.x + feature.w < cameraX - 50 || feature.x > cameraX + viewWidth + 50) continue;
+        drawSidewalkHazard(ctx, feature, gy);
+      }
+
       // Construction Trenches + Sawhorse Barriers
       for (const tr of trenches) {
         if (tr.x + tr.w < cameraX - 120 || tr.x > cameraX + viewWidth + 120) continue;
@@ -339,6 +345,16 @@
       for (const ped of pedestrians) {
         if (ped.x < cameraX - 60 || ped.x > cameraX + viewWidth + 60) continue;
         drawPedestrian(ctx, ped, gy);
+      }
+
+      // 12B. Snow-town movers, including the increasingly large runaway snowball.
+      for (const hazard of movingHazards) {
+        if (hazard.x < cameraX - 180 || hazard.x > cameraX + viewWidth + 180) continue;
+        drawMovingHazard(ctx, hazard, gy);
+      }
+      for (const ball of thrownSnowballs) {
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#bae6fd'; ctx.beginPath(); ctx.arc(ball.x - 3, ball.y - 3, ball.r * 0.42, 0, Math.PI * 2); ctx.fill();
       }
 
       // 13. High-Viz Traffic Wardens

@@ -27,6 +27,14 @@
       }
 
       const gy = getGroundY();
+      player.slushTimer = Math.max(0, player.slushTimer - dt);
+      const playerCenterX = player.x + player.w * 0.5;
+      const groundFeature = sidewalkHazards.find(h => playerCenterX >= h.x && playerCenterX <= h.x + h.w);
+      player.inSnowbank = !!groundFeature && groundFeature.type === 'deepSnow';
+      player.onSlush = !!groundFeature && groundFeature.type === 'slush' || player.slushTimer > 0;
+      const onBlackIce = !!groundFeature && groundFeature.type === 'blackIce';
+      const onUphill = !!groundFeature && groundFeature.type === 'uphill';
+      const onDownhill = !!groundFeature && groundFeature.type === 'downhill';
 
       // Timers & Screen Shake
       player.elapsedTime += dt;
@@ -101,8 +109,9 @@
 
         if (moveDir !== 0) {
           player.facing = moveDir;
-          const accel = player.onIce ? 540 : 2400;
-          const targetSpeed = player.inSnowbank ? MOVE_SPEED * 0.45 : MOVE_SPEED;
+          const accel = (player.onIce || onBlackIce) ? 360 : (player.onSlush ? 780 : 2400);
+          const gradeScale = onUphill ? 0.72 : (onDownhill ? 1.16 : 1);
+          const targetSpeed = (player.inSnowbank ? MOVE_SPEED * 0.42 : MOVE_SPEED) * gradeScale;
           player.vx += (moveDir * targetSpeed - player.vx) * Math.min(1, (accel / MOVE_SPEED) * dt);
           if (player.onGround) {
             player.walkCycle += dt * 11;
@@ -112,13 +121,14 @@
           }
         } else {
           // Ground friction eases off while a blizzard or gust is actively pushing.
-          const friction = player.onIce ? 260 : (totalWind !== 0 ? 700 : 2100);
+          const friction = (player.onIce || onBlackIce) ? 155 : (player.onSlush ? 430 : (totalWind !== 0 ? 700 : 2100));
           if (Math.abs(player.vx) <= friction * dt) {
             player.vx = 0;
           } else {
             player.vx -= Math.sign(player.vx) * friction * dt;
           }
         }
+        if (player.onGround && onDownhill) player.vx += 70 * dt;
 
         // Jump execution
         if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
@@ -200,7 +210,7 @@
       // --------------------------------------------------------------------------
       const wasOnGround = player.onGround;
       player.onGround = false;
-      player.onIce = false;
+      player.onIce = onBlackIce;
 
       for (const seg of groundSegments) {
         const footLeft = player.x + 14;
@@ -222,6 +232,31 @@
           }
         }
       }
+
+      // Street-level hazards demand different reactions: jump snowbanks, steer
+      // carefully over ice/slush, and recover from the occasional cobble bump.
+      for (const feature of sidewalkHazards) {
+        const overlaps = player.x + player.w - 12 > feature.x && player.x + 12 < feature.x + feature.w;
+        if (!overlaps || !player.onGround) continue;
+        if (feature.type === 'snowbank' && player.y + player.h > gy - 25) {
+          if (player.vx * player.facing > 0) {
+            player.x = player.facing > 0 ? feature.x - player.w - 1 : feature.x + feature.w + 1;
+            player.vx = -player.facing * 48;
+            if (feature.cooldown <= 0) {
+              spawnFloatingText(player.x + player.w * 0.5, player.y - 22, 'JUMP THE SNOWBANK!', '#bae6fd');
+              feature.cooldown = 1.3;
+            }
+          }
+        } else if (feature.type === 'slush') {
+          player.slushTimer = Math.max(player.slushTimer, 0.55);
+        } else if (feature.type === 'cobbles' && feature.cooldown <= 0 && Math.abs(player.vx) > 60) {
+          player.vx += (feature.dir || 1) * 95;
+          feature.cooldown = 1.1;
+          spawnParticles(player.x + player.w * 0.5, gy - 3, 4, '#cbd5e1', 55, false);
+        }
+        if (feature.cooldown > 0) feature.cooldown = Math.max(0, feature.cooldown - dt);
+      }
+      player.onSlush = player.slushTimer > 0 || (!!groundFeature && groundFeature.type === 'slush');
 
       // One-way elevated platforms (including dropped present stacks from the
       // Delivery Disaster street event)
@@ -443,6 +478,61 @@
 
         if (rectsOverlap(player.x + 8, player.y + 6, player.w - 16, player.h - 6, ped.x + 3, gy - ped.h + 4, ped.w - 6, ped.h - 4)) {
           applyTreeDamage(12, 'BUMPED COMMUTER!', -ped.dir * 150);
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // SNOWY-TOWN MOVERS: every obstacle has a readable cue and can be jumped.
+      // --------------------------------------------------------------------------
+      for (const hazard of movingHazards) {
+        hazard.cooldown = Math.max(0, hazard.cooldown - dt);
+        hazard.bumpTimer = Math.max(0, hazard.bumpTimer - dt);
+        hazard.x += hazard.dir * hazard.speed * dt;
+        if (hazard.x <= hazard.minX || hazard.x >= hazard.maxX) {
+          hazard.x = Math.max(hazard.minX, Math.min(hazard.maxX, hazard.x));
+          hazard.dir *= -1;
+        }
+        if (hazard.type === 'snowball') {
+          hazard.size = Math.min(2.15, hazard.size + dt * 0.055);
+          hazard.speed = Math.min(250, hazard.speed + dt * 0.8);
+        }
+        if (hazard.type === 'snowballKid') {
+          hazard.throwTimer -= dt;
+          if (hazard.throwTimer <= 0 && Math.abs(hazard.x - playerCenterX) < 460) {
+            hazard.throwTimer = 2.1 + ((Math.floor(globalTime * 3) % 5) * 0.17);
+            thrownSnowballs.push({ x: hazard.x + (hazard.dir > 0 ? 20 : 0), y: gy - 40, vx: (playerCenterX < hazard.x ? -1 : 1) * (150 + hazard.speed * 0.25), vy: -205, r: 9 });
+          }
+        }
+        const isTree = hazard.type === 'treeCarrier';
+        const hx = hazard.x + (hazard.dir < 0 && isTree ? 14 : 0);
+        const hw = isTree ? hazard.w : (hazard.type === 'snowball' ? 38 * hazard.size : hazard.w);
+        const hh = hazard.type === 'snowball' ? 38 * hazard.size : hazard.h;
+        const hy = gy - hh;
+        if (rectsOverlap(player.x + 10, player.y + 7, player.w - 20, player.h - 8, hx + 3, hy + 3, hw - 6, hh - 4) && hazard.cooldown <= 0) {
+          hazard.cooldown = 1.05;
+          if (hazard.type === 'treeCarrier') {
+            applyTreeDamage(15, 'TREE TRAFFIC JAM!', hazard.dir * 220);
+            spawnFloatingText(playerCenterX, player.y - 44, 'TWO TREES, ONE SIDEWALK!', '#fde68a');
+          } else if (hazard.type === 'snowball') {
+            applyTreeDamage(12, 'RUNAWAY SNOWBALL!', -hazard.dir * 175);
+          } else if (hazard.type === 'cat') {
+            applyTreeDamage(9, 'CAT UNDERFOOT!', -hazard.dir * 140);
+          } else {
+            const labels = { skier: 'SKIER CUTS THROUGH!', cyclist: 'PRESENT DELIVERY BIKE!', suitcase: 'SUITCASE TRAFFIC!', boxWorker: 'BOXES EVERYWHERE!' };
+            applyTreeDamage(13, labels[hazard.type] || 'BUSY SIDEWALK!', -hazard.dir * 190);
+          }
+        }
+      }
+      for (let i = thrownSnowballs.length - 1; i >= 0; i--) {
+        const ball = thrownSnowballs[i];
+        ball.vy += 470 * dt;
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        if (rectsOverlap(player.x + 10, player.y + 8, player.w - 20, player.h - 10, ball.x - ball.r, ball.y - ball.r, ball.r * 2, ball.r * 2)) {
+          applyTreeDamage(8, 'SNOWBALL TO THE TREE!', Math.sign(ball.vx) * 100);
+          thrownSnowballs.splice(i, 1);
+        } else if (ball.y > gy + 10 || ball.x < cameraX - 120 || ball.x > cameraX + viewWidth + 200) {
+          thrownSnowballs.splice(i, 1);
         }
       }
 
