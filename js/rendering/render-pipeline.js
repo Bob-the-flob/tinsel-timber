@@ -43,12 +43,12 @@
         if (bx + b.w < cameraX - 100 || bx > cameraX + viewWidth + 100) continue;
 
         ctx.fillStyle = mixedWallColor(b.x + b.w * 0.5, b.colorIndex);
-        ctx.fillRect(bx, gy - b.h, b.w, b.h);
+        ctx.fillRect(bx, groundYAt(b.x) - b.h, b.w, b.h);
 
         // Snow cap on roof
         ctx.fillStyle = '#e2e8f0';
         ctx.beginPath();
-        ctx.roundRect(bx - 4, gy - b.h - 6, b.w + 8, 12, 6);
+        ctx.roundRect(bx - 4, groundYAt(b.x) - b.h - 6, b.w + 8, 12, 6);
         ctx.fill();
 
         // Festive string lights along the roofline during the Lights Switch-On event
@@ -57,7 +57,7 @@
           for (let lx = 10; lx < b.w - 6; lx += 26) {
             ctx.fillStyle = bulbColors[Math.floor((b.x + lx) / 26) % bulbColors.length];
             ctx.beginPath();
-            ctx.arc(bx + lx, gy - b.h + 12, 3.4, 0, Math.PI * 2);
+            ctx.arc(bx + lx, groundYAt(b.x) - b.h + 12, 3.4, 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -65,12 +65,12 @@
         // Lit Windows
         for (const win of b.windows) {
           ctx.fillStyle = win.lit ? (win.warm ? '#fde047' : '#bae6fd') : '#0f172a';
-          ctx.fillRect(bx + win.rx, gy - b.h + win.ry, 16, 22);
+          ctx.fillRect(bx + win.rx, groundYAt(b.x) - b.h + win.ry, 16, 22);
         }
 
         if (b.hasWreath) {
           const wx = bx + b.w * 0.5;
-          const wy = gy - 44;
+          const wy = groundYAt(b.x) - 44;
           ctx.strokeStyle = '#15803d';
           ctx.lineWidth = 5;
           ctx.beginPath();
@@ -84,19 +84,19 @@
       }
 
       // 3. Festive Christmas Tree Market (Start Zone)
-      drawChristmasMarket(ctx, 40, gy);
+      drawChristmasMarket(ctx, 40, groundYAt(40));
 
       // 4. Street Lamp Posts (they flare brightly during the Lights Switch-On event)
       for (const lp of lampPosts) {
         if (lp.x < cameraX - 80 || lp.x > cameraX + viewWidth + 80) continue;
-        drawLampPost(ctx, lp.x, gy);
+        drawLampPost(ctx, lp.x, groundYAt(lp.x));
         if (streetEvents.lightsOn) {
-          const flare = ctx.createRadialGradient(lp.x, gy - 140, 4, lp.x, gy - 140, 120);
+          const flare = ctx.createRadialGradient(lp.x, groundYAt(lp.x) - 140, 4, lp.x, groundYAt(lp.x) - 140, 120);
           flare.addColorStop(0, 'rgba(254, 240, 138, 0.5)');
           flare.addColorStop(1, 'rgba(254, 240, 138, 0)');
           ctx.fillStyle = flare;
           ctx.beginPath();
-          ctx.arc(lp.x, gy - 140, 120, 0, Math.PI * 2);
+          ctx.arc(lp.x, groundYAt(lp.x) - 140, 120, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -104,80 +104,79 @@
       // 5. Cocoa & Pine Care Stands
       for (const stand of cocoaStands) {
         if (stand.x < cameraX - 140 || stand.x > cameraX + viewWidth + 140) continue;
-        drawCocoaStand(ctx, stand, gy);
+        drawCocoaStand(ctx, stand, groundYAt(stand.x));
       }
 
       // 6. 2.5D Road Crossings (Asphalt Perspective Corridor + Traffic Lights + Oncoming Cars)
       for (const tc of trafficCrossings) {
         if (tc.x + tc.w < cameraX - 150 || tc.x > cameraX + viewWidth + 150) continue;
-        drawRoadCrossing25D(ctx, tc, gy);
+        drawRoadCrossing25D(ctx, tc, groundYAt(tc.x));
       }
 
       // Draw 2.5D Oncoming Cars sorted back-to-front
       const sortedCars = [...cars].sort((a, b) => a.depth - b.depth);
       for (const car of sortedCars) {
-        drawOncomingCar25D(ctx, car, gy);
+        drawOncomingCar25D(ctx, car, groundYAt(car.roadX));
       }
 
-      // 7. Solid Snowy Sidewalk Ground & Construction Trenches
+      // 7. Solid Snowy Sidewalk Ground & Construction Trenches. The pavement
+      // follows the generated terrain profile instead of flattening at the screen baseline.
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(cameraX - 50, gy, viewWidth + 100, viewHeight - gy + 50);
+      ctx.fillRect(cameraX - 50, gy - 360, viewWidth + 100, viewHeight - gy + 410);
 
       for (const seg of groundSegments) {
         if (seg.x + seg.w < cameraX - 60 || seg.x > cameraX + viewWidth + 60) continue;
-        const groundStripW = 180;
-        for (let gsx = seg.x; gsx < seg.x + seg.w; gsx += groundStripW) {
+        const groundStripW = 36;
+        for (let gsx = Math.max(seg.x, cameraX - 60); gsx < Math.min(seg.x + seg.w, cameraX + viewWidth + 60); gsx += groundStripW) {
           const gw = Math.min(groundStripW, seg.x + seg.w - gsx);
+          const y0 = groundYAt(gsx);
+          const y1 = groundYAt(gsx + gw);
+          const ym = groundYAt(gsx + gw * 0.5);
           const tints = groundTintsAt(gsx + gw * 0.5);
-          // Pavement body
           ctx.fillStyle = tints.pavement;
-          ctx.fillRect(gsx, gy, gw, 26);
-          // Old Town cobblestones
+          ctx.beginPath(); ctx.moveTo(gsx, y0); ctx.lineTo(gsx + gw, y1); ctx.lineTo(gsx + gw, y1 + 26); ctx.lineTo(gsx, y0 + 26); ctx.closePath(); ctx.fill();
           if (tints.cobble > 0.22) {
             ctx.fillStyle = `rgba(15, 23, 42, ${0.16 + tints.cobble * 0.18})`;
-            for (let cxp = gsx + 12; cxp < gsx + gw - 6; cxp += 28) {
-              for (let row = 0; row < 2; row++) {
-                ctx.beginPath();
-                ctx.ellipse(cxp + (row % 2) * 13, gy + 10 + row * 8, 8.5, 4, 0, 0, Math.PI * 2);
-                ctx.fill();
-              }
+            for (let cxp = gsx + 5; cxp < gsx + gw - 4; cxp += 18) {
+              ctx.beginPath(); ctx.ellipse(cxp, ym + 10, 6.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
             }
           }
-          // Thick snow crust
           ctx.fillStyle = tints.snow;
-          ctx.fillRect(gsx, gy - 3, gw, 10);
+          ctx.beginPath(); ctx.moveTo(gsx, y0 - 3); ctx.lineTo(gsx + gw, y1 - 3); ctx.lineTo(gsx + gw, y1 + 7); ctx.lineTo(gsx, y0 + 7); ctx.closePath(); ctx.fill();
           ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
-          ctx.fillRect(gsx, gy + 7, gw, 4);
+          ctx.beginPath(); ctx.moveTo(gsx, y0 + 7); ctx.lineTo(gsx + gw, y1 + 7); ctx.lineTo(gsx + gw, y1 + 11); ctx.lineTo(gsx, y0 + 11); ctx.closePath(); ctx.fill();
         }
       }
 
       // Slippery Ice Patches on Sidewalk
       for (const ice of icePatches) {
         if (ice.x + ice.w < cameraX - 50 || ice.x > cameraX + viewWidth + 50) continue;
+        const iceY = groundYAt(ice.x);
         ctx.fillStyle = '#7dd3fc';
-        ctx.fillRect(ice.x, gy - 4, ice.w, 9);
+        ctx.fillRect(ice.x, iceY - 4, ice.w, 9);
         ctx.fillStyle = '#e0f2fe';
-        ctx.fillRect(ice.x + 8, gy - 3, ice.w - 16, 3);
+        ctx.fillRect(ice.x + 8, groundYAt(ice.x + 8) - 3, ice.w - 16, 3);
       }
 
       // Snowy street surfaces and grades: black ice, slush, drifts, cobbles and hills.
       for (const feature of sidewalkHazards) {
         if (feature.x + feature.w < cameraX - 50 || feature.x > cameraX + viewWidth + 50) continue;
-        drawSidewalkHazard(ctx, feature, gy);
+        drawSidewalkHazard(ctx, feature, groundYAt(feature.x));
       }
 
       // Construction Trenches + Sawhorse Barriers
       for (const tr of trenches) {
         if (tr.x + tr.w < cameraX - 120 || tr.x > cameraX + viewWidth + 120) continue;
+        const trenchGroundY = groundYAt(tr.x);
         if (tr.style === 'hill') {
           // The Home Stretch hill gap: a deep, snow-lined ravine
           ctx.fillStyle = '#0b1220';
-          ctx.fillRect(tr.x, gy, tr.w, tr.depth);
+          ctx.fillRect(tr.x, trenchGroundY, tr.w, tr.depth);
           ctx.fillStyle = '#1e3a5f';
-          ctx.fillRect(tr.x + 4, gy, 8, tr.depth);
-          ctx.fillRect(tr.x + tr.w - 12, gy, 8, tr.depth);
+          ctx.fillRect(tr.x + 4, trenchGroundY, 8, tr.depth);
+          ctx.fillRect(tr.x + tr.w - 12, trenchGroundY, 8, tr.depth);
           ctx.fillStyle = '#e0f2fe';
-          for (let iy = gy + 18; iy < gy + tr.depth - 8; iy += 26) {
+          for (let iy = trenchGroundY + 18; iy < trenchGroundY + tr.depth - 8; iy += 26) {
             ctx.beginPath();
             ctx.moveTo(tr.x + 4, iy);
             ctx.lineTo(tr.x + 16, iy + 12);
@@ -185,33 +184,33 @@
             ctx.closePath();
             ctx.fill();
           }
-          drawConstructionBarrier(ctx, tr.x - 30, gy);
+          drawConstructionBarrier(ctx, tr.x - 30, trenchGroundY);
           continue;
         }
         // Deep pit interior
         ctx.fillStyle = '#090d16';
-        ctx.fillRect(tr.x, gy, tr.w, tr.depth);
+        ctx.fillRect(tr.x, trenchGroundY, tr.w, tr.depth);
         // Exposed dirt & pipes
         ctx.fillStyle = '#451a03';
-        ctx.fillRect(tr.x + 4, gy + tr.depth - 24, tr.w - 8, 24);
+        ctx.fillRect(tr.x + 4, trenchGroundY + tr.depth - 24, tr.w - 8, 24);
         ctx.fillStyle = '#64748b';
-        ctx.fillRect(tr.x + 12, gy + tr.depth - 34, tr.w - 24, 10);
+        ctx.fillRect(tr.x + 12, trenchGroundY + tr.depth - 34, tr.w - 24, 10);
 
         // Caution sign inside trench
         ctx.fillStyle = '#facc15';
         ctx.font = '900 10px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`⚠ ${tr.label}`, tr.x + tr.w * 0.5, gy + 44);
+        ctx.fillText(`⚠ ${tr.label}`, tr.x + tr.w * 0.5, trenchGroundY + 44);
 
         // Sawhorse barriers at both sides of trench
-        drawConstructionBarrier(ctx, tr.x - 30, gy);
-        drawConstructionBarrier(ctx, tr.x + tr.w + 6, gy);
+        drawConstructionBarrier(ctx, tr.x - 30, trenchGroundY);
+        drawConstructionBarrier(ctx, tr.x + tr.w + 6, trenchGroundY);
       }
 
       // 8. Elevated Platforms (Crates, Scaffolding, Archways, Moving Gear, Hill)
       for (const plat of platforms) {
         if (plat.x + plat.w < cameraX - 80 || plat.x > cameraX + viewWidth + 80) continue;
-        const py = gy - plat.yOffset;
+        const py = groundYAt(plat.x) - plat.yOffset;
         if (plat.style === 'crate') {
           ctx.fillStyle = '#92400e';
           ctx.fillRect(plat.x, py, plat.w, plat.yOffset);
@@ -258,58 +257,58 @@
       // 8B. Market Mile stalls (festive booths brimming with presents)
       for (const stall of marketStalls) {
         if (stall.x < cameraX - 180 || stall.x > cameraX + viewWidth + 180) continue;
-        drawMarketStall(ctx, stall, gy);
+        drawMarketStall(ctx, stall, groundYAt(stall.x));
       }
 
       // 8C. Old Town narrow passages & passing trams
       for (const arch of archways) {
         if (arch.x + arch.w < cameraX - 120 || arch.x > cameraX + viewWidth + 120) continue;
-        drawArchway(ctx, arch, gy);
+        drawArchway(ctx, arch, groundYAt(arch.x));
       }
       for (const tram of trams) {
         if (tram.x + tram.w < cameraX - 160 || tram.x > cameraX + viewWidth + 160) continue;
-        drawTram(ctx, tram, gy);
+        drawTram(ctx, tram, groundYAt(tram.x));
       }
 
       // 8D. Metro Dig machinery: timed presses & rolling barrier carts
       for (const piston of pistons) {
         if (piston.x < cameraX - 140 || piston.x > cameraX + viewWidth + 140) continue;
-        drawPiston(ctx, piston, gy);
+        drawPiston(ctx, piston, groundYAt(piston.x));
       }
       for (const cart of barrierCarts) {
         if (cart.x < cameraX - 120 || cart.x > cameraX + viewWidth + 120) continue;
-        drawBarrierCart(ctx, cart, gy);
+        drawBarrierCart(ctx, cart, groundYAt(cart.x));
       }
 
       // 8E. Frostbite snowdrifts slow your steps
       for (const drift of snowdrifts) {
         if (drift.x + drift.w < cameraX - 100 || drift.x > cameraX + viewWidth + 100) continue;
-        drawSnowdrift(ctx, drift, gy);
+        drawSnowdrift(ctx, drift, groundYAt(drift.x));
       }
 
       // 8F. Home Stretch celebrations: bunting garlands & cheering neighbours
       for (const garland of bunting) {
         if (garland.x1 < cameraX - 120 || garland.x0 > cameraX + viewWidth + 120) continue;
-        drawBunting(ctx, garland, gy);
+        drawBunting(ctx, garland, groundYAt((garland.x0 + garland.x1) * 0.5));
       }
       for (const helper of helpers) {
         if (helper.x < cameraX - 90 || helper.x > cameraX + viewWidth + 90) continue;
-        drawNeighbour(ctx, helper, gy);
+        drawNeighbour(ctx, helper, groundYAt(helper.x));
       }
 
       // 9. Cozy Destination House atop the final hill, glowing gates between levels
-      drawDestinationHouse(ctx, HOME_X, gy - HILL_TOP_OFFSET);
+      drawDestinationHouse(ctx, HOME_X, groundYAt(HOME_X) - HILL_TOP_OFFSET);
       for (let i = 0; i < activeLevels.length - 1; i++) {
         const gateX = activeLevels[i].endX - player.w * 0.5;
         if (gateX < cameraX - 120 || gateX > cameraX + viewWidth + 120) continue;
-        drawLevelGate(ctx, gateX, gy, activeLevels[i], i);
+        drawLevelGate(ctx, gateX, groundYAt(gateX), activeLevels[i], i);
       }
 
       // 10. Collectible Baubles
       for (const b of baubles) {
         if (b.collected) continue;
         if (b.x < cameraX - 50 || b.x > cameraX + viewWidth + 50) continue;
-        const by = gy - b.yOffset + Math.sin(globalTime * 3.4 + b.bobPhase) * 5;
+        const by = groundYAt(b.x) - b.yOffset + Math.sin(globalTime * 3.4 + b.bobPhase) * 5;
         drawBauble(ctx, b.x, by, b.r, b.color);
       }
 
@@ -317,7 +316,7 @@
       for (const pickup of shieldPickups) {
         if (pickup.collected) continue;
         if (pickup.x < cameraX - 50 || pickup.x > cameraX + viewWidth + 50) continue;
-        const py = gy - pickup.yOffset + Math.sin(globalTime * 3 + pickup.bobPhase) * 5;
+        const py = groundYAt(pickup.x) - pickup.yOffset + Math.sin(globalTime * 3 + pickup.bobPhase) * 5;
         drawShieldPickup(ctx, pickup.x, py, pickup.r);
       }
 
@@ -344,13 +343,13 @@
       // 12. Grumpy Pedestrians
       for (const ped of pedestrians) {
         if (ped.x < cameraX - 60 || ped.x > cameraX + viewWidth + 60) continue;
-        drawPedestrian(ctx, ped, gy);
+        drawPedestrian(ctx, ped, groundYAt(ped.x));
       }
 
       // 12B. Snow-town movers, including the increasingly large runaway snowball.
       for (const hazard of movingHazards) {
         if (hazard.x < cameraX - 180 || hazard.x > cameraX + viewWidth + 180) continue;
-        drawMovingHazard(ctx, hazard, gy);
+        drawMovingHazard(ctx, hazard, groundYAt(hazard.x));
       }
       for (const ball of thrownSnowballs) {
         ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
@@ -365,11 +364,11 @@
       // 14. Dogs
       for (const dog of dogs) {
         if (dog.x < cameraX - 60 || dog.x > cameraX + viewWidth + 60) continue;
-        drawDog(ctx, dog, gy);
+        drawDog(ctx, dog, groundYAt(dog.x));
       }
 
       // 14B. Random street event entities (sleigh, carollers, sledge, plough, …)
-      drawStreetEvents(ctx, gy);
+      drawStreetEvents(ctx, groundYAt(player.x + player.w * 0.5));
 
       // 15. Player Duo + Horizontal Christmas Tree
       drawPlayerAndTree(ctx, player);

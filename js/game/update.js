@@ -26,15 +26,13 @@
         return;
       }
 
-      const gy = getGroundY();
       player.slushTimer = Math.max(0, player.slushTimer - dt);
       const playerCenterX = player.x + player.w * 0.5;
       const groundFeature = sidewalkHazards.find(h => playerCenterX >= h.x && playerCenterX <= h.x + h.w);
       player.inSnowbank = !!groundFeature && groundFeature.type === 'deepSnow';
       player.onSlush = !!groundFeature && groundFeature.type === 'slush' || player.slushTimer > 0;
       const onBlackIce = !!groundFeature && groundFeature.type === 'blackIce';
-      const onUphill = !!groundFeature && groundFeature.type === 'uphill';
-      const onDownhill = !!groundFeature && groundFeature.type === 'downhill';
+      const terrainSlope = terrainSlopeAt(playerCenterX);
 
       // Timers & Screen Shake
       player.elapsedTime += dt;
@@ -110,25 +108,30 @@
         if (moveDir !== 0) {
           player.facing = moveDir;
           const accel = (player.onIce || onBlackIce) ? 360 : (player.onSlush ? 780 : 2400);
-          const gradeScale = onUphill ? 0.72 : (onDownhill ? 1.16 : 1);
+          const travelingUphill = player.onGround && moveDir * terrainSlope > 0.012;
+          const travelingDownhill = player.onGround && moveDir * terrainSlope < -0.012;
+          const gradeScale = travelingUphill ? 0.72 : (travelingDownhill ? 1.16 : 1);
           const targetSpeed = (player.inSnowbank ? MOVE_SPEED * 0.42 : MOVE_SPEED) * gradeScale;
           player.vx += (moveDir * targetSpeed - player.vx) * Math.min(1, (accel / MOVE_SPEED) * dt);
           if (player.onGround) {
             player.walkCycle += dt * 11;
             if (player.inSnowbank && Math.random() < dt * 9) {
-              spawnParticles(player.x + player.w * 0.5, gy, 1, '#f8fafc', 70, false);
+              spawnParticles(player.x + player.w * 0.5, groundYAt(player.x + player.w * 0.5), 1, '#f8fafc', 70, false);
             }
           }
         } else {
           // Ground friction eases off while a blizzard or gust is actively pushing.
-          const friction = (player.onIce || onBlackIce) ? 155 : (player.onSlush ? 430 : (totalWind !== 0 ? 700 : 2100));
+          const slopeFriction = player.onGround && Math.abs(terrainSlope) > 0.012 ? 360 : 2100;
+          const friction = (player.onIce || onBlackIce) ? 155 : (player.onSlush ? 430 : (totalWind !== 0 ? 700 : slopeFriction));
           if (Math.abs(player.vx) <= friction * dt) {
             player.vx = 0;
           } else {
             player.vx -= Math.sign(player.vx) * friction * dt;
           }
         }
-        if (player.onGround && onDownhill) player.vx += 70 * dt;
+        // Gravity naturally builds momentum toward the lower end of a grade;
+        // walking the other way therefore feels uphill without special cases.
+        if (player.onGround) player.vx -= terrainSlope * 520 * dt;
 
         // Jump execution
         if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
@@ -209,6 +212,7 @@
       // GROUND, ICE & ONE-WAY PLATFORM COLLISIONS
       // --------------------------------------------------------------------------
       const wasOnGround = player.onGround;
+      const playerGroundY = groundYAt(player.x + player.w * 0.5);
       player.onGround = false;
       player.onIce = onBlackIce;
 
@@ -216,8 +220,12 @@
         const footLeft = player.x + 14;
         const footRight = player.x + player.w - 14;
         if (footRight > seg.x && footLeft < seg.x + seg.w) {
-          if (prevBottom <= gy + 12 && player.y + player.h >= gy && player.vy >= 0) {
-            player.y = gy - player.h;
+          if (
+            player.vy >= 0 &&
+            ((wasOnGround && player.y + player.h >= playerGroundY - 24) ||
+              (prevBottom <= playerGroundY + 12 && player.y + player.h >= playerGroundY))
+          ) {
+            player.y = playerGroundY - player.h;
             player.vy = 0;
             player.onGround = true;
             player.ridePlat = null;
@@ -238,7 +246,7 @@
       for (const feature of sidewalkHazards) {
         const overlaps = player.x + player.w - 12 > feature.x && player.x + 12 < feature.x + feature.w;
         if (!overlaps || !player.onGround) continue;
-        if (feature.type === 'snowbank' && player.y + player.h > gy - 25) {
+        if (feature.type === 'snowbank' && player.y + player.h > groundYAt(feature.x + feature.w * 0.5) - 25) {
           if (player.vx * player.facing > 0) {
             player.x = player.facing > 0 ? feature.x - player.w - 1 : feature.x + feature.w + 1;
             player.vx = -player.facing * 48;
@@ -252,7 +260,7 @@
         } else if (feature.type === 'cobbles' && feature.cooldown <= 0 && Math.abs(player.vx) > 60) {
           player.vx += (feature.dir || 1) * 95;
           feature.cooldown = 1.1;
-          spawnParticles(player.x + player.w * 0.5, gy - 3, 4, '#cbd5e1', 55, false);
+          spawnParticles(player.x + player.w * 0.5, groundYAt(player.x + player.w * 0.5) - 3, 4, '#cbd5e1', 55, false);
         }
         if (feature.cooldown > 0) feature.cooldown = Math.max(0, feature.cooldown - dt);
       }
@@ -264,7 +272,7 @@
         const footLeft = player.x + 16;
         const footRight = player.x + player.w - 16;
         for (const plat of platforms) {
-          const py = gy - plat.yOffset;
+          const py = groundYAt(plat.x) - plat.yOffset;
           if (footRight > plat.x && footLeft < plat.x + plat.w) {
             if (prevBottom <= py + 10 && player.y + player.h >= py) {
               player.y = py - player.h;
@@ -276,7 +284,7 @@
           }
         }
         for (const plat of streetEvents.eventPlatforms) {
-          const py = gy - plat.yOffset;
+          const py = groundYAt(plat.x) - plat.yOffset;
           if (footRight > plat.x && footLeft < plat.x + plat.w) {
             if (prevBottom <= py + 10 && player.y + player.h >= py) {
               player.y = py - player.h;
@@ -291,10 +299,10 @@
       // Construction Trench Fall Check
       for (const tr of trenches) {
         const pCenter = player.x + player.w * 0.5;
-        if (pCenter > tr.x && pCenter < tr.x + tr.w && player.y + player.h > gy + 36) {
+        if (pCenter > tr.x && pCenter < tr.x + tr.w && player.y + player.h > groundYAt(tr.x) + 36) {
           applyTreeDamage(18, 'FELL IN TRENCH!', 0);
           player.x = tr.x - player.w - 18;
-          player.y = gy - player.h;
+          player.y = groundYAt(tr.x) - player.h;
           player.vy = 0;
           player.onGround = true;
         }
@@ -311,10 +319,10 @@
           const healed = player.treeFullness - before;
           player.bonusPoints += 100;
           sfx.sfxCocoaHeal();
-          spawnParticles(stand.x + 32, gy - 45, 16, '#4ade80', 150, false);
+          spawnParticles(stand.x + 32, groundYAt(stand.x) - 45, 16, '#4ade80', 150, false);
           spawnFloatingText(
             stand.x + 32,
-            gy - 75,
+            groundYAt(stand.x) - 75,
             healed > 0 ? `☕ COCOA BOOST! +${healed}% TREE` : '☕ WARM COCOA! +100 PTS',
             '#4ade80'
           );
@@ -372,7 +380,7 @@
           if (
             player.x + player.w > car.roadX - carHalfW &&
             player.x < car.roadX + carHalfW &&
-            player.y + player.h > gy - 44
+            player.y + player.h > groundYAt(car.roadX) - 44
           ) {
             applyTreeDamage(28, 'HIT BY ONCOMING CAR!', -220);
           }
@@ -409,8 +417,8 @@
 
         w.vy += GRAVITY * dt;
         w.y += w.vy * dt;
-        if (w.y + w.h >= gy) {
-          w.y = gy - w.h;
+        if (w.y + w.h >= groundYAt(w.x)) {
+          w.y = groundYAt(w.x) - w.h;
           w.vy = 0;
           w.onGround = true;
         }
@@ -453,7 +461,7 @@
 
         if (
           dog.biteCooldown <= 0 &&
-          rectsOverlap(player.x + 6, player.y + 8, player.w - 12, player.h - 8, dog.x, gy - dog.h, dog.w, dog.h)
+          rectsOverlap(player.x + 6, player.y + 8, player.w - 12, player.h - 8, dog.x, groundYAt(dog.x) - dog.h, dog.w, dog.h)
         ) {
           dog.biteCooldown = 1.6;
           dog.barkTimer = 0.9;
@@ -476,7 +484,7 @@
           ped.dir = 1;
         }
 
-        if (rectsOverlap(player.x + 8, player.y + 6, player.w - 16, player.h - 6, ped.x + 3, gy - ped.h + 4, ped.w - 6, ped.h - 4)) {
+        if (rectsOverlap(player.x + 8, player.y + 6, player.w - 16, player.h - 6, ped.x + 3, groundYAt(ped.x) - ped.h + 4, ped.w - 6, ped.h - 4)) {
           applyTreeDamage(12, 'BUMPED COMMUTER!', -ped.dir * 150);
         }
       }
@@ -500,14 +508,14 @@
           hazard.throwTimer -= dt;
           if (hazard.throwTimer <= 0 && Math.abs(hazard.x - playerCenterX) < 460) {
             hazard.throwTimer = 2.1 + ((Math.floor(globalTime * 3) % 5) * 0.17);
-            thrownSnowballs.push({ x: hazard.x + (hazard.dir > 0 ? 20 : 0), y: gy - 40, vx: (playerCenterX < hazard.x ? -1 : 1) * (150 + hazard.speed * 0.25), vy: -205, r: 9 });
+            thrownSnowballs.push({ x: hazard.x + (hazard.dir > 0 ? 20 : 0), y: groundYAt(hazard.x) - 40, vx: (playerCenterX < hazard.x ? -1 : 1) * (150 + hazard.speed * 0.25), vy: -205, r: 9 });
           }
         }
         const isTree = hazard.type === 'treeCarrier';
         const hx = hazard.x + (hazard.dir < 0 && isTree ? 14 : 0);
         const hw = isTree ? hazard.w : (hazard.type === 'snowball' ? 38 * hazard.size : hazard.w);
         const hh = hazard.type === 'snowball' ? 38 * hazard.size : hazard.h;
-        const hy = gy - hh;
+        const hy = groundYAt(hazard.x) - hh;
         if (rectsOverlap(player.x + 10, player.y + 7, player.w - 20, player.h - 8, hx + 3, hy + 3, hw - 6, hh - 4) && hazard.cooldown <= 0) {
           hazard.cooldown = 1.05;
           if (hazard.type === 'treeCarrier') {
@@ -531,7 +539,7 @@
         if (rectsOverlap(player.x + 10, player.y + 8, player.w - 20, player.h - 10, ball.x - ball.r, ball.y - ball.r, ball.r * 2, ball.r * 2)) {
           applyTreeDamage(8, 'SNOWBALL TO THE TREE!', Math.sign(ball.vx) * 100);
           thrownSnowballs.splice(i, 1);
-        } else if (ball.y > gy + 10 || ball.x < cameraX - 120 || ball.x > cameraX + viewWidth + 200) {
+        } else if (ball.y > groundYAt(ball.x) + 10 || ball.x < cameraX - 120 || ball.x > cameraX + viewWidth + 200) {
           thrownSnowballs.splice(i, 1);
         }
       }
@@ -545,7 +553,7 @@
           if (haz.timer >= haz.period) {
             haz.active = true;
             haz.timer = 0;
-            haz.y = gy - haz.spawnYOffset;
+            haz.y = groundYAt(haz.x) - haz.spawnYOffset;
             haz.vy = 110;
           }
         } else {
@@ -555,9 +563,9 @@
           if (rectsOverlap(player.x + 8, player.y + 4, player.w - 16, player.h - 6, haz.x - 10, haz.y - 14, 20, 26)) {
             haz.active = false;
             applyTreeDamage(15, 'FALLING DEBRIS!', -110);
-          } else if (haz.y >= gy) {
+          } else if (haz.y >= groundYAt(haz.x)) {
             haz.active = false;
-            spawnParticles(haz.x, gy - 4, 8, haz.type === 'icicle' ? '#bae6fd' : '#d97706', 110, false);
+            spawnParticles(haz.x, groundYAt(haz.x) - 4, 8, haz.type === 'icicle' ? '#bae6fd' : '#d97706', 110, false);
           }
         }
       }
@@ -578,7 +586,7 @@
         if (
           rectsOverlap(
             player.x + 8, player.y + 6, player.w - 16, player.h - 8,
-            tram.x + 12, gy - tram.h + 12, tram.w - 24, tram.h - 12
+            tram.x + 12, groundYAt(tram.x) - tram.h + 12, tram.w - 24, tram.h - 12
           )
         ) {
           applyTreeDamage(20, 'CLIPPED BY TRAM!', (playerCenter < tramCenter ? -1 : 1) * 240);
@@ -590,7 +598,7 @@
       // --------------------------------------------------------------------------
       for (const piston of pistons) {
         piston.timer += dt;
-        const headY = gy - pistonHeadOffset(piston);
+        const headY = groundYAt(piston.x) - pistonHeadOffset(piston);
         if (
           rectsOverlap(
             player.x + 8, player.y + 4, player.w - 16, player.h - 6,
@@ -619,7 +627,7 @@
         if (
           rectsOverlap(
             player.x + 8, player.y + 6, player.w - 16, player.h - 8,
-            cart.x, gy - 46, 74, 46
+            cart.x, groundYAt(cart.x) - 46, 74, 46
           )
         ) {
           applyTreeDamage(14, 'HIT BY BARRIER CART!', -cart.dir * 210);
@@ -638,11 +646,11 @@
           const healed = player.treeFullness - before;
           player.bonusPoints += 50;
           sfx.sfxCocoaHeal();
-          spawnParticles(helper.x + 18, gy - 60 - helper.yOffset, 14, '#fde047', 150, false);
-          spawnParticles(helper.x + 18, gy - 60 - helper.yOffset, 10, '#f472b6', 150, false);
+          spawnParticles(helper.x + 18, groundYAt(helper.x) - 60 - helper.yOffset, 14, '#fde047', 150, false);
+          spawnParticles(helper.x + 18, groundYAt(helper.x) - 60 - helper.yOffset, 10, '#f472b6', 150, false);
           spawnFloatingText(
             helper.x + 18,
-            gy - 96 - helper.yOffset,
+            groundYAt(helper.x) - 96 - helper.yOffset,
             healed > 0 ? `🎉 NEIGHBOURS CHEER! +${healed}% TREE` : '🎉 NEIGHBOURS CHEER! +50 PTS',
             '#4ade80'
           );
@@ -654,7 +662,7 @@
       // --------------------------------------------------------------------------
       for (const b of baubles) {
         if (b.collected) continue;
-        const by = gy - b.yOffset + Math.sin(globalTime * 3.4 + b.bobPhase) * 5;
+        const by = groundYAt(b.x) - b.yOffset + Math.sin(globalTime * 3.4 + b.bobPhase) * 5;
         if (rectsOverlap(player.x, player.y, player.w, player.h, b.x - b.r, by - b.r, b.r * 2, b.r * 2)) {
           b.collected = true;
           player.collectedBaubles.push(b.color);
@@ -678,7 +686,7 @@
       // --------------------------------------------------------------------------
       for (const pickup of shieldPickups) {
         if (pickup.collected) continue;
-        const py = gy - pickup.yOffset + Math.sin(globalTime * 3 + pickup.bobPhase) * 5;
+        const py = groundYAt(pickup.x) - pickup.yOffset + Math.sin(globalTime * 3 + pickup.bobPhase) * 5;
         if (rectsOverlap(player.x, player.y, player.w, player.h, pickup.x - pickup.r, py - pickup.r, pickup.r * 2, pickup.r * 2)) {
           pickup.collected = true;
           player.shieldCharges += 1;
