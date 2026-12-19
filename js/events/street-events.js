@@ -169,6 +169,7 @@
       }
 
       document.getElementById('statTotalScore').textContent = formatScore(totalScore);
+      if (typeof refreshVictoryShareUi === 'function') refreshVictoryShareUi();
       // Keep the finale's stored subtitle in step so the results panel matches
       // the language chosen while the homecoming was still playing.
       if (typeof victorySequence !== 'undefined' && victorySequence) {
