@@ -4,14 +4,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createContext, html } = require('./helpers');
 
-test('victory screen offers share, copy-text, and share-image actions', () => {
-  for (const id of ['shareScoreBtn', 'copyScoreTextBtn', 'shareScoreImageBtn', 'shareScoreStatus']) {
+test('victory screen offers share and image-share actions (without a redundant copy button)', () => {
+  for (const id of ['shareScoreBtn', 'shareScoreImageBtn', 'shareScoreStatus']) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
+  assert.doesNotMatch(html, /id="copyScoreTextBtn"/);
   assert.match(html, /js\/rendering\/share-score\.js/);
 });
 
-test('share copy contains score, challenge difficulty, same seed, bauble count, star, and link', () => {
+test('share text contains score, challenge difficulty, same seed, bauble count, star, and link', () => {
   const { context } = createContext('current');
   context.location = { href: 'https://example.test/tinsel-timber' };
   context.__testSetShareState({ mode: 'seeded', seed: 'winter-route-42', difficulty: 'Hard' });
@@ -37,4 +38,47 @@ test('campaign shares identify the run as Campaign and invite a campaign rematch
   assert.match(data.text, /Seed: Campaign/);
   assert.match(data.text, /Take on the campaign and beat my score/);
   assert.doesNotMatch(data.text, /same seed/i);
+});
+
+test('image action passes the generated PNG to the native device share API', async () => {
+  const { context, elements } = createContext('current');
+  let sharedPayload;
+  const fakeDrawingContext = new Proxy({}, {
+    get(target, property) {
+      if (property in target) return target[property];
+      if (property === 'createLinearGradient' || property === 'createRadialGradient') {
+        return () => ({ addColorStop() {} });
+      }
+      return () => {};
+    },
+    set(target, property, value) {
+      target[property] = value;
+      return true;
+    }
+  });
+  context.document.createElement = tag => {
+    assert.equal(tag, 'canvas');
+    return {
+      width: 0,
+      height: 0,
+      getContext: () => fakeDrawingContext,
+      toDataURL: () => `data:image/png;base64,${Buffer.from('fake-png').toString('base64')}`
+    };
+  };
+  context.Blob = Blob;
+  context.File = File;
+  context.atob = atob;
+  context.Uint8Array = Uint8Array;
+  context.navigator.canShare = payload => Boolean(payload.files?.length);
+  context.navigator.share = payload => {
+    sharedPayload = payload;
+    return Promise.resolve();
+  };
+
+  elements.get('shareScoreImageBtn').dispatch('click');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sharedPayload.files[0].name, 'tinsel-timber-score.png');
+  assert.equal(sharedPayload.files[0].type, 'image/png');
+  assert.match(sharedPayload.text, /Score:/);
+  assert.equal(elements.get('shareScoreStatus').textContent, 'Ready to share — happy carrying!');
 });
