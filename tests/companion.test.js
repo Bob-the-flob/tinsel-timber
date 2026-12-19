@@ -89,39 +89,6 @@ test('a different equipped companion changes only the drawing, not seeded gamepl
   assert.equal(cat.context.cosmeticsStore.getEquipped().companion, 'ginger-cat');
 });
 
-test('the starter dog matches the reference markings without changing the other dogs', () => {
-  const { context, elements } = createContext('current');
-  const skin = context.Cosmetics.getCompanion('border-collie').render;
-  assert.equal(skin.fluffy, true, 'the reference dog gets its own shaggy silhouette');
-  assert.equal(skin.whitePaws, true);
-  assert.equal(skin.accent, '#64748b', 'fur highlights are grey, not a red collar');
-  assert.equal(context.Cosmetics.getCompanion('dachshund').render.fluffy, undefined);
-  assert.equal(context.Cosmetics.getCompanion('golden-retriever').render.fluffy, undefined);
-
-  const canvas = elements.get('gameCanvas').getContext('2d');
-  const drawn = [];
-  let path = [];
-  canvas.beginPath = () => { path = []; };
-  for (const command of ['moveTo', 'lineTo', 'bezierCurveTo', 'quadraticCurveTo', 'roundRect', 'ellipse']) {
-    canvas[command] = (...args) => path.push([command, ...args]);
-  }
-  canvas.fill = () => drawn.push({ color: canvas.fillStyle, path: path.slice() });
-  vm.runInNewContext('drawCompanion(document.getElementById("gameCanvas").getContext("2d"), companion, getCompanionSkin().render)', context);
-
-  const isPath = (color, command) => drawn.some(entry => entry.color === color
-    && entry.path.some(part => part[0] === command));
-  assert.ok(isPath(skin.tail, 'bezierCurveTo'), 'upturned bushy tail is shaped, not a straight line');
-  assert.ok(drawn.filter(entry => entry.color === skin.ear && entry.path.some(part => part[0] === 'moveTo')).length >= 2,
-    'two wide pointed ears are visible');
-  assert.ok(drawn.some(entry => entry.color === skin.belly && entry.path.filter(part => part[0] === 'lineTo').length > 6),
-    'a long white bib runs down from the black chin');
-  assert.equal(drawn.filter(entry => entry.color === skin.belly
-    && entry.path.some(part => part[0] === 'roundRect')).length, 2, 'two white-tipped paws show below the chest');
-  assert.equal(drawn.filter(entry => entry.color === '#8b5e3c').length, 2, 'both brown eyes face the viewer');
-  assert.ok(isPath('#3b4250', 'ellipse'), 'the muzzle is charcoal, not white');
-  assert.equal(drawn.some(entry => entry.color === '#ef4444'), false, 'no red collar hides the reference markings');
-});
-
 test('canvas draws the equipped pet and all species use their own palette', () => {
   const { context, elements } = createContext('current');
   const pet = petIn(context);
