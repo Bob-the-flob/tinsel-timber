@@ -53,7 +53,6 @@ function getVictoryShareData() {
 function refreshVictoryShareUi() {
   const labels = [
     ['shareScoreBtn', 'share.shareBtn'],
-    ['copyScoreTextBtn', 'share.copyBtn'],
     ['shareScoreImageBtn', 'share.imageBtn']
   ];
   for (const [id, key] of labels) {
@@ -67,29 +66,6 @@ function refreshVictoryShareUi() {
 function setVictoryShareStatus(key) {
   const status = document.getElementById('shareScoreStatus');
   if (status) status.textContent = tr(key);
-}
-
-async function copyVictoryShareText() {
-  const data = getVictoryShareData();
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(data.text);
-    } else {
-      const input = document.createElement('textarea');
-      input.value = data.text;
-      input.setAttribute('readonly', '');
-      input.style.position = 'fixed';
-      input.style.opacity = '0';
-      document.body.appendChild(input);
-      input.select();
-      const copied = document.execCommand('copy');
-      input.remove();
-      if (!copied) throw new Error('Clipboard copy was not available');
-    }
-    setVictoryShareStatus('share.copied');
-  } catch (error) {
-    setVictoryShareStatus('share.copyFailed');
-  }
 }
 
 function drawShareCarrier(c, centerX, footY, carrierIndex) {
@@ -187,39 +163,42 @@ function createVictoryShareCanvas(data) {
 }
 
 function canvasToPngBlob(canvas) {
-  return new Promise((resolve, reject) => {
-    if (typeof canvas.toBlob === 'function') {
-      canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Could not export the image')), 'image/png');
-      return;
-    }
-    try {
-      const dataUrl = canvas.toDataURL('image/png');
-      const binary = atob(dataUrl.split(',')[1]);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      resolve(new Blob([bytes], { type: 'image/png' }));
-    } catch (error) {
-      reject(error);
-    }
-  });
+  // Convert synchronously so the native share call can still use the click's
+  // transient user activation (some mobile browsers reject delayed share calls).
+  const dataUrl = canvas.toDataURL('image/png');
+  const binary = atob(dataUrl.split(',')[1]);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: 'image/png' });
 }
 
 async function shareVictoryImage() {
   try {
     const data = getVictoryShareData();
     const canvas = createVictoryShareCanvas(data);
-    const blob = await canvasToPngBlob(canvas);
+    const blob = canvasToPngBlob(canvas);
     const file = typeof File === 'function'
       ? new File([blob], 'tinsel-timber-score.png', { type: 'image/png' })
       : null;
-    if (file && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({
-        title: tr('share.cardTitle'),
-        text: data.text,
-        files: [file]
-      });
-      setVictoryShareStatus('share.shared');
-      return;
+    const canTryNativeShare = file && typeof navigator.share === 'function'
+      && (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] }));
+
+    if (canTryNativeShare) {
+      try {
+        // Call share before the first await so the device share sheet opens from
+        // this tap wherever the browser supports sharing image files.
+        const shareRequest = navigator.share({
+          title: tr('share.cardTitle'),
+          text: data.text,
+          files: [file]
+        });
+        await shareRequest;
+        setVictoryShareStatus('share.shared');
+        return;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+        // Unsupported file sharing falls through to a normal PNG download.
+      }
     }
 
     const link = document.createElement('a');
@@ -229,14 +208,13 @@ async function shareVictoryImage() {
     window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     setVictoryShareStatus('share.downloaded');
   } catch (error) {
-    if (error && error.name === 'AbortError') return;
     setVictoryShareStatus('share.imageFailed');
   }
 }
 
 async function shareVictoryScore() {
   const data = getVictoryShareData();
-  if (navigator.share) {
+  if (typeof navigator.share === 'function') {
     try {
       await navigator.share({ title: tr('share.cardTitle'), text: data.text });
       setVictoryShareStatus('share.shared');
@@ -245,9 +223,8 @@ async function shareVictoryScore() {
       if (error && error.name === 'AbortError') return;
     }
   }
-  await copyVictoryShareText();
+  setVictoryShareStatus('share.unsupported');
 }
 
 document.getElementById('shareScoreBtn')?.addEventListener('click', shareVictoryScore);
-document.getElementById('copyScoreTextBtn')?.addEventListener('click', copyVictoryShareText);
 document.getElementById('shareScoreImageBtn')?.addEventListener('click', shareVictoryImage);
