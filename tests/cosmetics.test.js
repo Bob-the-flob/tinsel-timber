@@ -14,16 +14,21 @@ function fakeStorage(initial) {
   };
 }
 
-test('the cosmetic catalog covers eight outfits and eight trees priced by rarity', () => {
+test('the cosmetic catalog covers outfits, trees, and companions priced by rarity', () => {
   assert.equal(Cosmetics.OUTFITS.length, 8);
   assert.equal(Cosmetics.TREES.length, 8);
+  assert.equal(Cosmetics.COMPANIONS.length, 8);
+  assert.equal(Cosmetics.COMPANIONS[0].id, Cosmetics.DEFAULT_COMPANION_ID);
+  assert.equal(Cosmetics.COMPANIONS[0].render.species, 'dog');
+  assert.equal(Cosmetics.COMPANIONS[0].render.body, '#1f2937');
+  assert.equal(Cosmetics.COMPANIONS[0].render.belly, '#f8fafc');
 
-  const ids = [...Cosmetics.OUTFITS, ...Cosmetics.TREES].map(item => item.id);
+  const ids = [...Cosmetics.OUTFITS, ...Cosmetics.TREES, ...Cosmetics.COMPANIONS].map(item => item.id);
   assert.equal(new Set(ids).size, ids.length, 'cosmetic ids must be unique');
 
   const rarityRank = { Free: 0, Common: 1, Uncommon: 2, Rare: 3, Epic: 4 };
-  for (const catalog of [Cosmetics.OUTFITS, Cosmetics.TREES]) {
-    assert.equal(catalog[0].cost, 0, 'the classic default look is free');
+  for (const catalog of [Cosmetics.OUTFITS, Cosmetics.TREES, Cosmetics.COMPANIONS]) {
+    assert.equal(catalog[0].cost, 0, 'the default look is free');
     for (const item of catalog) {
       assert.ok(item.name && item.blurb, `${item.id} needs a name and blurb`);
       assert.ok(rarityRank[item.rarity] !== undefined, `${item.id} has a known rarity`);
@@ -59,8 +64,18 @@ test('the cosmetic catalog covers eight outfits and eight trees priced by rarity
     assert.ok(tree.render.size > 0);
   }
 
+  // Companions contain drawing data only, including distinct silhouettes.
+  assert.ok(new Set(Cosmetics.COMPANIONS.map(pal => pal.render.species)).size >= 5);
+  for (const pal of Cosmetics.COMPANIONS) {
+    for (const key of ['body', 'belly', 'ear', 'tail', 'accent']) {
+      assert.match(pal.render[key], /^#[0-9a-f]{6}$/i, `${pal.id}.${key} is a hex colour`);
+    }
+    assert.ok(pal.render.size > 0);
+    assert.equal(Cosmetics.getCost(pal.id), pal.cost);
+  }
+
   // Cosmetics are presentational only — no stats ride along on a skin.
-  for (const item of [...Cosmetics.OUTFITS, ...Cosmetics.TREES]) {
+  for (const item of [...Cosmetics.OUTFITS, ...Cosmetics.TREES, ...Cosmetics.COMPANIONS]) {
     for (const banned of ['damage', 'speed', 'hitbox', 'collision', 'score', 'physics']) {
       assert.equal(item[banned], undefined, `${item.id} must not carry ${banned}`);
     }
@@ -72,8 +87,8 @@ test('unlocks, equipped skins, and the bauble jar persist on the device', () => 
   const store = Cosmetics.createStore(storage);
 
   assert.equal(store.getBank(), 0);
-  assert.deepEqual(store.getUnlocked(), ['classic-jacket', 'norway-spruce']);
-  assert.deepEqual(store.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce' });
+  assert.deepEqual(store.getUnlocked(), ['classic-jacket', 'norway-spruce', 'border-collie']);
+  assert.deepEqual(store.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'border-collie' });
 
   assert.equal(store.credit(60), 60);
   const bought = store.buy('christmas-jumper'); // costs 15
@@ -122,13 +137,61 @@ test('equipping is limited to unlocked cosmetics', () => {
   assert.equal(store.isUnlocked('elf-costume'), true, 're-equipping never re-buys');
 });
 
+test('older saves gain the default dog without losing their jar, outfit, or tree', () => {
+  const storage = fakeStorage({
+    [Cosmetics.STORAGE_KEY]: JSON.stringify({
+      bank: 42,
+      unlocked: ['classic-jacket', 'norway-spruce', 'elf-costume', 'blue-spruce'],
+      outfit: 'elf-costume',
+      tree: 'blue-spruce'
+    })
+  });
+  const store = Cosmetics.createStore(storage);
+  assert.equal(store.getBank(), 42);
+  assert.deepEqual(store.getEquipped(), { outfit: 'elf-costume', tree: 'blue-spruce', companion: 'border-collie' });
+  assert.equal(store.isUnlocked('border-collie'), true);
+  assert.equal(store.isUnlocked('elf-costume'), true);
+  assert.equal(store.isUnlocked('blue-spruce'), true);
+  assert.equal(store.credit(1), 43);
+  assert.equal(Cosmetics.createStore(storage).getEquipped().companion, 'border-collie');
+
+  // Reject tampered IDs and an equipped pal that hasn't been unlocked.
+  const tampered = Cosmetics.createStore(fakeStorage({
+    [Cosmetics.STORAGE_KEY]: JSON.stringify({
+      unlocked: ['not-a-skin', 'ginger-cat', 'ginger-cat'],
+      companion: 'red-fox',
+      outfit: 'ginger-cat',
+      tree: 'not-a-skin'
+    })
+  }));
+  assert.deepEqual(tampered.getUnlocked(), ['classic-jacket', 'norway-spruce', 'border-collie', 'ginger-cat']);
+  assert.deepEqual(tampered.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'border-collie' });
+});
+
+test('companion purchases auto-equip, persist, and do not change the other categories', () => {
+  const storage = fakeStorage();
+  const store = Cosmetics.createStore(storage);
+  assert.equal(store.equip('ginger-cat').reason, 'not_unlocked');
+  assert.equal(store.buy('ginger-cat').reason, 'insufficient_funds');
+  store.credit(40);
+  assert.equal(store.buy('ginger-cat').ok, true);
+  assert.equal(store.getBank(), 25);
+  assert.deepEqual(store.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'ginger-cat' });
+  assert.equal(store.buy('ginger-cat').reason, 'already_unlocked');
+  assert.equal(store.equip('border-collie').ok, true);
+  assert.equal(store.getEquipped().companion, 'border-collie');
+  assert.equal(store.equip('ginger-cat').ok, true);
+  assert.equal(Cosmetics.createStore(storage).getEquipped().companion, 'ginger-cat');
+  assert.equal(Cosmetics.createStore(storage).getBank(), 25);
+});
+
 test('blocked or corrupt storage falls back to a safe in-memory wardrobe', () => {
   const corrupt = Cosmetics.createStore({
     getItem: () => '{not-json',
     setItem: () => {}
   });
   assert.equal(corrupt.getBank(), 0);
-  assert.deepEqual(corrupt.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce' });
+  assert.deepEqual(corrupt.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'border-collie' });
   corrupt.credit(10);
   assert.equal(corrupt.getBank(), 10, 'the in-memory jar still works');
 
@@ -155,8 +218,17 @@ test('wardrobe opens from the title screen, lists the catalog, and buys with ban
   // The catalog is rendered from the cosmetics module.
   assert.equal(elements.get('wName-santa-costume').textContent, 'Santa Costumes');
   assert.equal(elements.get('wName-tall-tree').textContent, 'Extremely Tall Tree');
+  assert.equal(elements.get('wName-border-collie').textContent, 'Black & White Dog');
+  assert.equal(elements.get('wName-ginger-cat').textContent, 'Ginger Cat');
   assert.equal(elements.get('wMeta-christmas-jumper').textContent, 'Common · 🔮 15');
+  assert.equal(elements.get('wMeta-ginger-cat').textContent, 'Common · 🔮 15');
   assert.equal(elements.get('wAct-classic-jacket').classList.contains('is-equipped'), true);
+  assert.equal(elements.get('wAct-border-collie').textContent, '✓ Following');
+  for (const pal of Cosmetics.COMPANIONS) {
+    assert.equal(elements.get(`wName-${pal.id}`).textContent, pal.name);
+    assert.ok(elements.get(`wAct-${pal.id}`).textContent, `${pal.id} has an action`);
+    assert.ok(elements.get(`wSwatch-${pal.id}`).context, `${pal.id} previews its actual art`);
+  }
 
   // An empty jar cannot buy anything.
   const locked = elements.get('wAct-christmas-jumper');
@@ -180,17 +252,29 @@ test('wardrobe opens from the title screen, lists the catalog, and buys with ban
   assert.equal(elements.get('wCard-christmas-jumper').classList.contains('is-equipped'), true);
   assert.match(elements.get('wardrobeBtn').textContent, /🔮 35/);
 
-  // The equipped outfit drives the carrier artwork.
+  // A newly bought pal starts following immediately and can be swapped back.
+  elements.get('wAct-ginger-cat').dispatch('click');
+  assert.equal(context.cosmeticsStore.getBank(), 20);
+  assert.equal(context.cosmeticsStore.getEquipped().companion, 'ginger-cat');
+  assert.equal(elements.get('wCard-ginger-cat').classList.contains('is-equipped'), true);
+  assert.equal(elements.get('wAct-ginger-cat').textContent, '✓ Following');
+  assert.equal(elements.get('wAct-border-collie').textContent, 'Follow me');
+  elements.get('wAct-border-collie').dispatch('click');
+  assert.equal(context.cosmeticsStore.getEquipped().companion, 'border-collie');
+  assert.equal(context.cosmeticsStore.getBank(), 20, 're-equipping never re-buys');
+
+  // The equipped skins drive the carriers, tree and follower artwork.
   assert.equal(vm.runInNewContext('getCarrierStyle(0).jacket', context), '#b91c1c');
   assert.equal(vm.runInNewContext('getTreeSkin().id', context), 'norway-spruce');
+  assert.equal(vm.runInNewContext('getCompanionSkin().id', context), 'border-collie');
 });
 
-test('every outfit and tree variety renders cleanly in play and on the results tree', () => {
+test('every outfit, tree and companion renders cleanly in play and on the results tree', () => {
   const { elements, context, frameQueue } = createContext('current');
   elements.get('startBtn').dispatch('click');
   context.cosmeticsStore.credit(10000);
 
-  for (const item of [...Cosmetics.OUTFITS, ...Cosmetics.TREES]) {
+  for (const item of [...Cosmetics.OUTFITS, ...Cosmetics.TREES, ...Cosmetics.COMPANIONS]) {
     if (context.cosmeticsStore.isUnlocked(item.id)) {
       assert.equal(context.cosmeticsStore.equip(item.id).ok, true, `equip ${item.id}`);
     } else {
@@ -207,7 +291,8 @@ test('every outfit and tree variety renders cleanly in play and on the results t
   }
 
   // All cosmetics are affordable after the big credit; nothing was left locked.
-  assert.equal(context.cosmeticsStore.getUnlocked().length, Cosmetics.OUTFITS.length + Cosmetics.TREES.length);
+  assert.equal(context.cosmeticsStore.getUnlocked().length,
+    Cosmetics.OUTFITS.length + Cosmetics.TREES.length + Cosmetics.COMPANIONS.length);
 });
 
 test('a lost run banks its collected baubles', () => {

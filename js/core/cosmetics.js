@@ -1,7 +1,9 @@
-/* Cosmetic unlocks: carrier outfits and tree varieties bought with banked baubles.
-   Purely visual — every skin keeps identical collision boxes, physics, damage,
-   and scoring. Unlocks, the equipped skins, and the bauble jar live in this
-   device's localStorage (with an in-memory fallback when storage is blocked). */
+/* Cosmetic unlocks: carrier outfits, tree varieties and companion pals bought
+   with banked baubles. Purely visual — every skin keeps identical collision
+   boxes, physics, damage, and scoring. The companion is flavour only: it has
+   no hitbox, deals no damage and never touches the player's physics. Unlocks,
+   the equipped skins, and the bauble jar live in this device's localStorage
+   (with an in-memory fallback when storage is blocked). */
 (function (root, factory) {
   const cosmetics = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = cosmetics;
@@ -208,8 +210,147 @@
     })
   ]);
 
+  // Companion pals: a small creature that trots along behind the carriers.
+  // Purely cosmetic — the follower has no hitbox, deals no damage, collects
+  // nothing and never alters the player's physics, scoring or seeded layout.
+  // `render` only drives canvas art: species picks the silhouette (ears, tail,
+  // gait), the colours paint it, and `size` scales the drawing.
+  const COMPANIONS = Object.freeze([
+    Object.freeze({
+      id: 'border-collie',
+      name: 'Black & White Dog',
+      blurb: 'A loyal black and white dog who trots along behind you, tail wagging.',
+      cost: 0,
+      rarity: 'Free',
+      render: Object.freeze({
+        species: 'dog',
+        whitePaws: true,
+        body: '#1f2937',
+        belly: '#f8fafc',
+        ear: '#111827',
+        tail: '#1f2937',
+        accent: '#ef4444',
+        size: 1
+      })
+    }),
+    Object.freeze({
+      id: 'ginger-cat',
+      name: 'Ginger Cat',
+      blurb: 'A smug ginger cat who follows at her own pace — mostly.',
+      cost: 15,
+      rarity: 'Common',
+      render: Object.freeze({
+        species: 'cat',
+        body: '#f59e0b',
+        belly: '#fef3c7',
+        ear: '#b45309',
+        tail: '#f59e0b',
+        accent: '#22c55e',
+        size: 0.85
+      })
+    }),
+    Object.freeze({
+      id: 'snow-rabbit',
+      name: 'Snow Rabbit',
+      blurb: 'A fluffy white rabbit who hops along in the snow.',
+      cost: 25,
+      rarity: 'Common',
+      render: Object.freeze({
+        species: 'rabbit',
+        body: '#f8fafc',
+        belly: '#e2e8f0',
+        ear: '#f9a8d4',
+        tail: '#ffffff',
+        accent: '#38bdf8',
+        size: 0.9
+      })
+    }),
+    Object.freeze({
+      id: 'dachshund',
+      name: 'Dachshund',
+      blurb: 'A long, low sausage dog with very determined little legs.',
+      cost: 40,
+      rarity: 'Uncommon',
+      render: Object.freeze({
+        species: 'dog',
+        long: true,
+        body: '#92400e',
+        belly: '#fde68a',
+        ear: '#78350f',
+        tail: '#92400e',
+        accent: '#2563eb',
+        size: 0.8
+      })
+    }),
+    Object.freeze({
+      id: 'penguin-pal',
+      name: 'Penguin Pal',
+      blurb: 'A waddling penguin chick who keeps up with surprising enthusiasm.',
+      cost: 55,
+      rarity: 'Uncommon',
+      render: Object.freeze({
+        species: 'penguin',
+        body: '#1e293b',
+        belly: '#f8fafc',
+        ear: '#1e293b',
+        tail: '#1e293b',
+        accent: '#f59e0b',
+        size: 0.95
+      })
+    }),
+    Object.freeze({
+      id: 'reindeer-calf',
+      name: 'Reindeer Calf',
+      blurb: 'A baby reindeer with tiny antlers and a very shiny nose.',
+      cost: 75,
+      rarity: 'Rare',
+      render: Object.freeze({
+        species: 'reindeer',
+        body: '#b45309',
+        belly: '#fef3c7',
+        ear: '#92400e',
+        tail: '#92400e',
+        accent: '#ef4444',
+        size: 1.05
+      })
+    }),
+    Object.freeze({
+      id: 'red-fox',
+      name: 'Red Fox',
+      blurb: 'A sly red fox with a magnificent brush of a tail.',
+      cost: 90,
+      rarity: 'Rare',
+      render: Object.freeze({
+        species: 'fox',
+        body: '#ea580c',
+        belly: '#fff7ed',
+        ear: '#7c2d12',
+        tail: '#ea580c',
+        accent: '#f8fafc',
+        size: 1
+      })
+    }),
+    Object.freeze({
+      id: 'golden-retriever',
+      name: 'Golden Retriever',
+      blurb: 'The goodest golden boy. Carries nothing, judges no one.',
+      cost: 120,
+      rarity: 'Epic',
+      render: Object.freeze({
+        species: 'dog',
+        body: '#d97706',
+        belly: '#fef3c7',
+        ear: '#b45309',
+        tail: '#fbbf24',
+        accent: '#dc2626',
+        size: 1.1
+      })
+    })
+  ]);
+
   const DEFAULT_OUTFIT_ID = 'classic-jacket';
   const DEFAULT_TREE_ID = 'norway-spruce';
+  const DEFAULT_COMPANION_ID = 'border-collie';
 
   function getOutfit(id) {
     return OUTFITS.find(item => item.id === id) || null;
@@ -219,19 +360,26 @@
     return TREES.find(item => item.id === id) || null;
   }
 
+  function getCompanion(id) {
+    return COMPANIONS.find(item => item.id === id) || null;
+  }
+
   function getCost(id) {
     const outfit = getOutfit(id);
     if (outfit) return outfit.cost;
     const tree = getTree(id);
-    return tree ? tree.cost : null;
+    if (tree) return tree.cost;
+    const companion = getCompanion(id);
+    return companion ? companion.cost : null;
   }
 
   function sanitizeState(raw) {
     const state = {
       bank: 0,
-      unlocked: [DEFAULT_OUTFIT_ID, DEFAULT_TREE_ID],
+      unlocked: [DEFAULT_OUTFIT_ID, DEFAULT_TREE_ID, DEFAULT_COMPANION_ID],
       outfit: DEFAULT_OUTFIT_ID,
-      tree: DEFAULT_TREE_ID
+      tree: DEFAULT_TREE_ID,
+      companion: DEFAULT_COMPANION_ID
     };
     if (!raw || typeof raw !== 'object') return state;
 
@@ -240,12 +388,15 @@
 
     const unlocked = Array.isArray(raw.unlocked) ? raw.unlocked : [];
     for (const id of unlocked) {
-      if ((getOutfit(id) || getTree(id)) && !state.unlocked.includes(id)) {
+      if ((getOutfit(id) || getTree(id) || getCompanion(id)) && !state.unlocked.includes(id)) {
         state.unlocked.push(id);
       }
     }
     if (getOutfit(raw.outfit) && state.unlocked.includes(raw.outfit)) state.outfit = raw.outfit;
     if (getTree(raw.tree) && state.unlocked.includes(raw.tree)) state.tree = raw.tree;
+    // Saves from before companions existed have no `companion` field; the
+    // default black & white dog above is their companion.
+    if (getCompanion(raw.companion) && state.unlocked.includes(raw.companion)) state.companion = raw.companion;
     return state;
   }
 
@@ -295,7 +446,8 @@
         bank: state.bank,
         unlocked: state.unlocked,
         outfit: state.outfit,
-        tree: state.tree
+        tree: state.tree,
+        companion: state.companion
       }));
     }
 
@@ -312,7 +464,7 @@
     }
 
     function getEquipped() {
-      return { outfit: state.outfit, tree: state.tree };
+      return { outfit: state.outfit, tree: state.tree, companion: state.companion };
     }
 
     function credit(amount) {
@@ -331,16 +483,18 @@
       state.bank -= cost;
       state.unlocked.push(id);
       if (getOutfit(id)) state.outfit = id;
-      else state.tree = id;
+      else if (getTree(id)) state.tree = id;
+      else state.companion = id;
       persist();
       return { ok: true, bank: state.bank };
     }
 
     function equip(id) {
-      if (!getOutfit(id) && !getTree(id)) return { ok: false, reason: 'unknown_item' };
+      if (!getOutfit(id) && !getTree(id) && !getCompanion(id)) return { ok: false, reason: 'unknown_item' };
       if (!isUnlocked(id)) return { ok: false, reason: 'not_unlocked' };
       if (getOutfit(id)) state.outfit = id;
-      else state.tree = id;
+      else if (getTree(id)) state.tree = id;
+      else state.companion = id;
       persist();
       return { ok: true };
     }
@@ -356,7 +510,11 @@
     };
   }
 
-  return { STORAGE_KEY, OUTFITS, TREES, DEFAULT_OUTFIT_ID, DEFAULT_TREE_ID, getOutfit, getTree, getCost, createStore };
+  return {
+    STORAGE_KEY, OUTFITS, TREES, COMPANIONS,
+    DEFAULT_OUTFIT_ID, DEFAULT_TREE_ID, DEFAULT_COMPANION_ID,
+    getOutfit, getTree, getCompanion, getCost, createStore
+  };
 });
 
 // Browser singleton (also visible to the DOM-free test harness). Node tests can
@@ -380,4 +538,9 @@ function getCarrierStyle(index) {
 function getTreeSkin() {
   const equipped = cosmeticsStore.getEquipped().tree;
   return Cosmetics.getTree(equipped) || Cosmetics.TREES[0];
+}
+
+function getCompanionSkin() {
+  const equipped = cosmeticsStore.getEquipped().companion;
+  return Cosmetics.getCompanion(equipped) || Cosmetics.COMPANIONS[0];
 }

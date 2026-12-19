@@ -63,6 +63,17 @@
       elapsedTime: 0
     };
 
+    // Screen-only follower pose: not in the entity or collision lists. Its skin
+    // is read from cosmeticsStore when painted, never used by the simulation.
+    const companion = {
+      x: 120,
+      y: 0,
+      dir: 1,
+      step: 0,
+      time: 0,
+      moving: false
+    };
+
     // Portrait screens are narrow, so the side-scrolling level would show only a
     // sliver of each stretch. In portrait the game is drawn at a minimum logical
     // width and scaled down to fit, so the layout stays playable. Landscape is
@@ -87,6 +98,7 @@
         const newGroundY = viewHeight - (viewHeight < 460 ? 78 : BASE_GROUND_OFFSET);
         if (Math.abs((player.y + player.h) - prevGroundY) < 20) {
           player.y = newGroundY - player.h;
+          companion.y += newGroundY - prevGroundY;
         }
       }
     }

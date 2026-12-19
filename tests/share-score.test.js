@@ -26,6 +26,7 @@ test('share text contains score, challenge difficulty, same seed, bauble count, 
   assert.match(data.text, /same seed: winter-route-42/i);
   assert.match(data.text, /Baubles: 0\/75/);
   assert.match(data.text, /Golden star: Not this time/);
+  assert.match(data.text, /Companion: Black & White Dog/);
   assert.equal(data.text.split('\n').at(-1), data.shareUrl);
 });
 
@@ -43,7 +44,8 @@ test('campaign shares identify the run as Campaign and invite a campaign rematch
 test('image action passes the generated PNG to the native device share API', async () => {
   const { context, elements } = createContext('current');
   let sharedPayload;
-  const fakeDrawingContext = new Proxy({}, {
+  const paintedText = [];
+  const fakeDrawingContext = new Proxy({ fillText: text => paintedText.push(text) }, {
     get(target, property) {
       if (property in target) return target[property];
       if (property === 'createLinearGradient' || property === 'createRadialGradient') {
@@ -74,11 +76,17 @@ test('image action passes the generated PNG to the native device share API', asy
     sharedPayload = payload;
     return Promise.resolve();
   };
+  context.cosmeticsStore.credit(15);
+  assert.equal(context.cosmeticsStore.buy('ginger-cat').ok, true);
 
   elements.get('shareScoreImageBtn').dispatch('click');
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(sharedPayload.files[0].name, 'tinsel-timber-score.png');
   assert.equal(sharedPayload.files[0].type, 'image/png');
   assert.match(sharedPayload.text, /Score:/);
+  assert.match(sharedPayload.text, /Companion: Ginger Cat/);
+  assert.ok(paintedText.some(line => line.includes('Companion: Ginger Cat')), 'the score image names the equipped pet');
+  assert.ok(paintedText.some(line => line.includes('Outfit: Classic Winter Jackets')), 'the score image names the outfit');
+  assert.ok(paintedText.some(line => line.includes('Tree: Traditional Norway Spruce')), 'the score image names the tree');
   assert.equal(elements.get('shareScoreStatus').textContent, 'Ready to share — happy carrying!');
 });

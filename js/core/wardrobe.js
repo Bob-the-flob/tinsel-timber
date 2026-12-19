@@ -1,8 +1,8 @@
 // 13. WARDROBE — COSMETIC UNLOCKS PAID FOR WITH BANKED BAUBLES
     // ----------------------------------------------------------------------------
-    // Title-screen shop for purely visual carrier outfits and tree varieties.
-    // Buying or equipping never changes physics, hitboxes, damage, or scoring;
-    // unlocks and the equipped pair persist in this device's localStorage.
+    // Title-screen shop for purely visual carrier outfits, tree varieties and
+    // companion pals. Buying or equipping never changes physics, hitboxes,
+    // damage or scoring; unlocks and the equipped looks persist on this device.
 
     function refreshWardrobeButton() {
       const btn = document.getElementById('wardrobeBtn');
@@ -18,19 +18,26 @@
           : tr('wardrobe.bankMany', { bank: formatScore(bank) });
       }
 
-      const renderItems = (catalog) => {
+      const equipped = cosmeticsStore.getEquipped();
+      const renderItems = (catalog, category) => {
         for (const item of catalog) {
           const unlocked = cosmeticsStore.isUnlocked(item.id);
-          const equipped = cosmeticsStore.getEquipped();
-          const category = Cosmetics.getOutfit(item.id) ? 'outfit' : 'tree';
           const isEquipped = equipped[category] === item.id;
 
           const swatch = document.getElementById(`wSwatch-${item.id}`);
           if (swatch) {
-            const colors = category === 'outfit'
-              ? [item.carriers[0].jacket, item.carriers[0].trim]
-              : [item.render.foliage[3], item.render.foliage[0]];
-            swatch.style.background = `linear-gradient(135deg, ${colors[0]} 0%, ${colors[0]} 50%, ${colors[1]} 50%, ${colors[1]} 100%)`;
+            if (category === 'companion') {
+              const preview = swatch.getContext('2d');
+              if (preview) {
+                preview.clearRect(0, 0, swatch.width, swatch.height);
+                drawCompanion(preview, { x: swatch.width / 2, y: swatch.height - 5, dir: 1, step: 1, time: 0, moving: false }, item.render);
+              }
+            } else {
+              const colors = category === 'outfit'
+                ? [item.carriers[0].jacket, item.carriers[0].trim]
+                : [item.render.foliage[3], item.render.foliage[0]];
+              swatch.style.background = `linear-gradient(135deg, ${colors[0]} 0%, ${colors[0]} 50%, ${colors[1]} 50%, ${colors[1]} 100%)`;
+            }
           }
 
           const name = document.getElementById(`wName-${item.id}`);
@@ -52,11 +59,11 @@
             action.classList.remove(stateClass);
           }
           if (isEquipped) {
-            action.textContent = tr('wardrobe.actionWorn');
+            action.textContent = tr(category === 'companion' ? 'wardrobe.actionFollowing' : 'wardrobe.actionWorn');
             action.classList.add('is-equipped');
             action.disabled = true;
           } else if (unlocked) {
-            action.textContent = tr('wardrobe.actionWear');
+            action.textContent = tr(category === 'companion' ? 'wardrobe.actionFollow' : 'wardrobe.actionWear');
             action.classList.add('is-ready');
             action.disabled = false;
           } else if (bank >= item.cost) {
@@ -71,8 +78,9 @@
         }
       };
 
-      renderItems(Cosmetics.OUTFITS);
-      renderItems(Cosmetics.TREES);
+      renderItems(Cosmetics.OUTFITS, 'outfit');
+      renderItems(Cosmetics.TREES, 'tree');
+      renderItems(Cosmetics.COMPANIONS, 'companion');
     }
 
     function setWardrobeMessage(text) {
@@ -130,5 +138,6 @@
 
     for (const item of Cosmetics.OUTFITS) wireWardrobeItem(item);
     for (const item of Cosmetics.TREES) wireWardrobeItem(item);
+    for (const item of Cosmetics.COMPANIONS) wireWardrobeItem(item);
 
     refreshWardrobeButton();

@@ -355,6 +355,12 @@
       // 14B. Random street event entities (sleigh, carollers, sledge, plough, …)
       drawStreetEvents(ctx, gy);
 
+      // 14C. Cosmetic follower, drawn behind the carriers. It is not part of
+      // `dogs` or any other enemy/collectible list and cannot affect a run.
+      if (companion.x >= cameraX - 70 && companion.x <= cameraX + viewWidth + 70) {
+        drawCompanion(ctx, companion, getCompanionSkin().render);
+      }
+
       // 15. Player Duo + Horizontal Christmas Tree
       drawPlayerAndTree(ctx, player);
 

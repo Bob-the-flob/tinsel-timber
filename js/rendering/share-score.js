@@ -30,6 +30,7 @@ function getVictoryShareData() {
     `${tr('share.seed')}: ${seedLabel}`,
     `${tr('share.baubles')}: ${player.collectedBaubles.length}/${baubles.length}`,
     `${tr('share.star')}: ${score.isPerfect ? tr('share.starYes') : tr('share.starNo')}`,
+    `${tr('share.companion')}: ${getCosmeticName(getCompanionSkin())}`,
     '',
     challenge,
     shareUrl
@@ -134,6 +135,12 @@ function createVictoryShareCanvas(data) {
     data.collectedBaubles, data.hasGoldenStar, { lightsOn: true, lightTime: 0 });
   drawShareCarrier(c, 292, 625, 0);
   drawShareCarrier(c, 908, 625, 1);
+  // The score portrait includes the actual pet from the run, not a hostile dog.
+  c.save();
+  c.translate(155, 625);
+  c.scale(2, 2);
+  drawCompanion(c, { x: 0, y: 0, dir: 1, step: 0, time: 0, moving: false }, getCompanionSkin().render);
+  c.restore();
 
   c.fillStyle = 'rgba(15, 23, 42, 0.9)';
   c.strokeStyle = 'rgba(255, 255, 255, 0.22)';
@@ -148,17 +155,18 @@ function createVictoryShareCanvas(data) {
   c.fillText(`${tr('share.star')}: ${data.hasGoldenStar ? tr('share.starYes') : tr('share.starNo')}`, 850, 713);
 
   const equipped = cosmeticsStore.getEquipped();
-  const outfitName = getCosmeticName(equipped.outfit);
-  const treeName = getCosmeticName(equipped.tree);
+  const outfitName = getCosmeticName(Cosmetics.getOutfit(equipped.outfit));
+  const treeName = getCosmeticName(Cosmetics.getTree(equipped.tree));
+  const companionName = getCosmeticName(getCompanionSkin());
   c.fillStyle = '#cbd5e1';
   c.font = '600 17px system-ui, sans-serif';
   c.fillText(`${tr('share.outfit')}: ${outfitName}   ·   ${tr('share.tree')}: ${treeName}`, 600, 746, 1020);
-  c.fillStyle = '#cbd5e1';
+  c.fillText(`${tr('share.companion')}: ${companionName}`, 600, 773, 1020);
   c.font = '600 14px system-ui, sans-serif';
-  c.fillText(`${tr('share.link')}: ${data.shareUrl}`, 600, 777, 1020);
+  c.fillText(`${tr('share.link')}: ${data.shareUrl}`, 600, 799, 1020);
   c.fillStyle = '#fde047';
   c.font = '800 16px system-ui, sans-serif';
-  c.fillText(tr(data.isSeeded ? 'share.cardFooterSeed' : 'share.cardFooterCampaign'), 600, 820, 1020);
+  c.fillText(tr(data.isSeeded ? 'share.cardFooterSeed' : 'share.cardFooterCampaign'), 600, 827, 1020);
   return canvas;
 }
 
