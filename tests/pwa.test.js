@@ -36,9 +36,10 @@ test('service worker precaches every local game script, stylesheet, manifest, an
   }
   assert.match(worker, /request\.mode === 'navigate'/);
   assert.match(worker, /caches\.match\('\.\/index\.html'\)/);
-  assert.match(worker, /CACHE_NAME = 'tinsel-timber-shell-v4'/);
+  assert.match(worker, /CACHE_NAME = 'tinsel-timber-shell-v5'/);
   assert.match(worker, /cache: 'reload'/);
   assert.ok(paths.includes('./js/animation/victory-sequence.js'));
+  assert.ok(paths.includes('./js/rendering/share-score.js'));
 });
 
 test('page links the PWA manifest, icons, and guarded install helper', () => {

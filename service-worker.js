@@ -2,7 +2,7 @@
 
 // Bump this name whenever the shell files below change. Old versions are cleaned
 // up on activation so installed players don't keep stale game code indefinitely.
-const CACHE_NAME = 'tinsel-timber-shell-v4';
+const CACHE_NAME = 'tinsel-timber-shell-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ const APP_SHELL = [
   './js/rendering/render-pipeline.js',
   './js/rendering/world-art.js',
   './js/rendering/hud-results.js',
+  './js/rendering/share-score.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png'

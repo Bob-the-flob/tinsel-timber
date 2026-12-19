@@ -231,6 +231,12 @@ function createContext(helperMode) {
       lightsOn: victorySequence.lightsOn,
       resultsShown: victorySequence.resultsShown
     }) : null;
+    window.__testVictoryShareData = getVictoryShareData;
+    window.__testSetShareState = ({ mode, seed, difficulty }) => {
+      runMode = mode;
+      activeSeed = seed;
+      currentDifficulty = gameLogic.getDifficulty(String(difficulty).toLowerCase());
+    };
     window.__testUpdateVictorySequence = updateVictorySequence;
     window.__testRenderVictorySequence = renderVictorySequence;
     window.__testParseStyled = text => JSON.stringify(parseStyledSegments(text));`, context, { timeout: 2000 });
