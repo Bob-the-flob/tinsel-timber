@@ -38,6 +38,11 @@
       }
       if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
 
+      // Festive pickups and local surfaces use the same simulation clock as the
+      // original game, so pausing and level-transition overlays freeze them too.
+      updateFestivePowerUps(dt, gy);
+      updateFestiveSurfaces(dt, gy);
+
       // --------------------------------------------------------------------------
       // MANDATORY 10-SECOND REST MECHANIC
       // --------------------------------------------------------------------------
@@ -60,6 +65,7 @@
           player.lastWarningSec = 4;
           sfx.sfxRestStart();
           startRestAnimation();
+          applyFestiveRestSpotBonus();
           if (!restAnim.hadBubble) {
             spawnFloatingText(player.x + player.w * 0.5, player.y - 22, '😮‍💨 RESTING (1.5s)!', '#38bdf8');
           }
@@ -98,21 +104,34 @@
         let moveDir = 0;
         if (keys.left) moveDir -= 1;
         if (keys.right) moveDir += 1;
+        const slipping = (player.onIce || player.onBlackIce) && !hasFestivePowerUp('gloves');
+        const playerWind = hasFestivePowerUp('scarf') ? 0 : totalWind;
 
         if (moveDir !== 0) {
           player.facing = moveDir;
-          const accel = player.onIce ? 540 : 2400;
-          const targetSpeed = player.inSnowbank ? MOVE_SPEED * 0.45 : MOVE_SPEED;
+          const accel = slipping
+            ? (player.onBlackIce ? 360 : 540)
+            : (player.onSlush ? 1200 : 2400);
+          let targetSpeed = MOVE_SPEED;
+          if (player.inSnowbank || player.inDeepSnow) {
+            targetSpeed *= hasFestivePowerUp('boots') ? 0.82 : (player.inDeepSnow ? 0.55 : 0.45);
+          }
+          if (player.slopeDir !== 0) {
+            const movingUphill = player.slopeDir * moveDir > 0;
+            targetSpeed *= movingUphill ? 0.78 : 1.12;
+          }
           player.vx += (moveDir * targetSpeed - player.vx) * Math.min(1, (accel / MOVE_SPEED) * dt);
           if (player.onGround) {
             player.walkCycle += dt * 11;
-            if (player.inSnowbank && Math.random() < dt * 9) {
+            if ((player.inSnowbank || player.inDeepSnow) && Math.random() < dt * 9) {
               spawnParticles(player.x + player.w * 0.5, gy, 1, '#f8fafc', 70, false);
             }
           }
         } else {
-          // Ground friction eases off while a blizzard or gust is actively pushing.
-          const friction = player.onIce ? 260 : (totalWind !== 0 ? 700 : 2100);
+          // Ground friction eases off on ice, in slush, or while wind is pushing.
+          const friction = slipping
+            ? (player.onBlackIce ? 160 : 260)
+            : (player.onSlush ? 900 : (playerWind !== 0 ? 700 : 2100));
           if (Math.abs(player.vx) <= friction * dt) {
             player.vx = 0;
           } else {
@@ -122,7 +141,7 @@
 
         // Jump execution
         if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
-          player.vy = JUMP_VELOCITY;
+          player.vy = JUMP_VELOCITY * (hasFestivePowerUp('boots') ? 1.16 : 1);
           player.onGround = false;
           player.coyoteTimer = 0;
           player.jumpBufferTimer = 0;
@@ -135,6 +154,9 @@
               triggerTrafficWarden(tc);
             }
           }
+          // Jumping near a fork opts into its elevated route. No new button or
+          // control scheme is needed; staying low keeps the original street.
+          armFestiveRouteAtPlayer();
         }
       } else {
         // Locked horizontally during rest; falls straight down if triggered mid-air
@@ -229,6 +251,9 @@
         const footLeft = player.x + 16;
         const footRight = player.x + player.w - 16;
         for (const plat of platforms) {
+          // Route planks are intangible until the player jumps at that fork;
+          // this keeps every original platform and street route unchanged.
+          if (plat.style === 'route' && !isFestiveRoutePlatformSolid(plat)) continue;
           const py = gy - plat.yOffset;
           if (footRight > plat.x && footLeft < plat.x + plat.w) {
             if (prevBottom <= py + 10 && player.y + player.h >= py) {
@@ -271,16 +296,21 @@
       for (const stand of cocoaStands) {
         if (!stand.used && Math.abs((player.x + player.w * 0.5) - (stand.x + 32)) < 58) {
           stand.used = true;
+          const restside = player.isResting && Math.abs(player.y + player.h - gy) < 24;
+          const healAmount = restside ? 20 : 15;
+          const pointAward = restside ? 150 : 100;
           const before = player.treeFullness;
-          player.treeFullness = Math.min(100, player.treeFullness + 15);
+          player.treeFullness = Math.min(100, player.treeFullness + healAmount);
           const healed = player.treeFullness - before;
-          player.bonusPoints += 100;
+          player.bonusPoints += pointAward;
           sfx.sfxCocoaHeal();
           spawnParticles(stand.x + 32, gy - 45, 16, '#4ade80', 150, false);
           spawnFloatingText(
             stand.x + 32,
             gy - 75,
-            healed > 0 ? `☕ COCOA BOOST! +${healed}% TREE` : '☕ WARM COCOA! +100 PTS',
+            healed > 0
+              ? `${restside ? '☕ RESTSIDE COCOA!' : '☕ COCOA BOOST!'} +${healed}% TREE`
+              : `${restside ? '☕ RESTSIDE WARMTH!' : '☕ WARM COCOA!'} +${pointAward} PTS`,
             '#4ade80'
           );
         }
@@ -401,6 +431,11 @@
         const dCenter = dog.x + dog.w * 0.5;
         const dist = Math.abs(pCenter - dCenter);
 
+        if (isDogDistractedByBell(dog, pCenter)) {
+          dog.state = 'DISTRACTED';
+          continue;
+        }
+
         if (dist < 220 && dog.biteCooldown <= 0) {
           if (dog.state !== 'CHASE') {
             dog.state = 'CHASE';
@@ -445,6 +480,11 @@
           applyTreeDamage(12, 'BUMPED COMMUTER!', -ped.dir * 150);
         }
       }
+
+      // --------------------------------------------------------------------------
+      // FESTIVE STREET LIFE (skiers, cyclists, cats, snowballs & tree traffic)
+      // --------------------------------------------------------------------------
+      updateFestiveStreetActors(dt, gy);
 
       // --------------------------------------------------------------------------
       // FALLING CONSTRUCTION HAZARDS
@@ -575,11 +615,16 @@
           sfx.sfxBauble();
           spawnParticles(b.x, by, 14, b.color.light, 150, false);
           const comboNotice = combo.points > 0 ? ` • STREAK x${combo.combo} +${combo.points}` : '';
-          // Christmas Lights Switch-On: every bauble is worth double for 10s.
+          // Christmas Lights and the rare Golden Bauble each add another 150
+          // points while active. Their bonuses stack, but the base score rules
+          // and the original 75-ornament Golden Star requirement do not change.
           const lightsBonus = streetEvents.lightsOn ? 150 : 0;
-          if (lightsBonus > 0) player.bonusPoints += lightsBonus;
-          const doubleNotice = lightsBonus > 0 ? ' • ✨DOUBLE' : '';
-          spawnFloatingText(b.x, by - 14, `+${150 + lightsBonus} ${b.color.name}${comboNotice}${doubleNotice}`, b.color.light);
+          const goldenBonus = hasFestivePowerUp('golden') ? 150 : 0;
+          const scoreBonus = lightsBonus + goldenBonus;
+          if (scoreBonus > 0) player.bonusPoints += scoreBonus;
+          const multiplier = 1 + (lightsBonus > 0 ? 1 : 0) + (goldenBonus > 0 ? 1 : 0);
+          const doubleNotice = scoreBonus > 0 ? ` • ✨x${multiplier}` : '';
+          spawnFloatingText(b.x, by - 14, `+${150 + scoreBonus} ${b.color.name}${comboNotice}${doubleNotice}`, b.color.light);
         }
       }
 
@@ -664,7 +709,11 @@
         lastBiomeId = playerBiome.id;
       }
 
-      // -------------------------------------------------------------------------- 
+      // Route choices are evaluated after movement and collisions so landing on
+      // a plank, staying low, and leaving the fork all feel immediate.
+      updateFestiveRoutes();
+
+      // --------------------------------------------------------------------------
       // CAMERA FOLLOW & VICTORY CHECK
       // --------------------------------------------------------------------------
       const targetCamX = Math.max(0, Math.min(worldWidth - viewWidth, player.x - viewWidth * 0.34));

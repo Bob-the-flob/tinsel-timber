@@ -125,7 +125,8 @@ function createContext(helperMode) {
       platforms: platforms.map(p => ({ x: p.x, yOffset: p.yOffset, w: p.w, style: p.style, motion: p.motion ? p.motion.axis : null, tramX: p.followTram ? p.followTram.x : null })),
       icePatches, cocoaStands, trafficCrossings, dogs, pedestrians, fallingHazards, baubles, shieldPickups, buildings,
       biomeSegments: biomeSegments.map(s => [s.biomeId, s.startX, s.endX]),
-      marketStalls, archways, trams, pistons, barrierCarts, snowdrifts, helpers, bunting, lampPosts
+      marketStalls, archways, trams, pistons, barrierCarts, snowdrifts, helpers, bunting, lampPosts,
+      festive: festiveAdventureLayout()
     });
     window.__testBiomeSegments = () => biomeSegments.map(s => ({ id: s.biome.id, name: s.biome.name, startX: s.startX, endX: s.endX }));
     window.__testBiomeIds = BIOMES.map(b => b.id);
@@ -157,6 +158,17 @@ function createContext(helperMode) {
     window.__testUpdate = update;
     window.__testState = () => gameState;
     window.__testEventIds = STREET_EVENTS.map(event => event.id);
+    window.__testPowerUpIds = FESTIVE_POWER_UPS.map(powerUp => powerUp.id);
+    window.__testFestiveState = () => JSON.stringify({
+      timers: { ...festivePowerUpTimers },
+      pickups: festivePowerUpPickups,
+      routes: festiveRouteForks,
+      bonuses: festiveRouteBonuses.map(bonus => ({ ...bonus, life: bonus.life === Infinity ? 'route' : bonus.life })),
+      surfaces: festiveSurfacePatches,
+      actors: festiveStreetActors,
+      restSpots: festiveRestSpots,
+      state: { ...festiveAdventureState, restSpot: festiveAdventureState.restSpot ? festiveAdventureState.restSpot.id : null }
+    });
     window.__testStreetEvents = () => JSON.stringify({
       phase: streetEvents.phase,
       nextIn: Number(streetEvents.nextIn.toFixed(3)),

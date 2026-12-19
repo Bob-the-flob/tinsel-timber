@@ -1,7 +1,7 @@
 'use strict';
 
-// Bump this name whenever the shell files below change. Old versions are cleaned
-// up on activation so installed players don't keep stale game code indefinitely.
+// Shell files are precached for offline play. Routine updates are detected by
+// the byte-for-byte check below, so no manual cache-version bump is needed.
 const CACHE_NAME = 'tinsel-timber-shell-v4';
 const APP_SHELL = [
   './',
@@ -18,11 +18,13 @@ const APP_SHELL = [
   './js/world/biomes.js',
   './js/world/generation.js',
   './js/events/street-events.js',
+  './js/events/festive-adventures.js',
   './js/animation/rest-animations.js',
   './js/animation/victory-sequence.js',
   './js/game/update.js',
   './js/rendering/render-pipeline.js',
   './js/rendering/world-art.js',
+  './js/rendering/festive-art.js',
   './js/rendering/hud-results.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
