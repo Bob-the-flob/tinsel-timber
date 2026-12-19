@@ -6,7 +6,7 @@
 
     function refreshWardrobeButton() {
       const btn = document.getElementById('wardrobeBtn');
-      if (btn) btn.textContent = `🧥 Wardrobe · 🔮 ${cosmeticsStore.getBank()}`;
+      if (btn) btn.textContent = tr('start.wardrobeBtn', { bank: formatScore(cosmeticsStore.getBank()) });
     }
 
     function renderWardrobe() {
@@ -14,8 +14,8 @@
       const bankEl = document.getElementById('wardrobeBank');
       if (bankEl) {
         bankEl.textContent = bank === 1
-          ? '🔮 1 bauble in your jar'
-          : `🔮 ${bank} baubles in your jar`;
+          ? tr('wardrobe.bankOne')
+          : tr('wardrobe.bankMany', { bank: formatScore(bank) });
       }
 
       const renderItems = (catalog) => {
@@ -34,12 +34,13 @@
           }
 
           const name = document.getElementById(`wName-${item.id}`);
-          if (name) name.textContent = item.name;
+          if (name) name.textContent = getCosmeticName(item);
           const blurb = document.getElementById(`wBlurb-${item.id}`);
-          if (blurb) blurb.textContent = item.blurb;
+          if (blurb) blurb.textContent = getCosmeticBlurb(item);
           const meta = document.getElementById(`wMeta-${item.id}`);
           if (meta) {
-            meta.textContent = item.cost > 0 ? `${item.rarity} · 🔮 ${item.cost}` : item.rarity;
+            const rarity = getRarityName(item.rarity);
+            meta.textContent = item.cost > 0 ? `${rarity} · 🔮 ${formatScore(item.cost)}` : rarity;
           }
 
           const card = document.getElementById(`wCard-${item.id}`);
@@ -51,19 +52,19 @@
             action.classList.remove(stateClass);
           }
           if (isEquipped) {
-            action.textContent = '✓ Worn';
+            action.textContent = tr('wardrobe.actionWorn');
             action.classList.add('is-equipped');
             action.disabled = true;
           } else if (unlocked) {
-            action.textContent = 'Wear';
+            action.textContent = tr('wardrobe.actionWear');
             action.classList.add('is-ready');
             action.disabled = false;
           } else if (bank >= item.cost) {
-            action.textContent = `Buy · 🔮 ${item.cost}`;
+            action.textContent = tr('wardrobe.actionBuy', { cost: formatScore(item.cost) });
             action.classList.add('is-buyable');
             action.disabled = false;
           } else {
-            action.textContent = `Need 🔮 ${item.cost - bank} more`;
+            action.textContent = tr('wardrobe.actionNeed', { count: formatScore(item.cost - bank) });
             action.classList.add('is-locked');
             action.disabled = true;
           }
@@ -93,6 +94,9 @@
       document.getElementById('startOverlay').classList.remove('hidden');
       refreshWardrobeButton();
       document.getElementById('startTitle').focus();
+      if (typeof window.__tinselTimberApplyPendingUpdate === 'function') {
+        window.__tinselTimberApplyPendingUpdate();
+      }
     }
 
     function handleWardrobeAction(item) {
@@ -102,9 +106,9 @@
       if (result.ok) {
         setWardrobeMessage('');
       } else if (result.reason === 'insufficient_funds') {
-        setWardrobeMessage(`Not enough baubles for ${item.name} — collect more on your next run!`);
+        setWardrobeMessage(tr('wardrobe.msgInsufficient', { name: getCosmeticName(item) }));
       } else if (result.reason === 'unknown_item') {
-        setWardrobeMessage('That cosmetic could not be found.');
+        setWardrobeMessage(tr('wardrobe.msgUnknown'));
       }
       renderWardrobe();
       refreshWardrobeButton();
@@ -120,6 +124,9 @@
     if (wardrobeOpenBtn) wardrobeOpenBtn.addEventListener('click', openWardrobe);
     const wardrobeCloseBtn = document.getElementById('wardrobeCloseBtn');
     if (wardrobeCloseBtn) wardrobeCloseBtn.addEventListener('click', closeWardrobe);
+    // The wardrobe opens over the main menu, so its own button goes straight home.
+    const wardrobeMenuBtn = document.getElementById('wardrobeMenuBtn');
+    if (wardrobeMenuBtn) wardrobeMenuBtn.addEventListener('click', closeWardrobe);
 
     for (const item of Cosmetics.OUTFITS) wireWardrobeItem(item);
     for (const item of Cosmetics.TREES) wireWardrobeItem(item);

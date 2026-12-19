@@ -314,6 +314,6 @@
     } catch (error) {
       // Storage can be unavailable in private or restricted browsing contexts.
     }
-    document.getElementById('startBestScore').textContent = `Personal best: ${bestScore.toLocaleString()}`;
+    document.getElementById('startBestScore').textContent = tr('start.bestScore', { score: formatScore(bestScore) });
 
     // ----------------------------------------------------------------------------

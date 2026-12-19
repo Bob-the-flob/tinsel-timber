@@ -19,7 +19,7 @@
       c.fillStyle = '#f8fafc';
       c.font = isCompact ? '800 11px sans-serif' : '800 12px sans-serif';
       c.textAlign = 'left';
-      c.fillText(`🎄 TREE: ${player.treeFullness}%`, pad + 10, pad + (isCompact ? 19 : 21));
+      c.fillText(tr('hud.tree', { fullness: player.treeFullness }), pad + 10, pad + (isCompact ? 19 : 21));
 
       // Health bar track
       const barW = leftW - 20;
@@ -47,7 +47,7 @@
       c.fillText(`🛡 ${player.shieldCharges}`, pad + 10, pad + (isCompact ? 77 : 88));
       c.fillStyle = player.baubleCombo > 1 ? '#f0abfc' : '#94a3b8';
       c.textAlign = 'right';
-      c.fillText(player.baubleCombo > 1 ? `✨ STREAK x${player.baubleCombo}` : '✨ STREAK —', pad + leftW - 10, pad + (isCompact ? 77 : 88));
+      c.fillText(player.baubleCombo > 1 ? tr('hud.streak', { combo: player.baubleCombo }) : tr('hud.streakNone'), pad + leftW - 10, pad + (isCompact ? 77 : 88));
 
       // Top-Center / Mobile-Docked Panel: Mandatory 10-Second Rest Gauge
       const centerW = isCompact ? Math.min(185, viewWidth - leftW - pad * 3) : 240;
@@ -66,11 +66,11 @@
         const restMidX = centerX + centerW * 0.5;
         if (player.isResting) {
           c.fillStyle = '#38bdf8';
-          c.fillText(`😮‍💨 REST: ${player.restTimer.toFixed(1)}s`, restMidX, centerY + (isCompact ? 18 : 21));
+          c.fillText(tr('hud.rest', { time: player.restTimer.toFixed(1) }), restMidX, centerY + (isCompact ? 18 : 21));
         } else {
           const leftSec = Math.max(0, REST_INTERVAL - player.workTimer);
           c.fillStyle = leftSec <= 3.0 ? '#fde047' : '#e2e8f0';
-          c.fillText(`💪 REST IN: ${leftSec.toFixed(1)}s`, restMidX, centerY + (isCompact ? 18 : 21));
+          c.fillText(tr('hud.restIn', { time: leftSec.toFixed(1) }), restMidX, centerY + (isCompact ? 18 : 21));
         }
 
         c.fillStyle = '#1e293b';
@@ -105,8 +105,17 @@
         ));
         const biomeNow = biomeAt(player.x + player.w * 0.5);
         const levelLabel = runMode === 'seeded'
-          ? `SEED ${activeSeed.length > 12 ? `${activeSeed.slice(0, 12)}…` : activeSeed} · ${biomeNow.name.toUpperCase()}`
-          : activeLevel.name.toUpperCase();
+          ? tr('hud.seed', {
+            seed: activeSeed.length > 12 ? `${activeSeed.slice(0, 12)}…` : activeSeed,
+            name: getBiomeName(biomeNow).toUpperCase(),
+            pct: Math.round(progress * 100)
+          })
+          : tr('hud.level', {
+            current: levelIndex + 1,
+            total: activeLevels.length,
+            name: getBiomeName(activeLevel).toUpperCase(),
+            pct: Math.round(progress * 100)
+          });
         c.fillStyle = activeLevel.accent;
         c.beginPath();
         c.roundRect(progX + 4, progY + 4, Math.max(10, (progW - 8) * progress), 12, 6);
@@ -115,12 +124,7 @@
         c.font = isCompact ? '800 8.5px sans-serif' : '800 10px sans-serif';
         c.fillStyle = '#f8fafc';
         c.textAlign = 'center';
-        const progressPrefix = runMode === 'seeded' ? '' : `LEVEL ${levelIndex + 1}/${activeLevels.length} · `;
-        c.fillText(
-          `${progressPrefix}${levelLabel} · ${Math.round(progress * 100)}%`,
-          viewWidth * 0.5,
-          progY + 13.5
-        );
+        c.fillText(levelLabel, viewWidth * 0.5, progY + 13.5);
       }
 
       // Random street event banner: flashing warning countdown, then active timer
@@ -147,8 +151,16 @@
           c.textAlign = 'center';
           c.fillStyle = isWarning ? '#fde047' : '#f8fafc';
           const label = isWarning
-            ? `⚠ ${def.emoji} ${def.name} — ${Math.max(0, streetEvents.warningTimer).toFixed(1)}s`
-            : `${def.emoji} ${def.name} · ${Math.max(0, Math.ceil(streetEvents.activeTimer))}s`;
+            ? tr('hud.eventWarning', {
+              emoji: def.emoji,
+              name: getStreetEventName(def),
+              time: Math.max(0, streetEvents.warningTimer).toFixed(1)
+            })
+            : tr('hud.eventActive', {
+              emoji: def.emoji,
+              name: getStreetEventName(def),
+              time: Math.max(0, Math.ceil(streetEvents.activeTimer))
+            });
           c.fillText(label, viewWidth * 0.5, bannerY + (isCompact ? 15 : 16.5));
         }
       }

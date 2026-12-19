@@ -61,7 +61,7 @@
           sfx.sfxRestStart();
           startRestAnimation();
           if (!restAnim.hadBubble) {
-            spawnFloatingText(player.x + player.w * 0.5, player.y - 22, '😮‍💨 RESTING (1.5s)!', '#38bdf8');
+            spawnFloatingText(player.x + player.w * 0.5, player.y - 22, tr('float.resting'), '#38bdf8');
           }
         }
       } else {
@@ -74,7 +74,7 @@
           player.workTimer = 0;
           endRestAnimation();
           sfx.sfxRestEnd();
-          spawnFloatingText(player.x + player.w * 0.5, player.y - 22, '💪 LIFTED! LET\'S GO!', '#4ade80');
+          spawnFloatingText(player.x + player.w * 0.5, player.y - 22, tr('float.lifted'), '#4ade80');
         }
       }
 
@@ -280,7 +280,7 @@
           spawnFloatingText(
             stand.x + 32,
             gy - 75,
-            healed > 0 ? `☕ COCOA BOOST! +${healed}% TREE` : '☕ WARM COCOA! +100 PTS',
+            healed > 0 ? tr('float.cocoaHeal', { healed }) : tr('float.cocoaPoints'),
             '#4ade80'
           );
         }
@@ -553,7 +553,7 @@
           spawnFloatingText(
             helper.x + 18,
             gy - 96 - helper.yOffset,
-            healed > 0 ? `🎉 NEIGHBOURS CHEER! +${healed}% TREE` : '🎉 NEIGHBOURS CHEER! +50 PTS',
+            healed > 0 ? tr('float.cheerHeal', { healed }) : tr('float.cheerPoints'),
             '#4ade80'
           );
         }
@@ -574,12 +574,12 @@
           player.baubleComboPoints += combo.points;
           sfx.sfxBauble();
           spawnParticles(b.x, by, 14, b.color.light, 150, false);
-          const comboNotice = combo.points > 0 ? ` • STREAK x${combo.combo} +${combo.points}` : '';
+          const comboNotice = combo.points > 0 ? tr('float.baubleCombo', { combo: combo.combo, points: combo.points }) : '';
           // Christmas Lights Switch-On: every bauble is worth double for 10s.
           const lightsBonus = streetEvents.lightsOn ? 150 : 0;
           if (lightsBonus > 0) player.bonusPoints += lightsBonus;
-          const doubleNotice = lightsBonus > 0 ? ' • ✨DOUBLE' : '';
-          spawnFloatingText(b.x, by - 14, `+${150 + lightsBonus} ${b.color.name}${comboNotice}${doubleNotice}`, b.color.light);
+          const doubleNotice = lightsBonus > 0 ? tr('float.baubleDouble') : '';
+          spawnFloatingText(b.x, by - 14, `+${150 + lightsBonus} ${getBaubleColorName(b.color)}${comboNotice}${doubleNotice}`, b.color.light);
         }
       }
 
@@ -594,7 +594,7 @@
           player.shieldCharges += 1;
           sfx.sfxShield();
           spawnParticles(pickup.x, py, 18, '#67e8f9', 170, false);
-          spawnFloatingText(pickup.x, py - 18, `+1 SHIELD (${player.shieldCharges})`, '#67e8f9');
+          spawnFloatingText(pickup.x, py - 18, tr('float.shield', { count: player.shieldCharges }), '#67e8f9');
         }
       }
 
@@ -657,7 +657,7 @@
           spawnFloatingText(
             player.x + player.w * 0.5,
             player.y - 44,
-            `📍 ${playerBiome.name.toUpperCase()}`,
+            tr('float.biome', { name: getBiomeName(playerBiome).toUpperCase() }),
             playerBiome.accent
           );
         }

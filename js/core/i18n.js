@@ -1,0 +1,853 @@
+// 1B. LANGUAGE / INTERNATIONALISATION (English ⇄ French)
+// ----------------------------------------------------------------------------
+// The game ships in English and French. The choice is stored on this device
+// (localStorage with an in-memory fallback) and defaults to the browser
+// language when it is French, otherwise English. Static menu text is applied
+// from the dictionary below; dynamic and canvas text goes through tr() at
+// the call site so a language switch takes effect immediately, even mid-run
+// (the next frame re-draws the HUD in the new language). Gameplay rules,
+// physics, scoring and seeded generation never depend on language: biome,
+// event and cosmetic ids stay English internally and are only translated
+// for display.
+const I18N_STORAGE_KEY = 'ttLanguage';
+const I18N_SUPPORTED = Object.freeze(['en', 'fr']);
+
+const I18N_STRINGS = Object.freeze({
+  en: Object.freeze({
+    'document.title': 'Tinsel Timber — Holiday Platformer',
+    'canvas.ariaLabel': 'Tinsel Timber game. Use A and D or the arrow keys to move, W, Up, or Space to jump, and M to toggle sound. On touchscreens, use the on-screen controls or swipe up to jump.',
+    'canvas.instructions': 'Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights. Shield stars block one hit each, and collecting baubles within five seconds builds a score streak. Every thirty to sixty seconds an unusual street event — from Santa\'s sleigh to a sudden blizzard — briefly changes the rules; watch for the warning banner. Five city biomes each bring their own hazards: market crowds, passing trams, timed machinery, icy gusts and a final hill. Seeded runs replay the same events.',
+    'pauseBtn': '⏸ Pause',
+    'pauseBtn.ariaLabel': 'Pause game (P)',
+    'mute.on': '🔊 SFX: ON',
+    'mute.off': '🔇 SFX: OFF',
+    'touch.left': 'Move Left',
+    'touch.right': 'Move Right',
+    'touch.jump': 'Jump',
+    'start.title': 'TINSEL TIMBER',
+    'start.subtitle': 'Carry your freshly bought Christmas tree across five increasingly tricky snowy-city biome levels — Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard and Home Stretch — from the Festive Market to your cozy house.',
+    'start.bestScore': 'Personal best: {score}',
+    'difficulty.label': 'Challenge',
+    'difficulty.easy': 'Easy — gentler damage',
+    'difficulty.normal': 'Normal — balanced',
+    'difficulty.hard': 'Hard — more damage',
+    'start.startBtn': '▶ Start 5-Level Campaign',
+    'start.wardrobeBtn': '🧥 Wardrobe · 🔮 {bank}',
+    'start.installBtn': '⬇ Install Tinsel Timber',
+    'language.toFrench': '🇫🇷 Français',
+    'language.toEnglish': '🇬🇧 English',
+    'language.ariaToFrench': 'Switch language to French',
+    'language.ariaToEnglish': 'Switch language to English',
+    'start.seededLabel': 'Or generate a new seeded level',
+    'start.seedPlaceholder': 'Enter a seed, or leave blank for random',
+    'start.generateBtn': '🎲 Generate Level',
+    'start.seedHint': 'The same seed always creates the same obstacle layout — and the same random street events. Seeded routes stitch together all five biomes (each stretch at least 6,000px long, backgrounds blending at the borders, Home Stretch always last). Blank seeds are randomized and shown when the level starts.',
+    'wardrobe.title': 'WARDROBE',
+    'wardrobe.bankOne': '🔮 1 bauble in your jar',
+    'wardrobe.bankMany': '🔮 {bank} baubles in your jar',
+    'wardrobe.hint': 'Every bauble you collect is banked when a run ends (win or lose). Cosmetics are purely visual — they never change collision boxes, physics, damage, or scoring. Unlocks are stored on this device.',
+    'wardrobe.outfitsTitle': '🧥 Carrier Outfits',
+    'wardrobe.treesTitle': '🎄 Tree Varieties',
+    'wardrobe.doneBtn': '✓ Done',
+    'wardrobe.actionWorn': '✓ Worn',
+    'wardrobe.actionWear': 'Wear',
+    'wardrobe.actionBuy': 'Buy · 🔮 {cost}',
+    'wardrobe.actionNeed': 'Need 🔮 {count} more',
+    'wardrobe.msgInsufficient': 'Not enough baubles for {name} — collect more on your next run!',
+    'wardrobe.msgUnknown': 'That cosmetic could not be found.',
+    'rarity.Free': 'Free',
+    'rarity.Common': 'Common',
+    'rarity.Uncommon': 'Uncommon',
+    'rarity.Rare': 'Rare',
+    'rarity.Epic': 'Epic',
+    'pause.title': 'PAUSED',
+    'pause.summary': '{levelSummary}. Challenge: {difficulty}. Your run is waiting right here.',
+    'pause.levelSeeded': 'Seeded level {seed}',
+    'pause.levelCampaign': 'Level {current} of {total}: {name}',
+    'pause.resumeBtn': '▶ Resume',
+    'pause.restartBtn': '↻ Restart Run',
+    'pause.menuBtn': '⌂ Back to Main Menu',
+    'levelComplete.badge': 'LEVEL {current} / {total} COMPLETE',
+    'levelComplete.title': '{name} CLEARED!',
+    'levelComplete.carryover': 'Tree: {fullness}% · Baubles: {baubles}/{total} · Shields: {shields}. Your progress carries on.',
+    'levelComplete.continueBtn': '▶ Continue to Level {next}: {name}',
+    'gameOver.title': 'TREE COMPLETELY STRIPPED!',
+    'gameOver.reason': 'Your tree lost all its branches ({reason})—all you\'re carrying is a bare wooden stick!',
+    'gameOver.bankedOne': '🔮 {banked} bauble banked for the wardrobe · jar: {total}',
+    'gameOver.bankedMany': '🔮 {banked} baubles banked for the wardrobe · jar: {total}',
+    'gameOver.bankNone': 'No baubles to bank this time · wardrobe jar: {total}',
+    'gameOver.retryBtn': '↻ Try Again',
+    'victory.titleCampaign': 'ALL FIVE LEVELS CLEARED!',
+    'victory.titleSeeded': 'SEEDED LEVEL COMPLETE!',
+    'victory.titleHome': 'HOME SWEET HOLIDAY HOME!',
+    'victory.subtitleCampaign': 'You made it all the way home with your Christmas tree. Great carrying!',
+    'victory.subtitleSeeded': 'Seed {seed} brought you home. Try another seed for a different route.',
+    'victory.skipBtn': 'Skip scene · Show results',
+    'victory.perfectBadge': '⭐ Master Tree Carrier — Golden Star Awarded! ⭐',
+    'victory.newRecord': '🏆 NEW PERSONAL BEST! 🏆',
+    'victory.statTree': '🌲 Tree Fullness',
+    'victory.statBaubles': '🔮 Collected Baubles',
+    'victory.statTime': '⏱️ Time Bonus',
+    'victory.statExtra': '☕ Cocoa & Pine Bonus',
+    'victory.statCombo': '✨ Bauble Streak Bonus',
+    'victory.statStar': '⭐ Perfect Tree Star Bonus',
+    'victory.statBest': '🏆 Personal Best',
+    'victory.statTotal': 'FINAL SCORE',
+    'victory.playAgainBtn': '🎄 Play Again',
+    'victory.newSeededBtn': '🎲 New Random Level',
+    'victory.captionApproach': 'The carriers reach a warmly lit home…',
+    'victory.captionDoor': 'The front door swings open. Easy now—mind the branches!',
+    'victory.captionManoeuvre': 'A little left… no, the other left!',
+    'victory.captionRoom': 'At last, a little room to breathe.',
+    'victory.captionDecorate': 'Let’s make this tree feel at home.',
+    'victory.captionSparseMany': 'All those baubles… and one very determined twig.',
+    'victory.captionNoBaubles': 'Next year, let’s bring more than the trunk.',
+    'victory.captionBaubles': 'Every bauble finds a branch—somewhere.',
+    'victory.captionSparseLights': 'The ornaments are doing most of the decorating. Magnificently.',
+    'victory.captionSparse': 'A little tree, a lot of holiday spirit.',
+    'victory.captionShowstopper': 'Now that is a showstopper. Merry Christmas!',
+    'victory.captionLights': 'And… lights on! Merry Christmas!',
+    'victory.canvasWelcome': 'WELCOME',
+    'victory.canvasHome': 'HOME SWEET HOME',
+    'victory.canvasSqueeze': 'SQUEEZE!',
+    'hud.tree': '🎄 TREE: {fullness}%',
+    'hud.streak': '✨ STREAK x{combo}',
+    'hud.streakNone': '✨ STREAK —',
+    'hud.rest': '😮‍💨 REST: {time}s',
+    'hud.restIn': '💪 REST IN: {time}s',
+    'hud.level': 'LEVEL {current}/{total} · {name} · {pct}%',
+    'hud.seed': 'SEED {seed} · {name} · {pct}%',
+    'hud.eventWarning': '⚠ {emoji} {name} — {time}s',
+    'hud.eventActive': '{emoji} {name} · {time}s',
+    'world.marketSign': '🎄 FIR TREE MARKET 🎄',
+    'world.cocoaServed': 'SERVED',
+    'world.cocoaAvailable': '☕ COCOA +15%',
+    'world.walk': '🟢 WALK (NO JUMP!)',
+    'world.stop': '🔴 STOP — CARS!',
+    'world.levelGate': 'LEVEL {current} / {total}',
+    'world.homeBanner': '🏠 HOME SWEET HOME! 🏠',
+    'world.noJumping': '📣 NO JUMPING!',
+    'world.woof': 'WOOF!',
+    'world.resting': 'RESTING {time}s',
+    'world.restIn': 'REST IN {time}s!',
+    'event.santa.name': 'SANTA\'S SLEIGH',
+    'event.santa.hint': 'Grab the golden baubles!',
+    'event.blizzard.name': 'SUDDEN BLIZZARD',
+    'event.blizzard.hint': 'The wind pushes you along!',
+    'event.dogwalker.name': 'DOG WALKER',
+    'event.dogwalker.hint': 'Three dogs on tangled leads!',
+    'event.carolers.name': 'CHRISTMAS CAROLERS',
+    'event.carolers.hint': 'Rest beside them to heal!',
+    'event.snowfall.name': 'ROOFTOP SNOWFALL',
+    'event.snowfall.hint': 'Mind the falling snow!',
+    'event.sledge.name': 'RUNAWAY SLEDGE',
+    'event.sledge.hint': 'Jump over it!',
+    'event.delivery.name': 'DELIVERY DISASTER',
+    'event.delivery.hint': 'Presents everywhere!',
+    'event.reindeer.name': 'ESCAPED REINDEER',
+    'event.reindeer.hint': 'Dodge the charge!',
+    'event.snowplough.name': 'SNOWPLOUGH',
+    'event.snowplough.hint': 'Snowbanks slow your steps!',
+    'event.lights.name': 'CHRISTMAS LIGHTS SWITCH-ON',
+    'event.lights.hint': 'Baubles are worth double!',
+    'street.threeDogs': '🐕 THREE DOGS!',
+    'street.dropping': '🎁 DROPPING!',
+    'float.resting': '😮‍💨 RESTING (1.5s)!',
+    'float.lifted': '💪 LIFTED! LET\'S GO!',
+    'float.cocoaHeal': '☕ COCOA BOOST! +{healed}% TREE',
+    'float.cocoaPoints': '☕ WARM COCOA! +100 PTS',
+    'float.cheerHeal': '🎉 NEIGHBOURS CHEER! +{healed}% TREE',
+    'float.cheerPoints': '🎉 NEIGHBOURS CHEER! +50 PTS',
+    'float.baubleCombo': ' • STREAK x{combo} +{points}',
+    'float.baubleDouble': ' • ✨DOUBLE',
+    'float.shield': '+1 SHIELD ({count})',
+    'float.shieldBlock': '🛡 SHIELD BLOCK!',
+    'float.biome': '📍 {name}',
+    'float.noJumping': '🚨 NO JUMPING ON CROSSING! 🚨',
+    'float.eventIncoming': '⚠ {emoji} {name} INCOMING!',
+    'float.lightsOn': '✨ LIGHTS ON — BAUBLES DOUBLE!',
+    'float.goldenBauble': '+300 GOLDEN BAUBLE!',
+    'float.carols': '🎶 CAROLS +{healed}% TREE',
+    'float.gift': '+150 GIFT PRESENT!',
+    'float.plough': '🚜 WHOA — SNOWPLOUGH!',
+    'biome.market': 'Market Mile',
+    'biome.oldtown': 'Old Town Crossings',
+    'biome.metro': 'Metro Dig',
+    'biome.frostbite': 'Frostbite Boulevard',
+    'biome.home': 'Home Stretch',
+    'biome.seeded': 'Seeded Level',
+    'biome.market.clear': 'The first neighborhood is behind you. Keep the tree steady as the route opens into Old Town.',
+    'biome.oldtown.clear': 'You made it through the traffic and roadworks. The metro dig is next.',
+    'biome.metro.clear': 'The toughest trench is behind you. Stay nimble along Frostbite Boulevard.',
+    'biome.frostbite.clear': 'The city lights are getting warmer. One last neighborhood stands between you and home.',
+    'biome.home.clear': 'Bring the tree home!',
+    'biome.seededClear': 'Seed {seed} cleared! Try another seed to rearrange the route.',
+    'roadmap.level': 'Level {n}',
+    'roadmap.market.desc': 'Market stalls & moving crowds',
+    'roadmap.oldtown.desc': 'Passing trams & narrow passages',
+    'roadmap.metro.desc': 'Moving platforms & timed machinery',
+    'roadmap.frostbite.desc': 'Slippery ice, snowdrifts & gusts',
+    'roadmap.home.desc': 'Neighbours, celebrations & the final hill',
+    'color.Ruby': 'Ruby',
+    'color.Gold': 'Gold',
+    'color.Sapphire': 'Sapphire',
+    'color.Amethyst': 'Amethyst',
+    'color.Emerald': 'Emerald',
+    'difficultyName.Easy': 'Easy',
+    'difficultyName.Normal': 'Normal',
+    'difficultyName.Hard': 'Hard'
+  }),
+  fr: Object.freeze({
+    'document.title': 'Tinsel Timber — Plateforme des Fêtes',
+    'canvas.ariaLabel': 'Jeu Tinsel Timber. Utilisez A et D ou les flèches pour bouger, W, Haut ou Espace pour sauter, et M pour activer ou couper le son. Sur écran tactile, utilisez les contrôles à l’écran ou glissez vers le haut pour sauter.',
+    'canvas.instructions': 'Portez le sapin jusqu’à la maison en évitant les dangers et en collectant des boules. Toutes les dix secondes, les porteurs se reposent une seconde et demie. Évitez de sauter sur les passages piétons ; attendez le feu vert pour piétons. Les étoiles boucliers bloquent un coup chacune, et collecter des boules à moins de cinq secondes d’intervalle crée une série de points. Toutes les trente à soixante secondes, un événement de rue inhabituel — du traîneau du Père Noël à un blizzard soudain — change brièvement les règles ; surveillez la bannière d’avertissement. Cinq biomes urbains apportent chacun leurs dangers : foules du marché, trams qui passent, machines chronométrées, rafales glaciales et une dernière colline. Les parties à graine rejouent les mêmes événements.',
+    'pauseBtn': '⏸ Pause',
+    'pauseBtn.ariaLabel': 'Mettre le jeu en pause (P)',
+    'mute.on': '🔊 Effets : OUI',
+    'mute.off': '🔇 Effets : NON',
+    'touch.left': 'Aller à gauche',
+    'touch.right': 'Aller à droite',
+    'touch.jump': 'Sauter',
+    'start.title': 'TINSEL TIMBER',
+    'start.subtitle': 'Portez votre sapin de Noël fraîchement acheté à travers cinq niveaux de biomes urbains enneigés de plus en plus difficiles — Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard et Home Stretch — du Marché Festif jusqu’à votre douillette maison.',
+    'start.bestScore': 'Record personnel : {score}',
+    'difficulty.label': 'Défi',
+    'difficulty.easy': 'Facile — dégâts réduits',
+    'difficulty.normal': 'Normal — équilibré',
+    'difficulty.hard': 'Difficile — dégâts augmentés',
+    'start.startBtn': '▶ Démarrer la campagne (5 niveaux)',
+    'start.wardrobeBtn': '🧥 Garde-robe · 🔮 {bank}',
+    'start.installBtn': '⬇ Installer Tinsel Timber',
+    'language.toFrench': '🇫🇷 Français',
+    'language.toEnglish': '🇬🇧 English',
+    'language.ariaToFrench': 'Passer en français',
+    'language.ariaToEnglish': 'Switch to English',
+    'start.seededLabel': 'Ou générer un nouveau niveau à graine',
+    'start.seedPlaceholder': 'Entrez une graine, ou laissez vide pour aléatoire',
+    'start.generateBtn': '🎲 Générer le niveau',
+    'start.seedHint': 'La même graine crée toujours la même disposition des obstacles — et les mêmes événements de rue aléatoires. Les parcours à graine enchaînent les cinq biomes (chaque tronçon fait au moins 6 000 px de long, les arrière-plans se fondent aux frontières, Home Stretch toujours en dernier). Les graines vides sont aléatoires et affichées au démarrage du niveau.',
+    'wardrobe.title': 'GARDE-ROBE',
+    'wardrobe.bankOne': '🔮 1 boule dans votre bocal',
+    'wardrobe.bankMany': '🔮 {bank} boules dans votre bocal',
+    'wardrobe.hint': 'Chaque boule collectée est mise de côté à la fin d’une partie (victoire ou défaite). Les accessoires sont purement visuels — ils ne changent ni les zones de collision, ni la physique, ni les dégâts, ni le score. Les déblocages sont conservés sur cet appareil.',
+    'wardrobe.outfitsTitle': '🧥 Tenues des porteurs',
+    'wardrobe.treesTitle': '🎄 Variétés d’arbres',
+    'wardrobe.doneBtn': '✓ Terminé',
+    'wardrobe.actionWorn': '✓ Porté',
+    'wardrobe.actionWear': 'Porter',
+    'wardrobe.actionBuy': 'Acheter · 🔮 {cost}',
+    'wardrobe.actionNeed': 'Encore 🔮 {count}',
+    'wardrobe.msgInsufficient': 'Pas assez de boules pour {name} — collectez-en plus lors de votre prochaine partie !',
+    'wardrobe.msgUnknown': 'Cet accessoire est introuvable.',
+    'rarity.Free': 'Gratuit',
+    'rarity.Common': 'Commun',
+    'rarity.Uncommon': 'Peu commun',
+    'rarity.Rare': 'Rare',
+    'rarity.Epic': 'Épique',
+    'pause.title': 'PAUSE',
+    'pause.summary': '{levelSummary}. Défi : {difficulty}. Votre partie vous attend ici.',
+    'pause.levelSeeded': 'Niveau à graine {seed}',
+    'pause.levelCampaign': 'Niveau {current} sur {total} : {name}',
+    'pause.resumeBtn': '▶ Reprendre',
+    'pause.restartBtn': '↻ Recommencer la partie',
+    'pause.menuBtn': '⌂ Retour au menu principal',
+    'levelComplete.badge': 'NIVEAU {current} / {total} TERMINÉ',
+    'levelComplete.title': '{name} TERMINÉ !',
+    'levelComplete.carryover': 'Arbre : {fullness}% · Boules : {baubles}/{total} · Boucliers : {shields}. Votre progression continue.',
+    'levelComplete.continueBtn': '▶ Continuer au niveau {next} : {name}',
+    'gameOver.title': 'ARBRE COMPLÈTEMENT DÉPLUMÉ !',
+    'gameOver.reason': 'Votre arbre a perdu toutes ses branches ({reason}) — il ne vous reste qu’un bâton de bois nu !',
+    'gameOver.bankedOne': '🔮 {banked} boule mise à la garde-robe · bocal : {total}',
+    'gameOver.bankedMany': '🔮 {banked} boules mises à la garde-robe · bocal : {total}',
+    'gameOver.bankNone': 'Aucune boule à mettre de côté cette fois · bocal : {total}',
+    'gameOver.retryBtn': '↻ Réessayer',
+    'victory.titleCampaign': 'LES CINQ NIVEAUX SONT TERMINÉS !',
+    'victory.titleSeeded': 'NIVEAU À GRAINE TERMINÉ !',
+    'victory.titleHome': 'DOUX FOYER DES FÊTES !',
+    'victory.subtitleCampaign': 'Vous êtes rentré chez vous avec votre sapin de Noël. Beau portage !',
+    'victory.subtitleSeeded': 'La graine {seed} vous a ramené chez vous. Essayez une autre graine pour un autre parcours.',
+    'victory.skipBtn': 'Passer la scène · Voir les résultats',
+    'victory.perfectBadge': '⭐ Porteur d’arbre maître — Étoile d’or décernée ! ⭐',
+    'victory.newRecord': '🏆 NOUVEAU RECORD PERSONNEL ! 🏆',
+    'victory.statTree': '🌲 Pleinitude de l’arbre',
+    'victory.statBaubles': '🔮 Boules collectées',
+    'victory.statTime': '⏱️ Bonus de temps',
+    'victory.statExtra': '☕ Bonus Cacao & Pin',
+    'victory.statCombo': '✨ Bonus de série de boules',
+    'victory.statStar': '⭐ Bonus étoile d’arbre parfait',
+    'victory.statBest': '🏆 Record personnel',
+    'victory.statTotal': 'SCORE FINAL',
+    'victory.playAgainBtn': '🎄 Rejouer',
+    'victory.newSeededBtn': '🎲 Nouveau niveau aléatoire',
+    'victory.captionApproach': 'Les porteurs arrivent devant une maison chaleureusement éclairée…',
+    'victory.captionDoor': 'La porte d’entrée s’ouvre. Doucement — attention aux branches !',
+    'victory.captionManoeuvre': 'Un peu à gauche… non, l’autre gauche !',
+    'victory.captionRoom': 'Enfin, un peu de place pour respirer.',
+    'victory.captionDecorate': 'Faisons en sorte que ce sapin se sente chez lui.',
+    'victory.captionSparseMany': 'Toutes ces boules… et une brindille très déterminée.',
+    'victory.captionNoBaubles': 'L’année prochaine, apportons plus que le tronc.',
+    'victory.captionBaubles': 'Chaque boule trouve une branche — quelque part.',
+    'victory.captionSparseLights': 'Les décorations font l’essentiel du travail. Magnifiquement.',
+    'victory.captionSparse': 'Un petit arbre, beaucoup d’esprit de fête.',
+    'victory.captionShowstopper': 'Voilà un sapin spectaculaire. Joyeux Noël !',
+    'victory.captionLights': 'Et… les lumières s’allument ! Joyeux Noël !',
+    'victory.canvasWelcome': 'BIENVENUE',
+    'victory.canvasHome': 'DOUX FOYER',
+    'victory.canvasSqueeze': 'SERREZ !',
+    'hud.tree': '🎄 ARBRE : {fullness}%',
+    'hud.streak': '✨ SÉRIE x{combo}',
+    'hud.streakNone': '✨ SÉRIE —',
+    'hud.rest': '😮‍💨 REPOS : {time}s',
+    'hud.restIn': '💪 REPOS DANS : {time}s',
+    'hud.level': 'NIVEAU {current}/{total} · {name} · {pct}%',
+    'hud.seed': 'GRAINE {seed} · {name} · {pct}%',
+    'hud.eventWarning': '⚠ {emoji} {name} — {time}s',
+    'hud.eventActive': '{emoji} {name} · {time}s',
+    'world.marketSign': '🎄 MARCHÉ AUX SAPINS 🎄',
+    'world.cocoaServed': 'SERVI',
+    'world.cocoaAvailable': '☕ CACAO +15%',
+    'world.walk': '🟢 MARCHEZ (SANS SAUTER !)',
+    'world.stop': '🔴 STOP — VOITURES !',
+    'world.levelGate': 'NIVEAU {current} / {total}',
+    'world.homeBanner': '🏠 DOUX FOYER ! 🏠',
+    'world.noJumping': '📣 SAUT INTERDIT !',
+    'world.woof': 'OUAF !',
+    'world.resting': 'REPOS {time}s',
+    'world.restIn': 'REPOS DANS {time}s !',
+    'event.santa.name': 'TRAÎNEAU DU PÈRE NOËL',
+    'event.santa.hint': 'Attrapez les boules dorées !',
+    'event.blizzard.name': 'BLIZZARD SOUDAIN',
+    'event.blizzard.hint': 'Le vent vous pousse !',
+    'event.dogwalker.name': 'PROMENEUR DE CHIENS',
+    'event.dogwalker.hint': 'Trois chiens en laisse emmêlée !',
+    'event.carolers.name': 'CHANTEURS DE NOËL',
+    'event.carolers.hint': 'Reposez-vous à côté d’eux pour guérir !',
+    'event.snowfall.name': 'CHUTE DE NEIGE DES TOITS',
+    'event.snowfall.hint': 'Attention à la neige qui tombe !',
+    'event.sledge.name': 'LUGE EMBALLÉE',
+    'event.sledge.hint': 'Sautez par-dessus !',
+    'event.delivery.name': 'DÉSastre DE LIVRAISON',
+    'event.delivery.hint': 'Des cadeaux partout !',
+    'event.reindeer.name': 'RENNE ÉCHAPPÉ',
+    'event.reindeer.hint': 'Esquivez la charge !',
+    'event.snowplough.name': 'DÉNEIGEUSE',
+    'event.snowplough.hint': 'Les congères ralentissent vos pas !',
+    'event.lights.name': 'LUMIÈRES DE NOËL ALLUMÉES',
+    'event.lights.hint': 'Les boules valent double !',
+    'street.threeDogs': '🐕 TROIS CHIENS !',
+    'street.dropping': '🎁 LARGAGE !',
+    'float.resting': '😮‍💨 REPOS (1,5 s) !',
+    'float.lifted': '💪 SOULEVÉ ! ALLONS-Y !',
+    'float.cocoaHeal': '☕ BOOST CACAO ! +{healed}% D’ARBRE',
+    'float.cocoaPoints': '☕ CACAO CHAUD ! +100 PTS',
+    'float.cheerHeal': '🎉 VOISINS ENCOURAGENT ! +{healed}% D’ARBRE',
+    'float.cheerPoints': '🎉 VOISINS ENCOURAGENT ! +50 PTS',
+    'float.baubleCombo': ' • SÉRIE x{combo} +{points}',
+    'float.baubleDouble': ' • ✨DOUBLE',
+    'float.shield': '+1 BOUCLIER ({count})',
+    'float.shieldBlock': '🛡 BOUCLIER BLOQUÉ !',
+    'float.biome': '📍 {name}',
+    'float.noJumping': '🚨 SAUT INTERDIT SUR LE PASSAGE ! 🚨',
+    'float.eventIncoming': '⚠ {emoji} {name} ARRIVE !',
+    'float.lightsOn': '✨ LUMIÈRES ALLUMÉES — BOULES DOUBLÉES !',
+    'float.goldenBauble': '+300 BOULE DORÉE !',
+    'float.carols': '🎶 CHANTS +{healed}% D’ARBRE',
+    'float.gift': '+150 CADEAU !',
+    'float.plough': '🚜 OUPS — DÉNEIGEUSE !',
+    'biome.market': 'Market Mile',
+    'biome.oldtown': 'Old Town Crossings',
+    'biome.metro': 'Metro Dig',
+    'biome.frostbite': 'Frostbite Boulevard',
+    'biome.home': 'Home Stretch',
+    'biome.seeded': 'Niveau à graine',
+    'biome.market.clear': 'Le premier quartier est derrière vous. Gardez le sapin stable, le parcours s’ouvre vers Old Town.',
+    'biome.oldtown.clear': 'Vous avez traversé la circulation et les travaux. La fouille du métro est la suivante.',
+    'biome.metro.clear': 'La tranchée la plus difficile est derrière vous. Restez agile sur Frostbite Boulevard.',
+    'biome.frostbite.clear': 'Les lumières de la ville se réchauffent. Un dernier quartier vous sépare de la maison.',
+    'biome.home.clear': 'Ramenez le sapin à la maison !',
+    'biome.seededClear': 'Graine {seed} terminée ! Essayez une autre graine pour réorganiser le parcours.',
+    'roadmap.level': 'Niveau {n}',
+    'roadmap.market.desc': 'Étals du marché et foules en mouvement',
+    'roadmap.oldtown.desc': 'Trams qui passent et passages étroits',
+    'roadmap.metro.desc': 'Plateformes mobiles et machines chronométrées',
+    'roadmap.frostbite.desc': 'Glace glissante, congères et rafales',
+    'roadmap.home.desc': 'Voisins, célébrations et la dernière colline',
+    'color.Ruby': 'Rubis',
+    'color.Gold': 'Or',
+    'color.Sapphire': 'Saphir',
+    'color.Amethyst': 'Améthyste',
+    'color.Emerald': 'Émeraude',
+    'difficultyName.Easy': 'Facile',
+    'difficultyName.Normal': 'Normal',
+    'difficultyName.Hard': 'Difficile'
+  })
+});
+
+// Rule cards keep their <strong>/<b> markup, so they are stored as HTML.
+const I18N_RULES = Object.freeze({
+  en: Object.freeze([
+    '<strong>🎮 Move &amp; Mandatory 10s Rest</strong>Use <b>A/D</b>, <b>Arrows</b>, or <b>Touch Buttons</b> to move &amp; jump. Every 10s, the duo sets the tree down to rest for 1.5s—watch out for nearby dogs!',
+    '<strong>🚦 2.5D Crossings &amp; Traffic Warden</strong>Wait for Green lights so oncoming cars stop! <b>Never jump in a crosswalk</b> or a High-Viz Traffic Warden will blow his whistle and chase you!',
+    '<strong>🚧 Big Construction Trenches</strong>Leap cleanly over wide construction pits, avoid falling debris, and watch your footing on slippery icy patches.',
+    '<strong>☕ Cocoa Stands &amp; 75 Baubles</strong>Pass <b>Cocoa &amp; Pine Care</b> stalls to restore +15% tree fullness, and collect all <b>75 baubles</b> (15 per biome) at 100% fullness for the Golden Star!',
+    '<strong>🗺 Five Snowy Biomes</strong>Market crowds, passing trams, the metro dig, winter storms and the homecoming hill each play differently — stall awnings and tram roofs are one-way platforms to hop onto, and the backgrounds blend together at the borders.',
+    '<strong>🛡 Shield Stars &amp; Bauble Streaks</strong>Pick up glowing shield stars to block one hit each. Collect baubles within five seconds of each other to build a streak and earn bonus points!',
+    '<strong>🎲 Random Street Events</strong>Every 30–60s the street surprises you — Santa\'s sleigh, blizzards, carollers, runaway sledges and more — each with a warning first. The same seed replays the same events.',
+    '<strong>🏁 Five-Level Delivery</strong>Clear each glowing gate to move on. Your tree, collected baubles, shields, and score carry through the whole campaign.',
+    '<strong>🧥 Wardrobe of Unlocks</strong>Every bauble you collect is banked when a run ends. Spend the jar on cosmetic carrier outfits and tree varieties — pure style, never stats. Unlocks save on this device.'
+  ]),
+  fr: Object.freeze([
+    '<strong>🎮 Bouger et repos obligatoire de 10 s</strong>Utilisez <b>A/D</b>, les <b>flèches</b> ou les <b>boutons tactiles</b> pour bouger et sauter. Toutes les 10 s, le duo pose le sapin pour se reposer 1,5 s — attention aux chiens à proximité !',
+    '<strong>🚦 Passages 2,5D et agent de circulation</strong>Attendez le feu vert pour que les voitures s’arrêtent ! <b>Ne sautez jamais sur un passage piéton</b> ou un agent en gilet haute visibilité sifflera et vous poursuivra !',
+    '<strong>🚧 Grandes tranchées de chantier</strong>Enjambez proprement les larges fosses de chantier, évitez les débris qui tombent et surveillez vos appuis sur les plaques de glace glissantes.',
+    '<strong>☕ Stands de cacao et 75 boules</strong>Passez devant les stands <b>Cacao &amp; Pin</b> pour restaurer +15 % de pleinitude, et collectez les <b>75 boules</b> (15 par biome) à 100 % de pleinitude pour l’Étoile d’or !',
+    '<strong>🗺 Cinq biomes enneigés</strong>Foules du marché, trams qui passent, fouille du métro, tempêtes hivernales et colline du retour : chacun joue différemment — les auvents d’étals et les toits de tram sont des plateformes à sens unique, et les arrière-plans se fondent aux frontières.',
+    '<strong>🛡 Étoiles boucliers et séries de boules</strong>Ramassez des étoiles boucliers lumineuses pour bloquer un coup chacune. Collectez des boules à moins de cinq secondes d’intervalle pour créer une série et gagner des points bonus !',
+    '<strong>🎲 Événements de rue aléatoires</strong>Toutes les 30–60 s, la rue vous surprend — traîneau du Père Noël, blizzards, chanteurs, luges emballées et plus — chacun avec un avertissement d’abord. La même graine rejoue les mêmes événements.',
+    '<strong>🏁 Livraison en cinq niveaux</strong> Franchissez chaque portail lumineux pour continuer. Votre arbre, vos boules collectées, vos boucliers et votre score vous suivent dans toute la campagne.',
+    '<strong>🧥 Garde-robe de déblocages</strong>Chaque boule collectée est mise de côté à la fin d’une partie. Dépensez le bocal pour des tenues de porteurs et des variétés d’arbres — purement stylé, jamais de statistiques. Les déblocages sont conservés sur cet appareil.'
+  ])
+});
+
+// Cosmetic names/blurbs are keyed by catalogue id; the catalogue itself
+// (js/core/cosmetics.js) stays in English as the canonical source.
+const I18N_COSMETICS = Object.freeze({
+  en: Object.freeze({}),
+  fr: Object.freeze({
+    'classic-jacket': Object.freeze({ name: 'Vestes d’hiver classiques', blurb: 'Les parkas rouges et bleues d’origine. Chaudes, sensées, gratuites.' }),
+    'christmas-jumper': Object.freeze({ name: 'Pulls de Noël assortis', blurb: 'Des tricots festifs pour les deux porteurs — le duo s’habille enfin pareil.' }),
+    'oversized-scarf': Object.freeze({ name: 'Écharpes ridiculement grandes', blurb: 'Des écharpes absurdement longues qui flottent dans le vent.' }),
+    'elegant-coat': Object.freeze({ name: 'Manteaux d’hiver élégants', blurb: 'Des manteaux en laine sur mesure pour une promenade sophistiquée.' }),
+    'elf-costume': Object.freeze({ name: 'Costumes d’elfe', blurb: 'Bonnets pointus et tuniques vertes tout droit de l’atelier du Nord.' }),
+    'hiviz-outfit': Object.freeze({ name: 'Tenues de chantier haute visibilité', blurb: 'Des vestes haute visibilité prêtes pour l’équipe de la fouille du métro.' }),
+    'reindeer-onesie': Object.freeze({ name: 'Combinaisons renne', blurb: 'Des combinaisons douillettes avec bois. Approuvées par Rudolph.' }),
+    'santa-costume': Object.freeze({ name: 'Costumes de Père Noël', blurb: 'Le costume rouge complet — fourrure blanche, ceinture noire, grande joie.' }),
+    'norway-spruce': Object.freeze({ name: 'Épicéa de Norvège traditionnel', blurb: 'L’épicéa traditionnel du marché. Un classique pour une raison.' }),
+    'wonky-bargain': Object.freeze({ name: 'Sapin de déstockage un peu tordu', blurb: 'Bon marché, joyeux et un peu bancal — mais il fait de son mieux.' }),
+    'nordmann-fir': Object.freeze({ name: 'Sapin de Nordmann', blurb: 'Des aiguilles denses et brillantes qui tombent à peine — le choix chic du marché.' }),
+    'blue-spruce': Object.freeze({ name: 'Épicéa bleu', blurb: 'Des aiguilles bleu-vert argentées qui scintillent au soleil d’hiver.' }),
+    'snow-fir': Object.freeze({ name: 'Sapin enneigé', blurb: 'Encore saupoudré de neige — comme s’il venait de quitter la forêt.' }),
+    'tiny-determined': Object.freeze({ name: 'Petit sapin déterminé', blurb: 'Petit arbre, immense esprit de fête.' }),
+    'tall-tree': Object.freeze({ name: 'Sapin extrêmement haut', blurb: 'Extrêmement haut. Il passe à peine par la porte.' }),
+    'golden-luxury': Object.freeze({ name: 'Sapin de Noël doré de luxe', blurb: 'Ostentatoire, scintillant et fier de l’être.' })
+  })
+});
+
+// English canonical strings that are generated in code (damage reasons,
+// trench signs, rest quips) are mapped to French here instead of rewriting
+// every call site. Unknown strings fall back to the English original.
+const I18N_EN_TO_FR = Object.freeze({
+  'FELL IN TRENCH!': 'TOMBÉ DANS LA TRANCHÉE !',
+  'HIT BY ONCOMING CAR!': 'PERCUTÉ PAR UNE VOITURE !',
+  'TRAFFIC WARDEN FINE!': 'AMENDE DU GARDE !',
+  'DOG TUGGED BRANCHES!': 'CHIEN A TIRÉ LES BRANCHES !',
+  'BUMPED COMMUTER!': 'HEURTÉ UN PASSANT !',
+  'FALLING DEBRIS!': 'DÉBRIS TOMBANTS !',
+  'CLIPPED BY TRAM!': 'HEURTÉ PAR LE TRAM !',
+  'TIMED PRESS SLAMMED YOU!': 'PRESSE CHRONO VOUS A ÉCRASÉ !',
+  'HIT BY BARRIER CART!': 'HEURTÉ PAR LE CHARIOT !',
+  'TANGLED DOG LEADS!': 'LAISSES EMMÊLÉES !',
+  'CRUSHED BY SNOW!': 'ÉCRASÉ PAR LA NEIGE !',
+  'BURIED IN SNOW!': 'ENSEVELI DANS LA NEIGE !',
+  'RUNAWAY SLEDGE!': 'LUGE EMBALLÉE !',
+  'FALLING PARCELS!': 'COLIS TOMBANTS !',
+  'CHARGED BY REINDEER!': 'CHARGÉ PAR UN RENNE !',
+  'FESTIVE PIPE': 'TUYAU FESTIF',
+  'MARKET DRAIN': 'ÉGOUT DU MARCHÉ',
+  'PINE PIPE': 'TUYAU DE PIN',
+  'OLD TOWN DIG': 'FOUILLE VIEILLE VILLE',
+  'COBBLE SEWER': 'ÉGOUT PAVÉ',
+  'CABLE RUN': 'GAINE DE CÂBLES',
+  'METRO DIG': 'FOUILLE DU MÉTRO',
+  'WATER MAIN': 'CONDUITE D’EAU',
+  'GAS PIPE': 'TUYAU DE GAZ',
+  'FROST DRAIN': 'ÉGOUT GELÉ',
+  'SNOWY SEWER': 'ÉGOUT NEIGEUX',
+  'ICE MAIN': 'CONDUITE DE GLACE',
+  'CABLE WORK': 'TRAVAUX DE CÂBLES',
+  'HOME HILL': 'COLLINE DU FOYER',
+  "You said it wasn't that heavy.": 'Tu as dit que ce n’était pas si lourd.',
+  'Are we nearly there?': 'On est bientôt arrivés ?',
+  "Next year we're buying a plastic one.": 'L’année prochaine, on achète un en plastique.',
+  "I can't feel my fingers.": 'Je ne sens plus mes doigts.',
+  'Did you remember the tree stand?': 'Tu as pensé au pied du sapin ?',
+  'Hey! Shoo!': 'Hé ! Va-t’en !',
+  'Shoo! Back off!': 'Va-t’en ! Recule !',
+  'Not the tree! Shoo!': 'Pas l’arbre ! Va-t’en !',
+  'I just heard something pop.': 'Je viens d’entendre quelque chose craquer.',
+  "You're taking the couch tonight.": 'Ce soir, tu dors sur le canapé.',
+  'Hey! Watch the foliage.': 'Hé ! Attention au feuillage.',
+  'Is the top bent, or is it just me?': 'La pointe est tordue, ou c’est moi ?',
+  'Best two out of three?': 'Premier à deux victoires ?',
+  "It's *not* yours yet!": 'Ce n’est pas encore à toi !',
+  "We've been walking for ten minutes. Feels like an hour.": 'On marche depuis dix minutes. On dirait une heure.',
+  'Whoa, whoa—got it!': 'Oups, oups — je l’ai !',
+  'My heart just stopped.': 'Mon cœur vient de s’arrêter.'
+});
+
+let i18nMemoryLanguage = null;
+
+function i18nReadStoredLanguage() {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem(I18N_STORAGE_KEY);
+    }
+  } catch (error) {
+    // Storage can be unavailable in private or restricted browsing contexts.
+  }
+  return i18nMemoryLanguage;
+}
+
+function i18nWriteStoredLanguage(language) {
+  i18nMemoryLanguage = language;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(I18N_STORAGE_KEY, language);
+    }
+  } catch (error) {
+    // Keep the in-memory choice even if persistent storage is blocked.
+  }
+}
+
+function i18nDetectLanguage() {
+  const stored = i18nReadStoredLanguage();
+  if (I18N_SUPPORTED.includes(stored)) return stored;
+  try {
+    const browserLanguage = typeof navigator !== 'undefined' && navigator.language
+      ? String(navigator.language).toLowerCase()
+      : '';
+    if (browserLanguage.startsWith('fr')) return 'fr';
+  } catch (error) {
+    // Fall through to English.
+  }
+  return 'en';
+}
+
+let currentLanguage = i18nDetectLanguage();
+
+function getLanguage() {
+  return currentLanguage;
+}
+
+function isFrench() {
+  return currentLanguage === 'fr';
+}
+
+function tr(key, params) {
+  const table = I18N_STRINGS[currentLanguage] || I18N_STRINGS.en;
+  let text = table[key];
+  if (text === undefined) text = I18N_STRINGS.en[key];
+  if (text === undefined) return key;
+  if (params && typeof params === 'object') {
+    for (const name of Object.keys(params)) {
+      text = text.split(`{${name}}`).join(String(params[name]));
+    }
+  }
+  return text;
+}
+
+function translateEnglish(englishText) {
+  if (currentLanguage !== 'fr') return englishText;
+  return I18N_EN_TO_FR[englishText] || englishText;
+}
+
+function formatScore(value) {
+  try {
+    return Number(value).toLocaleString(currentLanguage === 'fr' ? 'fr-FR' : 'en-US');
+  } catch (error) {
+    return String(value);
+  }
+}
+
+function getBiomeName(biomeOrLevel) {
+  if (!biomeOrLevel) return '';
+  const id = biomeOrLevel.biomeId || biomeOrLevel.id;
+  if (id && I18N_STRINGS.en[`biome.${id}`]) return tr(`biome.${id}`);
+  if (biomeOrLevel.name === 'Seeded Level') return tr('biome.seeded');
+  return biomeOrLevel.name || '';
+}
+
+function getBiomeClearMessage(biomeOrLevel) {
+  if (!biomeOrLevel) return '';
+  const id = biomeOrLevel.biomeId || biomeOrLevel.id;
+  if (id && I18N_STRINGS.en[`biome.${id}.clear`]) return tr(`biome.${id}.clear`);
+  const message = biomeOrLevel.clearMessage || '';
+  const seededMatch = String(message).match(/^Seed (.+) cleared!/);
+  if (seededMatch) return tr('biome.seededClear', { seed: seededMatch[1] });
+  return message;
+}
+
+function getStreetEventName(def) {
+  if (!def) return '';
+  const key = `event.${def.id}.name`;
+  return I18N_STRINGS.en[key] ? tr(key) : (def.name || '');
+}
+
+function getStreetEventHint(def) {
+  if (!def) return '';
+  const key = `event.${def.id}.hint`;
+  return I18N_STRINGS.en[key] ? tr(key) : (def.hint || '');
+}
+
+function getCosmeticName(item) {
+  if (!item) return '';
+  const fr = I18N_COSMETICS.fr[item.id];
+  if (currentLanguage === 'fr' && fr) return fr.name;
+  return item.name || '';
+}
+
+function getCosmeticBlurb(item) {
+  if (!item) return '';
+  const fr = I18N_COSMETICS.fr[item.id];
+  if (currentLanguage === 'fr' && fr) return fr.blurb;
+  return item.blurb || '';
+}
+
+function getRarityName(rarity) {
+  const key = `rarity.${rarity}`;
+  return I18N_STRINGS.en[key] ? tr(key) : (rarity || '');
+}
+
+function getBaubleColorName(color) {
+  const name = typeof color === 'string' ? color : (color && color.name);
+  if (!name) return '';
+  const key = `color.${name}`;
+  return I18N_STRINGS.en[key] ? tr(key) : name;
+}
+
+function getDifficultyName(difficulty) {
+  if (!difficulty) return '';
+  const name = typeof difficulty === 'string' ? difficulty : difficulty.name;
+  const key = `difficultyName.${name}`;
+  return I18N_STRINGS.en[key] ? tr(key) : (name || '');
+}
+
+function i18nSetText(id, text) {
+  if (typeof document === 'undefined' || !document.getElementById) return;
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function i18nSetHtml(id, html) {
+  if (typeof document === 'undefined' || !document.getElementById) return;
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+}
+
+function i18nSetAttr(id, attr, value) {
+  if (typeof document === 'undefined' || !document.getElementById) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (typeof el.setAttribute === 'function') el.setAttribute(attr, value);
+  else el[attr] = value;
+}
+
+// Static menu text, keyed by element id so the same code works in the
+// browser and in the DOM-free test harness (which has no querySelectorAll).
+const I18N_STATIC_TEXT = Object.freeze([
+  ['startSubtitle', 'start.subtitle'],
+  ['startBtn', 'start.startBtn'],
+  ['installAppBtn', 'start.installBtn'],
+  ['difficultyLabelText', 'difficulty.label'],
+  ['difficultyEasy', 'difficulty.easy'],
+  ['difficultyNormal', 'difficulty.normal'],
+  ['difficultyHard', 'difficulty.hard'],
+  ['seededLabel', 'start.seededLabel'],
+  ['generateLevelBtn', 'start.generateBtn'],
+  ['seedHint', 'start.seedHint'],
+  ['wardrobeTitle', 'wardrobe.title'],
+  ['wardrobeHint', 'wardrobe.hint'],
+  ['outfitSectionTitle', 'wardrobe.outfitsTitle'],
+  ['treeSectionTitle', 'wardrobe.treesTitle'],
+  ['wardrobeCloseBtn', 'wardrobe.doneBtn'],
+  ['wardrobeMenuBtn', 'pause.menuBtn'],
+  ['pauseTitle', 'pause.title'],
+  ['resumeBtn', 'pause.resumeBtn'],
+  ['restartPausedBtn', 'pause.restartBtn'],
+  ['backToMenuBtn', 'pause.menuBtn'],
+  ['levelCompleteMenuBtn', 'pause.menuBtn'],
+  ['gameOverMenuBtn', 'pause.menuBtn'],
+  ['victoryMenuBtn', 'pause.menuBtn'],
+  ['victoryMenuBtnFinale', 'pause.menuBtn'],
+  ['retryBtn', 'gameOver.retryBtn'],
+  ['gameOverTitle', 'gameOver.title'],
+  ['skipFinaleBtn', 'victory.skipBtn'],
+  ['perfectBadge', 'victory.perfectBadge'],
+  ['newRecordNotice', 'victory.newRecord'],
+  ['statTreeLabel', 'victory.statTree'],
+  ['statBaublesLabel', 'victory.statBaubles'],
+  ['statTimeLabel', 'victory.statTime'],
+  ['statExtraLabel', 'victory.statExtra'],
+  ['statComboLabel', 'victory.statCombo'],
+  ['statStarLabel', 'victory.statStar'],
+  ['statBestLabel', 'victory.statBest'],
+  ['statTotalLabel', 'victory.statTotal'],
+  ['playAgainBtn', 'victory.playAgainBtn'],
+  ['newSeededLevelBtn', 'victory.newSeededBtn'],
+  ['pauseBtn', 'pauseBtn']
+]);
+
+const I18N_LANGUAGE_BUTTON_IDS = Object.freeze([
+  'languageBtn',
+  'pauseLanguageBtn',
+  'wardrobeLanguageBtn',
+  'victoryLanguageBtn'
+]);
+
+const I18N_ROADMAP = Object.freeze([
+  ['roadmapLevel1', 'roadmap.market', 'roadmap.market.desc'],
+  ['roadmapLevel2', 'roadmap.oldtown', 'roadmap.oldtown.desc'],
+  ['roadmapLevel3', 'roadmap.metro', 'roadmap.metro.desc'],
+  ['roadmapLevel4', 'roadmap.frostbite', 'roadmap.frostbite.desc'],
+  ['roadmapLevel5', 'roadmap.home', 'roadmap.home.desc']
+]);
+
+function updateLanguageButtons() {
+  const label = currentLanguage === 'fr' ? tr('language.toEnglish') : tr('language.toFrench');
+  const aria = currentLanguage === 'fr' ? tr('language.ariaToEnglish') : tr('language.ariaToFrench');
+  for (const id of I18N_LANGUAGE_BUTTON_IDS) {
+    i18nSetText(id, label);
+    i18nSetAttr(id, 'aria-label', aria);
+  }
+}
+
+function applyTranslations() {
+  if (typeof document === 'undefined') return;
+  try {
+    if (document.documentElement) document.documentElement.lang = currentLanguage;
+  } catch (error) {
+    // Test harness documents have no documentElement; ignore.
+  }
+  try {
+    if (typeof document.title === 'string') document.title = tr('document.title');
+  } catch (error) {
+    // Ignore.
+  }
+
+  for (const [id, key] of I18N_STATIC_TEXT) i18nSetText(id, tr(key));
+
+  // Roadmap: level label + biome name + description for each of the 5 biomes.
+  const roadmapIds = ['market', 'oldtown', 'metro', 'frostbite', 'home'];
+  I18N_ROADMAP.forEach(([levelId, nameKey, descKey], index) => {
+    i18nSetText(levelId, tr('roadmap.level', { n: index + 1 }));
+    const biomeId = roadmapIds[index];
+    i18nSetText(`roadmapName${index + 1}`, tr(`biome.${biomeId}`));
+    i18nSetText(`roadmapDesc${index + 1}`, tr(descKey));
+  });
+
+  // Rule cards (HTML so the <strong>/<b> markup survives).
+  const rules = I18N_RULES[currentLanguage] || I18N_RULES.en;
+  rules.forEach((html, index) => i18nSetHtml(`rule${index + 1}`, html));
+
+  // Attributes.
+  i18nSetAttr('gameCanvas', 'aria-label', tr('canvas.ariaLabel'));
+  i18nSetText('gameInstructions', tr('canvas.instructions'));
+  i18nSetAttr('pauseBtn', 'aria-label', tr('pauseBtn.ariaLabel'));
+  i18nSetAttr('btnLeft', 'aria-label', tr('touch.left'));
+  i18nSetAttr('btnRight', 'aria-label', tr('touch.right'));
+  i18nSetAttr('btnJump', 'aria-label', tr('touch.jump'));
+  i18nSetAttr('levelSeedInput', 'placeholder', tr('start.seedPlaceholder'));
+  i18nSetAttr('muteBtn', 'title', currentLanguage === 'fr' ? 'Activer ou couper le son (M)' : 'Toggle Sound (M)');
+
+  updateLanguageButtons();
+
+  // Dynamic labels that are rendered by other modules.
+  try {
+    if (typeof sfx !== 'undefined' && sfx && typeof sfx.muted === 'boolean') {
+      i18nSetText('muteBtn', sfx.muted ? tr('mute.off') : tr('mute.on'));
+    }
+  } catch (error) {
+    // sfx may not exist yet during the first apply.
+  }
+  try {
+    if (typeof bestScore === 'number') {
+      i18nSetText('startBestScore', tr('start.bestScore', { score: formatScore(bestScore) }));
+    }
+  } catch (error) {
+    // bestScore may not exist yet during the first apply.
+  }
+  try {
+    if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
+  } catch (error) {
+    // wardrobe.js may not be loaded yet during the first apply.
+  }
+  try {
+    if (typeof renderWardrobe === 'function' && typeof document !== 'undefined' && document.getElementById) {
+      const wardrobeOverlay = document.getElementById('wardrobeOverlay');
+      if (wardrobeOverlay && !wardrobeOverlay.classList.contains('hidden')) renderWardrobe();
+    }
+  } catch (error) {
+    // Ignore.
+  }
+  try {
+    if (typeof refreshPauseSummary === 'function' && typeof gameState !== 'undefined' && gameState === 'PAUSED') {
+      refreshPauseSummary();
+    }
+  } catch (error) {
+    // boot.js may not be loaded yet during the first apply.
+  }
+  try {
+    // Result screens (victory, game over, level gate) keep their run data and
+    // re-render their dynamic copy in the newly selected language.
+    if (typeof refreshEndScreenLanguage === 'function') refreshEndScreenLanguage();
+  } catch (error) {
+    // street-events.js may not be loaded yet during the first apply.
+  }
+}
+
+function setLanguage(language) {
+  if (!I18N_SUPPORTED.includes(language)) return false;
+  currentLanguage = language;
+  i18nWriteStoredLanguage(language);
+  applyTranslations();
+  return true;
+}
+
+function toggleLanguage() {
+  return setLanguage(currentLanguage === 'fr' ? 'en' : 'fr');
+}
+
+function wireLanguageButtons() {
+  for (const id of I18N_LANGUAGE_BUTTON_IDS) {
+    if (typeof document === 'undefined' || !document.getElementById) return;
+    const btn = document.getElementById(id);
+    if (btn && typeof btn.addEventListener === 'function') {
+      btn.addEventListener('click', () => {
+        try {
+          if (typeof sfx !== 'undefined' && sfx && typeof sfx.unlock === 'function') sfx.unlock();
+        } catch (error) {
+          // Audio unlock is best-effort.
+        }
+        toggleLanguage();
+      });
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.TinselI18n = {
+    getLanguage,
+    setLanguage,
+    toggleLanguage,
+    tr,
+    translateEnglish,
+    formatScore,
+    getBiomeName,
+    getBiomeClearMessage,
+    getStreetEventName,
+    getStreetEventHint,
+    getCosmeticName,
+    getCosmeticBlurb,
+    getRarityName,
+    getBaubleColorName,
+    getDifficultyName,
+    applyTranslations,
+    supported: I18N_SUPPORTED
+  };
+}
+
+// Apply the stored/detected language as soon as this script loads. Later
+// scripts (wardrobe, boot) re-apply via refresh hooks, so the first pass
+// only needs to cover static text that already exists in the DOM.
+applyTranslations();
+wireLanguageButtons();

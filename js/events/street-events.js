@@ -40,7 +40,7 @@
         const cx = player.x + player.w * 0.5;
         const cy = player.y + player.h * 0.45;
         spawnParticles(cx, cy, 18, '#67e8f9', 190, false);
-        spawnFloatingText(cx, player.y - 14, '🛡 SHIELD BLOCK!', '#67e8f9');
+        spawnFloatingText(cx, player.y - 14, tr('float.shieldBlock'), '#67e8f9');
         return;
       }
       amount = gameLogic.scaleDamage(amount, currentDifficulty);
@@ -62,7 +62,7 @@
       const cy = player.y + player.h * 0.45;
       spawnParticles(cx, cy, Math.max(12, amount), '#15803d', 200, true);
       spawnParticles(cx, cy, 8, '#bbf7d0', 140, false);
-      spawnFloatingText(cx, player.y - 14, `-${amount}% ${reasonText}`, '#f87171');
+      spawnFloatingText(cx, player.y - 14, `-${amount}% ${translateEnglish(reasonText)}`, '#f87171');
 
       if (player.treeFullness <= 0) {
         triggerGameOver(reasonText);
@@ -75,7 +75,7 @@
 
       sfx.sfxWhistle();
       const spawnX = tc.x - 24;
-      spawnFloatingText(spawnX + 14, getGroundY() - 82, '🚨 NO JUMPING ON CROSSING! 🚨', '#fde047');
+      spawnFloatingText(spawnX + 14, getGroundY() - 82, tr('float.noJumping'), '#fde047');
 
       wardens.push({
         x: spawnX,
@@ -93,41 +93,31 @@
       });
     }
 
-    function triggerGameOver(reason) {
-      if (!gameLogic.canEndRun(gameState)) return;
-      gameState = 'GAMEOVER';
-      clearInputState();
-      document.getElementById('pauseBtn').classList.add('hidden');
-      const reasonEl = document.getElementById('gameOverReason');
-      if (reasonEl) {
-        reasonEl.textContent = `Your tree lost all its branches (${reason})—all you're carrying is a bare wooden stick!`;
-      }
-      // Bank this run's baubles toward cosmetic wardrobe unlocks (win or lose).
-      const banked = player.collectedBaubles.length;
-      if (banked > 0) cosmeticsStore.credit(banked);
-      const bankTotal = cosmeticsStore.getBank();
-      const bankEl = document.getElementById('gameOverBankSummary');
-      if (bankEl) {
-        bankEl.textContent = banked > 0
-          ? `🔮 ${banked} bauble${banked === 1 ? '' : 's'} banked for the wardrobe · jar: ${bankTotal}`
-          : `No baubles to bank this time · wardrobe jar: ${bankTotal}`;
-      }
-      if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
-      document.getElementById('gameOverOverlay').classList.remove('hidden');
-      document.getElementById('gameOverTitle').focus();
+    // End screens are re-rendered from the run's current state so switching
+    // language while a result screen is open updates it in place.
+    let lastGameOverReason = '';
+    let lastBankedBaubles = 0;
+    let lastBankedTotal = 0;
+    let lastVictoryRecord = false;
+
+    function bankSummaryText(banked, bankTotal) {
+      if (banked <= 0) return tr('gameOver.bankNone', { total: bankTotal });
+      const key = banked === 1 ? 'gameOver.bankedOne' : 'gameOver.bankedMany';
+      return tr(key, { banked: formatScore(banked), total: formatScore(bankTotal) });
     }
 
-    function triggerVictory() {
-      if (!gameLogic.canEndRun(gameState)) return;
-      gameState = 'VICTORY';
-      clearInputState();
-      document.getElementById('pauseBtn').classList.add('hidden');
-      document.getElementById('victoryTitle').textContent = runMode === 'seeded'
-        ? 'SEEDED LEVEL COMPLETE!'
-        : 'ALL FIVE LEVELS CLEARED!';
-      document.getElementById('victorySubtitle').textContent = runMode === 'seeded'
-        ? `Seed ${activeSeed} brought you home. Try another seed for a different route.`
-        : 'You made it all the way home with your Christmas tree. Great carrying!';
+    function renderGameOverScreen() {
+      const reasonEl = document.getElementById('gameOverReason');
+      if (reasonEl) {
+        reasonEl.textContent = tr('gameOver.reason', { reason: translateEnglish(lastGameOverReason) });
+      }
+      const bankEl = document.getElementById('gameOverBankSummary');
+      if (bankEl) {
+        bankEl.textContent = bankSummaryText(lastBankedBaubles, lastBankedTotal);
+      }
+    }
+
+    function renderVictoryScreen() {
       const score = gameLogic.calculateScore({
         treeFullness: player.treeFullness,
         collectedBaubleCount: player.collectedBaubles.length,
@@ -141,40 +131,31 @@
       const timePts = score.timePoints;
       const isPerfect = score.isPerfect;
       const totalScore = score.total;
-      const newRecord = totalScore > bestScore;
-      if (newRecord) {
-        bestScore = totalScore;
-        try {
-          window.localStorage.setItem('firHomeBestScore', String(bestScore));
-        } catch (error) {
-          // Keep the session's best score even if persistent storage is blocked.
-        }
-      }
-      document.getElementById('startBestScore').textContent = `Personal best: ${bestScore.toLocaleString()}`;
-      document.getElementById('statBestScore').textContent = bestScore.toLocaleString();
-      document.getElementById('newRecordNotice').classList.toggle('hidden', !newRecord);
 
-      // Bank this run's baubles toward cosmetic wardrobe unlocks.
-      const banked = player.collectedBaubles.length;
-      if (banked > 0) cosmeticsStore.credit(banked);
-      const bankTotal = cosmeticsStore.getBank();
+      document.getElementById('victoryTitle').textContent = runMode === 'seeded'
+        ? tr('victory.titleSeeded')
+        : tr('victory.titleCampaign');
+      document.getElementById('victorySubtitle').textContent = runMode === 'seeded'
+        ? tr('victory.subtitleSeeded', { seed: activeSeed })
+        : tr('victory.subtitleCampaign');
+      document.getElementById('startBestScore').textContent = tr('start.bestScore', { score: formatScore(bestScore) });
+      document.getElementById('statBestScore').textContent = formatScore(bestScore);
+      document.getElementById('newRecordNotice').classList.toggle('hidden', !lastVictoryRecord);
+
       const victoryBankEl = document.getElementById('victoryBankSummary');
       if (victoryBankEl) {
-        victoryBankEl.textContent = banked > 0
-          ? `🔮 ${banked} bauble${banked === 1 ? '' : 's'} banked for the wardrobe · jar: ${bankTotal}`
-          : `No baubles to bank this time · wardrobe jar: ${bankTotal}`;
+        victoryBankEl.textContent = bankSummaryText(lastBankedBaubles, lastBankedTotal);
       }
-      if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
 
       document.getElementById('statFullnessPct').textContent = `${player.treeFullness}%`;
-      document.getElementById('statFullnessPts').textContent = `+${fullnessPts.toLocaleString()}`;
+      document.getElementById('statFullnessPts').textContent = `+${formatScore(fullnessPts)}`;
       document.getElementById('statBaublesCnt').textContent = `${player.collectedBaubles.length}/${baubles.length}`;
-      document.getElementById('statBaublesPts').textContent = `+${baublesPts.toLocaleString()}`;
+      document.getElementById('statBaublesPts').textContent = `+${formatScore(baublesPts)}`;
       document.getElementById('statTimeSec').textContent = `${player.elapsedTime.toFixed(1)}s`;
-      document.getElementById('statTimePts').textContent = `+${timePts.toLocaleString()}`;
-      document.getElementById('statExtraPts').textContent = `+${score.extraPoints.toLocaleString()}`;
+      document.getElementById('statTimePts').textContent = `+${formatScore(timePts)}`;
+      document.getElementById('statExtraPts').textContent = `+${formatScore(score.extraPoints)}`;
       document.getElementById('extraBonusRow').style.display = score.extraPoints > 0 ? 'flex' : 'none';
-      document.getElementById('statComboPts').textContent = `+${score.comboPoints.toLocaleString()}`;
+      document.getElementById('statComboPts').textContent = `+${formatScore(score.comboPoints)}`;
       document.getElementById('comboBonusRow').style.display = score.comboPoints > 0 ? 'flex' : 'none';
 
       const starRow = document.getElementById('starBonusRow');
@@ -187,7 +168,103 @@
         badge.classList.add('hidden');
       }
 
-      document.getElementById('statTotalScore').textContent = totalScore.toLocaleString();
+      document.getElementById('statTotalScore').textContent = formatScore(totalScore);
+      // Keep the finale's stored subtitle in step so the results panel matches
+      // the language chosen while the homecoming was still playing.
+      if (typeof victorySequence !== 'undefined' && victorySequence) {
+        victorySequence.resultsSubtitle = document.getElementById('victorySubtitle').textContent;
+      }
+      return { totalScore, isPerfect };
+    }
+
+    function renderLevelCompleteScreen() {
+      const level = activeLevels[levelIndex];
+      const nextLevel = activeLevels[levelIndex + 1];
+      document.getElementById('levelCompleteBadge').textContent = tr('levelComplete.badge', {
+        current: levelIndex + 1,
+        total: activeLevels.length
+      });
+      document.getElementById('levelCompleteTitle').textContent = tr('levelComplete.title', {
+        name: getBiomeName(level).toUpperCase()
+      });
+      document.getElementById('levelCompleteSummary').textContent = getBiomeClearMessage(level);
+      document.getElementById('levelCarryoverSummary').textContent = tr('levelComplete.carryover', {
+        fullness: player.treeFullness,
+        baubles: player.collectedBaubles.length,
+        total: baubles.length,
+        shields: player.shieldCharges
+      });
+      if (nextLevel) {
+        document.getElementById('continueLevelBtn').textContent = tr('levelComplete.continueBtn', {
+          next: levelIndex + 2,
+          name: getBiomeName(nextLevel)
+        });
+      }
+    }
+
+    // Called by the language switcher so an open result screen follows the UI.
+    function refreshEndScreenLanguage() {
+      const isVisible = id => {
+        const el = document.getElementById(id);
+        return Boolean(el && el.classList && !el.classList.contains('hidden'));
+      };
+      try {
+        if (isVisible('gameOverOverlay')) renderGameOverScreen();
+        if (isVisible('victoryOverlay')) renderVictoryScreen();
+        if (isVisible('levelCompleteOverlay')) renderLevelCompleteScreen();
+      } catch (error) {
+        // A partially torn-down run should never break the language switch.
+      }
+    }
+
+    function triggerGameOver(reason) {
+      if (!gameLogic.canEndRun(gameState)) return;
+      gameState = 'GAMEOVER';
+      clearInputState();
+      document.getElementById('pauseBtn').classList.add('hidden');
+      lastGameOverReason = reason || '';
+      // Bank this run's baubles toward cosmetic wardrobe unlocks (win or lose).
+      const banked = player.collectedBaubles.length;
+      if (banked > 0) cosmeticsStore.credit(banked);
+      lastBankedBaubles = banked;
+      lastBankedTotal = cosmeticsStore.getBank();
+      renderGameOverScreen();
+      if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
+      document.getElementById('gameOverOverlay').classList.remove('hidden');
+      document.getElementById('gameOverTitle').focus();
+    }
+
+    function triggerVictory() {
+      if (!gameLogic.canEndRun(gameState)) return;
+      gameState = 'VICTORY';
+      clearInputState();
+      document.getElementById('pauseBtn').classList.add('hidden');
+      const projectedScore = gameLogic.calculateScore({
+        treeFullness: player.treeFullness,
+        collectedBaubleCount: player.collectedBaubles.length,
+        totalBaubleCount: baubles.length,
+        timeBonus: player.timeBonus,
+        bonusPoints: player.bonusPoints,
+        comboPoints: player.baubleComboPoints
+      });
+      lastVictoryRecord = projectedScore.total > bestScore;
+      if (lastVictoryRecord) {
+        bestScore = projectedScore.total;
+        try {
+          window.localStorage.setItem('firHomeBestScore', String(bestScore));
+        } catch (error) {
+          // Keep the session's best score even if persistent storage is blocked.
+        }
+      }
+
+      // Bank this run's baubles toward cosmetic wardrobe unlocks.
+      const banked = player.collectedBaubles.length;
+      if (banked > 0) cosmeticsStore.credit(banked);
+      lastBankedBaubles = banked;
+      lastBankedTotal = cosmeticsStore.getBank();
+      if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
+
+      const { isPerfect } = renderVictoryScreen();
       document.getElementById('victoryOverlay').classList.remove('hidden');
       document.getElementById('victoryTitle').focus();
       startVictorySequence({
@@ -212,12 +289,7 @@
       player.x = level.endX - player.w;
       player.vx = 0;
       document.getElementById('pauseBtn').classList.add('hidden');
-      document.getElementById('levelCompleteBadge').textContent = `LEVEL ${levelIndex + 1} / ${activeLevels.length} COMPLETE`;
-      document.getElementById('levelCompleteTitle').textContent = `${level.name.toUpperCase()} CLEARED!`;
-      document.getElementById('levelCompleteSummary').textContent = level.clearMessage;
-      document.getElementById('levelCarryoverSummary').textContent =
-        `Tree: ${player.treeFullness}% · Baubles: ${player.collectedBaubles.length}/${baubles.length} · Shields: ${player.shieldCharges}. Your progress carries on.`;
-      document.getElementById('continueLevelBtn').textContent = `▶ Continue to Level ${levelIndex + 2}: ${nextLevel.name}`;
+      renderLevelCompleteScreen();
       document.getElementById('levelCompleteOverlay').classList.remove('hidden');
       document.getElementById('levelCompleteTitle').focus();
     }
@@ -360,7 +432,7 @@
       spawnFloatingText(
         player.x + player.w * 0.5,
         player.y - 64,
-        `⚠ ${def.emoji} ${def.name} INCOMING!`,
+        tr('float.eventIncoming', { emoji: def.emoji, name: getStreetEventName(def) }),
         '#fde047'
       );
     }
@@ -508,7 +580,7 @@
         case 'lights': {
           se.lightsOn = true;
           sfx.sfxLightsChime();
-          spawnFloatingText(pCenter, player.y - 78, '✨ LIGHTS ON — BAUBLES DOUBLE!', '#fde047');
+          spawnFloatingText(pCenter, player.y - 78, tr('float.lightsOn'), '#fde047');
           break;
         }
         default:
@@ -544,7 +616,7 @@
           player.bonusPoints += 300;
           sfx.sfxBauble();
           spawnParticles(gb.x, gb.y, 16, '#fde047', 170, false);
-          spawnFloatingText(gb.x, gb.y - 18, '+300 GOLDEN BAUBLE!', '#fde047');
+          spawnFloatingText(gb.x, gb.y - 18, tr('float.goldenBauble'), '#fde047');
         }
       }
     }
@@ -599,7 +671,7 @@
           const healed = Math.floor(se.carolHealAcc);
           if (healed > 0) {
             se.carolHealAcc -= healed;
-            spawnFloatingText(groupX, getGroundY() - 96, `🎶 CAROLS +${healed}% TREE`, '#4ade80');
+            spawnFloatingText(groupX, getGroundY() - 96, tr('float.carols', { healed }), '#4ade80');
           }
           se.carolTextTimer = 1;
         }
@@ -714,7 +786,7 @@
             player.bonusPoints += 150;
             sfx.sfxBauble();
             spawnParticles(box.x, py, 14, box.color.light, 150, false);
-            spawnFloatingText(box.x, py - 16, '+150 GIFT PRESENT!', box.color.light);
+            spawnFloatingText(box.x, py - 16, tr('float.gift'), box.color.light);
           }
         }
       }
@@ -771,7 +843,7 @@
         player.vx = p.dir * 330;
         player.vy = -230;
         player.onGround = false;
-        spawnFloatingText(player.x + player.w * 0.5, player.y - 26, '🚜 WHOA — SNOWPLOUGH!', '#fde047');
+        spawnFloatingText(player.x + player.w * 0.5, player.y - 26, tr('float.plough'), '#fde047');
       }
     }
 
@@ -1146,7 +1218,7 @@
         c.fillStyle = '#fde047';
         c.font = '900 9.5px sans-serif';
         c.textAlign = 'center';
-        c.fillText('🐕 THREE DOGS!', walker.x + 2, gy - 86);
+        c.fillText(tr('street.threeDogs'), walker.x + 2, gy - 86);
       }
 
       // Christmas carollers & drifting music notes
@@ -1221,7 +1293,7 @@
         c.fillStyle = '#fde047';
         c.font = '900 9.5px sans-serif';
         c.textAlign = 'center';
-        c.fillText('🎁 DROPPING!', se.delivery.x + 2, gy - 86);
+        c.fillText(tr('street.dropping'), se.delivery.x + 2, gy - 86);
       }
       for (const box of se.presentBoxes) drawPresentBox(c, box);
 

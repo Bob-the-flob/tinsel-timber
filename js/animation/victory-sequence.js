@@ -31,24 +31,24 @@ function victoryLerp(from, to, amount) {
 }
 
 function victoryCaptionForTime(time, sequence) {
-  if (time < VICTORY_SCENE.approachEnd) return 'The carriers reach a warmly lit home…';
-  if (time < VICTORY_SCENE.doorOpenEnd) return 'The front door swings open. Easy now—mind the branches!';
-  if (time < VICTORY_SCENE.manoeuvreEnd) return 'A little left… no, the other left!';
-  if (time < VICTORY_SCENE.roomRevealEnd) return 'At last, a little room to breathe.';
-  if (time < VICTORY_SCENE.ornamentsStart) return 'Let’s make this tree feel at home.';
+  if (time < VICTORY_SCENE.approachEnd) return tr('victory.captionApproach');
+  if (time < VICTORY_SCENE.doorOpenEnd) return tr('victory.captionDoor');
+  if (time < VICTORY_SCENE.manoeuvreEnd) return tr('victory.captionManoeuvre');
+  if (time < VICTORY_SCENE.roomRevealEnd) return tr('victory.captionRoom');
+  if (time < VICTORY_SCENE.ornamentsStart) return tr('victory.captionDecorate');
   if (time < VICTORY_SCENE.lightsOnAt) {
     if (sequence.fullness <= 25 && sequence.baubles.length >= 20) {
-      return 'All those baubles… and one very determined twig.';
+      return tr('victory.captionSparseMany');
     }
-    if (sequence.baubles.length === 0) return 'Next year, let’s bring more than the trunk.';
-    return 'Every bauble finds a branch—somewhere.';
+    if (sequence.baubles.length === 0) return tr('victory.captionNoBaubles');
+    return tr('victory.captionBaubles');
   }
   if (sequence.fullness <= 25 && sequence.baubles.length >= 20) {
-    return 'The ornaments are doing most of the decorating. Magnificently.';
+    return tr('victory.captionSparseLights');
   }
-  if (sequence.fullness <= 25) return 'A little tree, a lot of holiday spirit.';
-  if (sequence.fullness >= 90 && sequence.baubles.length >= 60) return 'Now that is a showstopper. Merry Christmas!';
-  return 'And… lights on! Merry Christmas!';
+  if (sequence.fullness <= 25) return tr('victory.captionSparse');
+  if (sequence.fullness >= 90 && sequence.baubles.length >= 60) return tr('victory.captionShowstopper');
+  return tr('victory.captionLights');
 }
 
 function startVictorySequence({ fullness, collectedBaubles, hasGoldenStar, resultsSubtitle }) {
@@ -331,12 +331,12 @@ function drawFinaleHouse(c, time, openAmount) {
   c.fillStyle = '#fde68a';
   c.font = '800 8px sans-serif';
   c.textAlign = 'center';
-  c.fillText('WELCOME', 737, 351);
+  c.fillText(tr('victory.canvasWelcome'), 737, 351);
   c.fillStyle = '#0f766e';
   c.fillRect(568, 119, 122, 17);
   c.fillStyle = '#fef3c7';
   c.font = '900 10px sans-serif';
-  c.fillText('HOME SWEET HOME', 629, 131);
+  c.fillText(tr('victory.canvasHome'), 629, 131);
 
   // A faint chimney wisp and festive roofline bulbs make the house feel lived in.
   c.fillStyle = 'rgba(255, 255, 255, 0.34)';
@@ -423,7 +423,7 @@ function drawFinaleCarrierGroup(c, time, sequence) {
     c.fillStyle = '#c2410c';
     c.font = '1000 17px sans-serif';
     c.textAlign = 'center';
-    c.fillText('SQUEEZE!', 703, 187);
+    c.fillText(tr('victory.canvasSqueeze'), 703, 187);
     c.restore();
   }
 }
@@ -822,6 +822,16 @@ function renderVictorySequence() {
     drawFinaleInterior(c, time, victorySequence);
     c.restore();
   }
+}
+
+// Leaving the victory screen for the main menu tears the vignette down so its
+// animation loop stops and nothing draws over the title screen.
+function stopVictorySequence() {
+  victorySequence = null;
+  const stage = document.getElementById('finaleStage');
+  const results = document.getElementById('victoryResults');
+  if (stage) stage.classList.add('hidden');
+  if (results) results.classList.add('hidden');
 }
 
 document.getElementById('skipFinaleBtn')?.addEventListener('click', revealVictoryResults);

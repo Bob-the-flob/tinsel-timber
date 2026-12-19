@@ -35,59 +35,59 @@
       <div class="card">
         <div style="font-size: 2.2rem; margin-bottom: 4px;">🎄👫❄️</div>
         <h1 class="title" id="startTitle" tabindex="-1">TINSEL TIMBER</h1>
-        <p class="subtitle">
+        <p class="subtitle" id="startSubtitle">
           Carry your freshly bought Christmas tree across five increasingly tricky snowy-city biome levels — Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard and Home Stretch — from the Festive Market to your cozy house.
         </p>
         <div class="level-roadmap" aria-label="The five campaign biomes">
-          <div class="level-roadmap-item"><span>Level 1</span><strong>Market Mile</strong><small>Market stalls &amp; moving crowds</small></div>
-          <div class="level-roadmap-item"><span>Level 2</span><strong>Old Town Crossings</strong><small>Passing trams &amp; narrow passages</small></div>
-          <div class="level-roadmap-item"><span>Level 3</span><strong>Metro Dig</strong><small>Moving platforms &amp; timed machinery</small></div>
-          <div class="level-roadmap-item"><span>Level 4</span><strong>Frostbite Boulevard</strong><small>Slippery ice, snowdrifts &amp; gusts</small></div>
-          <div class="level-roadmap-item"><span>Level 5</span><strong>Home Stretch</strong><small>Neighbours, celebrations &amp; the final hill</small></div>
+          <div class="level-roadmap-item"><span id="roadmapLevel1">Level 1</span><strong id="roadmapName1">Market Mile</strong><small id="roadmapDesc1">Market stalls &amp; moving crowds</small></div>
+          <div class="level-roadmap-item"><span id="roadmapLevel2">Level 2</span><strong id="roadmapName2">Old Town Crossings</strong><small id="roadmapDesc2">Passing trams &amp; narrow passages</small></div>
+          <div class="level-roadmap-item"><span id="roadmapLevel3">Level 3</span><strong id="roadmapName3">Metro Dig</strong><small id="roadmapDesc3">Moving platforms &amp; timed machinery</small></div>
+          <div class="level-roadmap-item"><span id="roadmapLevel4">Level 4</span><strong id="roadmapName4">Frostbite Boulevard</strong><small id="roadmapDesc4">Slippery ice, snowdrifts &amp; gusts</small></div>
+          <div class="level-roadmap-item"><span id="roadmapLevel5">Level 5</span><strong id="roadmapName5">Home Stretch</strong><small id="roadmapDesc5">Neighbours, celebrations &amp; the final hill</small></div>
         </div>
         <p class="subtitle" id="startBestScore" aria-live="polite">Personal best: 0</p>
         <label class="difficulty-picker" for="difficultySelect">
-          Challenge
+          <span id="difficultyLabelText">Challenge</span>
           <select id="difficultySelect">
-            <option value="easy">Easy — gentler damage</option>
-            <option value="normal" selected>Normal — balanced</option>
-            <option value="hard">Hard — more damage</option>
+            <option id="difficultyEasy" value="easy">Easy — gentler damage</option>
+            <option id="difficultyNormal" value="normal" selected>Normal — balanced</option>
+            <option id="difficultyHard" value="hard">Hard — more damage</option>
           </select>
         </label>
         <div class="rules-grid">
-          <div class="rule-item">
+          <div class="rule-item" id="rule1">
             <strong>🎮 Move &amp; Mandatory 10s Rest</strong>
             Use <b>A/D</b>, <b>Arrows</b>, or <b>Touch Buttons</b> to move &amp; jump. Every 10s, the duo sets the tree down to rest for 1.5s—watch out for nearby dogs!
           </div>
-          <div class="rule-item">
+          <div class="rule-item" id="rule2">
             <strong>🚦 2.5D Crossings &amp; Traffic Warden</strong>
             Wait for Green lights so oncoming cars stop! <b>Never jump in a crosswalk</b> or a High-Viz Traffic Warden will blow his whistle and chase you!
           </div>
-          <div class="rule-item">
+          <div class="rule-item" id="rule3">
             <strong>🚧 Big Construction Trenches</strong>
             Leap cleanly over wide construction pits, avoid falling debris, and watch your footing on slippery icy patches.
           </div>
-          <div class="rule-item">
+          <div class="rule-item" id="rule4">
             <strong>☕ Cocoa Stands &amp; 75 Baubles</strong>
             Pass <b>Cocoa &amp; Pine Care</b> stalls to restore +15% tree fullness, and collect all <b>75 baubles</b> (15 per biome) at 100% fullness for the Golden Star!
           </div>
-          <div class="rule-item">
+          <div class="rule-item" id="rule5">
             <strong>🗺 Five Snowy Biomes</strong>
             Market crowds, passing trams, the metro dig, winter storms and the homecoming hill each play differently — stall awnings and tram roofs are one-way platforms to hop onto, and the backgrounds blend together at the borders.
           </div>
-          <div class="rule-item">
+          <div class="rule-item" id="rule6">
             <strong>🛡 Shield Stars &amp; Bauble Streaks</strong>
             Pick up glowing shield stars to block one hit each. Collect baubles within five seconds of each other to build a streak and earn bonus points!
           </div>
-          <div class="rule-item">
+          <div class="rule-item" id="rule7">
             <strong>🎲 Random Street Events</strong>
             Every 30–60s the street surprises you — Santa's sleigh, blizzards, carollers, runaway sledges and more — each with a warning first. The same seed replays the same events.
           </div>
-          <div class="rule-item">
+          <div class="rule-item" id="rule8">
             <strong>🏁 Five-Level Delivery</strong>
             Clear each glowing gate to move on. Your tree, collected baubles, shields, and score carry through the whole campaign.
           </div>
-          <div class="rule-item">
+          <div class="rule-item" id="rule9">
             <strong>🧥 Wardrobe of Unlocks</strong>
             Every bauble you collect is banked when a run ends. Spend the jar on cosmetic carrier outfits and tree varieties — pure style, never stats. Unlocks save on this device.
           </div>
@@ -95,10 +95,11 @@
         <div class="start-actions">
           <button id="startBtn" class="btn btn-green" type="button">▶ Start 5-Level Campaign</button>
           <button id="wardrobeBtn" class="btn wardrobe-btn" type="button">🧥 Wardrobe · 🔮 0</button>
+          <button id="languageBtn" class="btn language-btn" type="button" aria-label="Switch language to French">🇫🇷 Français</button>
           <button id="installAppBtn" class="btn install-btn hidden" type="button">⬇ Install Tinsel Timber</button>
         </div>
         <div class="seeded-level-picker">
-          <label for="levelSeedInput">Or generate a new seeded level</label>
+          <label for="levelSeedInput" id="seededLabel">Or generate a new seeded level</label>
           <div class="seed-input-row">
             <input id="levelSeedInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Enter a seed, or leave blank for random" aria-describedby="seedHint" />
             <button id="generateLevelBtn" class="btn" type="button">🎲 Generate Level</button>
@@ -113,7 +114,7 @@
       <div class="card wardrobe-card">
         <h1 class="title" id="wardrobeTitle" tabindex="-1">WARDROBE</h1>
         <p class="subtitle wardrobe-bank" id="wardrobeBank" aria-live="polite">🔮 0 baubles in your jar</p>
-        <p class="wardrobe-hint">Every bauble you collect is banked when a run ends (win or lose). Cosmetics are purely visual — they never change collision boxes, physics, damage, or scoring. Unlocks are stored on this device.</p>
+        <p class="wardrobe-hint" id="wardrobeHint">Every bauble you collect is banked when a run ends (win or lose). Cosmetics are purely visual — they never change collision boxes, physics, damage, or scoring. Unlocks are stored on this device.</p>
         <p class="wardrobe-msg" id="wardrobeMsg" aria-live="polite"></p>
 
         <h2 class="wardrobe-section-title" id="outfitSectionTitle">🧥 Carrier Outfits</h2>
@@ -238,6 +239,8 @@
 
         <div class="start-actions">
           <button id="wardrobeCloseBtn" class="btn btn-green" type="button">✓ Done</button>
+          <button id="wardrobeMenuBtn" class="btn" type="button">⌂ Back to Main Menu</button>
+          <button id="wardrobeLanguageBtn" class="btn language-btn" type="button" aria-label="Switch language to French">🇫🇷 Français</button>
         </div>
       </div>
     </div>
@@ -251,6 +254,7 @@
           <button id="resumeBtn" class="btn btn-green" type="button">▶ Resume</button>
           <button id="restartPausedBtn" class="btn" type="button">↻ Restart Run</button>
           <button id="backToMenuBtn" class="btn" type="button">⌂ Back to Main Menu</button>
+          <button id="pauseLanguageBtn" class="btn language-btn" type="button" aria-label="Switch language to French">🇫🇷 Français</button>
         </div>
       </div>
     </div>
@@ -262,7 +266,10 @@
         <h1 class="title" id="levelCompleteTitle" tabindex="-1">MARKET MILE CLEARED!</h1>
         <p class="subtitle" id="levelCompleteSummary" aria-live="polite">A new stretch of snowy streets is waiting.</p>
         <p class="subtitle" id="levelCarryoverSummary">Your tree, pickups, and score carry into the next level.</p>
-        <button id="continueLevelBtn" class="btn btn-green" type="button">▶ Continue to Level 2</button>
+        <div class="start-actions">
+          <button id="continueLevelBtn" class="btn btn-green" type="button">▶ Continue to Level 2</button>
+          <button id="levelCompleteMenuBtn" class="btn" type="button">⌂ Back to Main Menu</button>
+        </div>
       </div>
     </div>
 
@@ -277,7 +284,10 @@
           Every single pine needle fell off along the journey—all you're carrying is a bare wooden stick!
         </p>
         <p class="subtitle" id="gameOverBankSummary" aria-live="polite"></p>
-        <button id="retryBtn" class="btn">↻ Try Again</button>
+        <div class="start-actions">
+          <button id="retryBtn" class="btn">↻ Try Again</button>
+          <button id="gameOverMenuBtn" class="btn" type="button">⌂ Back to Main Menu</button>
+        </div>
       </div>
     </div>
 
@@ -290,7 +300,10 @@
         <section id="finaleStage" class="finale-stage" aria-label="Animated homecoming">
           <canvas id="finaleCanvas" width="960" height="420" role="img" aria-describedby="finaleCaption" aria-label="The carriers bring your Christmas tree into a warmly lit home, decorate it with your collected baubles, and switch on the lights."></canvas>
           <p class="finale-caption" id="finaleCaption" aria-live="polite">The carriers are nearly home…</p>
-          <button id="skipFinaleBtn" class="btn btn-green finale-skip" type="button">Skip scene · Show results</button>
+          <div class="start-actions">
+            <button id="skipFinaleBtn" class="btn btn-green finale-skip" type="button">Skip scene · Show results</button>
+            <button id="victoryMenuBtn" class="btn" type="button">⌂ Back to Main Menu</button>
+          </div>
         </section>
 
         <section id="victoryResults" class="victory-results hidden" role="region" aria-labelledby="victoryResultsTitle">
@@ -303,35 +316,35 @@
             <canvas id="treeShowcaseCanvas" width="230" height="290" role="img" aria-label="Illustration of the delivered Christmas tree, scaled to its remaining fullness and decorated with collected baubles."></canvas>
             <div class="stats-box">
               <div class="stat-row">
-                <span>🌲 Tree Fullness (<span id="statFullnessPct">100%</span>)</span>
+                <span><span id="statTreeLabel">🌲 Tree Fullness</span> (<span id="statFullnessPct">100%</span>)</span>
                 <strong id="statFullnessPts">+2,000</strong>
               </div>
               <div class="stat-row">
-                <span>🔮 Collected Baubles (<span id="statBaublesCnt">0/75</span>)</span>
+                <span><span id="statBaublesLabel">🔮 Collected Baubles</span> (<span id="statBaublesCnt">0/75</span>)</span>
                 <strong id="statBaublesPts">+0</strong>
               </div>
               <div class="stat-row">
-                <span>⏱️ Time Bonus (<span id="statTimeSec">0s</span>)</span>
+                <span><span id="statTimeLabel">⏱️ Time Bonus</span> (<span id="statTimeSec">0s</span>)</span>
                 <strong id="statTimePts">+0</strong>
               </div>
               <div class="stat-row" id="extraBonusRow" style="display: none;">
-                <span>☕ Cocoa &amp; Pine Bonus</span>
+                <span id="statExtraLabel">☕ Cocoa &amp; Pine Bonus</span>
                 <strong id="statExtraPts">+0</strong>
               </div>
               <div class="stat-row" id="comboBonusRow" style="display: none;">
-                <span>✨ Bauble Streak Bonus</span>
+                <span id="statComboLabel">✨ Bauble Streak Bonus</span>
                 <strong id="statComboPts">+0</strong>
               </div>
               <div class="stat-row" id="starBonusRow" style="display: none; color: #fde047;">
-                <span>⭐ Perfect Tree Star Bonus</span>
+                <span id="statStarLabel">⭐ Perfect Tree Star Bonus</span>
                 <strong>+1,500</strong>
               </div>
               <div class="stat-row">
-                <span>🏆 Personal Best</span>
+                <span id="statBestLabel">🏆 Personal Best</span>
                 <strong id="statBestScore">0</strong>
               </div>
               <div class="stat-row">
-                <span>FINAL SCORE</span>
+                <span id="statTotalLabel">FINAL SCORE</span>
                 <span id="statTotalScore">0</span>
               </div>
             </div>
@@ -340,6 +353,8 @@
           <div class="end-actions">
             <button id="playAgainBtn" class="btn btn-green" type="button">🎄 Play Again</button>
             <button id="newSeededLevelBtn" class="btn" type="button">🎲 New Random Level</button>
+            <button id="victoryMenuBtnFinale" class="btn" type="button">⌂ Back to Main Menu</button>
+            <button id="victoryLanguageBtn" class="btn language-btn" type="button" aria-label="Switch language to French">🇫🇷 Français</button>
           </div>
         </section>
       </div>
@@ -347,6 +362,7 @@
   </div>
 
   <script src="game-logic.js"></script>
+  <script src="js/core/i18n.js"></script>
   <script src="js/core/cosmetics.js"></script>
   <script src="js/core/audio.js"></script>
   <script src="js/core/setup.js"></script>
