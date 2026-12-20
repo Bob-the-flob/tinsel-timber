@@ -40,6 +40,9 @@ const I18N_STRINGS = Object.freeze({
     'language.ariaToEnglish': 'Switch language to English',
     'start.seededLabel': 'Or generate a new seeded level',
     'start.seedPlaceholder': 'Enter a seed, or leave blank for random',
+    'start.dailyBtn': '📅 Daily Challenge · {date}',
+    'start.dailyBtnDone': '✅ Daily Challenge · {date} done',
+    'start.dailyHint': 'One shared route per UTC day, resetting at 00:00 UTC. First clear of the day adds {bonus} baubles to the wardrobe jar — no exclusive rewards.',
     'start.generateBtn': '🎲 Generate Level',
     'start.seedHint': 'The same seed always creates the same obstacle layout — and the same random street events. Seeded routes stitch together all five biomes (each stretch at least 6,000px long, backgrounds blending at the borders, Home Stretch always last). Blank seeds are randomized and shown when the level starts.',
     'wardrobe.title': 'WARDROBE',
@@ -67,6 +70,7 @@ const I18N_STRINGS = Object.freeze({
     'pause.title': 'PAUSED',
     'pause.summary': '{levelSummary}. Challenge: {difficulty}. Your run is waiting right here.',
     'pause.levelSeeded': 'Seeded level {seed}',
+    'pause.levelDaily': 'Daily challenge {date}',
     'pause.levelCampaign': 'Level {current} of {total}: {name}',
     'pause.resumeBtn': '▶ Resume',
     'pause.restartBtn': '↻ Restart Run',
@@ -86,6 +90,10 @@ const I18N_STRINGS = Object.freeze({
     'victory.titleHome': 'HOME SWEET HOLIDAY HOME!',
     'victory.subtitleCampaign': 'You made it all the way home with your Christmas tree. Great carrying!',
     'victory.subtitleSeeded': 'Seed {seed} brought you home. Try another seed for a different route.',
+    'victory.titleDaily': 'DAILY CHALLENGE COMPLETE!',
+    'victory.subtitleDaily': '{date} daily challenge cleared. It resets at 00:00 UTC — replay any time for fun.',
+    'victory.dailyBonus': '🎁 Daily challenge bonus: +{bonus} baubles for the wardrobe jar.',
+    'victory.dailyBonusClaimed': 'Daily bonus for {date} already claimed — the jar bonus is once a day, but you can replay any time.',
     'victory.skipBtn': 'Skip scene · Show results',
     'victory.perfectBadge': '⭐ Master Tree Carrier — Golden Star Awarded! ⭐',
     'victory.newRecord': '🏆 NEW PERSONAL BEST! 🏆',
@@ -123,6 +131,9 @@ const I18N_STRINGS = Object.freeze({
     'share.link': 'Link',
     'share.cardFooterSeed': 'Can you do better? Play the same seed and beat this score!',
     'share.cardFooterCampaign': 'Can you do better? Beat this campaign score!',
+    'share.dailySeed': '{date} daily challenge',
+    'share.challengeDaily': 'Can you beat today’s daily challenge? Play the same route: {seed}!',
+    'share.cardFooterDaily': 'Can you beat today’s daily challenge? Play the same route and beat this score!',
     'victory.captionApproach': 'The carriers reach a warmly lit home…',
     'victory.captionDoor': 'The front door swings open. Easy now—mind the branches!',
     'victory.captionManoeuvre': 'A little left… no, the other left!',
@@ -252,6 +263,9 @@ const I18N_STRINGS = Object.freeze({
     'language.ariaToEnglish': 'Switch to English',
     'start.seededLabel': 'Ou générer un nouveau niveau à graine',
     'start.seedPlaceholder': 'Entrez une graine, ou laissez vide pour aléatoire',
+    'start.dailyBtn': '📅 Défi du jour · {date}',
+    'start.dailyBtnDone': '✅ Défi du jour · {date} réussi',
+    'start.dailyHint': 'Un parcours commun par jour UTC, remis à zéro à 00:00 UTC. La première réussite du jour ajoute {bonus} boules au bocal — aucun bonus exclusif.',
     'start.generateBtn': '🎲 Générer le niveau',
     'start.seedHint': 'La même graine crée toujours la même disposition des obstacles — et les mêmes événements de rue aléatoires. Les parcours à graine enchaînent les cinq biomes (chaque tronçon fait au moins 6 000 px de long, les arrière-plans se fondent aux frontières, Home Stretch toujours en dernier). Les graines vides sont aléatoires et affichées au démarrage du niveau.',
     'wardrobe.title': 'GARDE-ROBE',
@@ -279,6 +293,7 @@ const I18N_STRINGS = Object.freeze({
     'pause.title': 'PAUSE',
     'pause.summary': '{levelSummary}. Défi : {difficulty}. Votre partie vous attend ici.',
     'pause.levelSeeded': 'Niveau à graine {seed}',
+    'pause.levelDaily': 'Défi du jour {date}',
     'pause.levelCampaign': 'Niveau {current} sur {total} : {name}',
     'pause.resumeBtn': '▶ Reprendre',
     'pause.restartBtn': '↻ Recommencer la partie',
@@ -298,6 +313,10 @@ const I18N_STRINGS = Object.freeze({
     'victory.titleHome': 'DOUX FOYER DES FÊTES !',
     'victory.subtitleCampaign': 'Vous êtes rentré chez vous avec votre sapin de Noël. Beau portage !',
     'victory.subtitleSeeded': 'La graine {seed} vous a ramené chez vous. Essayez une autre graine pour un autre parcours.',
+    'victory.titleDaily': 'DÉFI DU JOUR TERMINÉ !',
+    'victory.subtitleDaily': 'Défi du jour {date} réussi. Il change à 00:00 UTC — rejouez quand vous voulez.',
+    'victory.dailyBonus': '🎁 Bonus du défi du jour : +{bonus} boules pour le bocal de la garde-robe.',
+    'victory.dailyBonusClaimed': 'Bonus du {date} déjà récupéré — c’est une fois par jour, mais vous pouvez rejouer quand vous voulez.',
     'victory.skipBtn': 'Passer la scène · Voir les résultats',
     'victory.perfectBadge': '⭐ Porteur d’arbre maître — Étoile d’or décernée ! ⭐',
     'victory.newRecord': '🏆 NOUVEAU RECORD PERSONNEL ! 🏆',
@@ -335,6 +354,9 @@ const I18N_STRINGS = Object.freeze({
     'share.link': 'Lien',
     'share.cardFooterSeed': 'Tu peux faire mieux ? Essaie la même graine et bats ce score !',
     'share.cardFooterCampaign': 'Tu peux faire mieux ? Bats ce score de campagne !',
+    'share.dailySeed': 'défi du jour {date}',
+    'share.challengeDaily': 'Tu peux battre le défi du jour ? Joue le même parcours : {seed} !',
+    'share.cardFooterDaily': 'Tu peux battre le défi du jour ? Joue le même parcours et bats ce score !',
     'victory.captionApproach': 'Les porteurs arrivent devant une maison chaleureusement éclairée…',
     'victory.captionDoor': 'La porte d’entrée s’ouvre. Doucement — attention aux branches !',
     'victory.captionManoeuvre': 'Un peu à gauche… non, l’autre gauche !',
@@ -836,6 +858,11 @@ function applyTranslations() {
     if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
   } catch (error) {
     // wardrobe.js may not be loaded yet during the first apply.
+  }
+  try {
+    if (typeof refreshDailyChallengeButton === 'function') refreshDailyChallengeButton();
+  } catch (error) {
+    // daily-challenge.js may not be loaded yet during the first apply.
   }
   try {
     if (typeof renderWardrobe === 'function' && typeof document !== 'undefined' && document.getElementById) {

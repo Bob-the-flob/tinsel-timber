@@ -99,6 +99,7 @@
     let lastBankedBaubles = 0;
     let lastBankedTotal = 0;
     let lastVictoryRecord = false;
+    let lastDailyBonus = 0;
 
     function bankSummaryText(banked, bankTotal) {
       if (banked <= 0) return tr('gameOver.bankNone', { total: bankTotal });
@@ -132,12 +133,15 @@
       const isPerfect = score.isPerfect;
       const totalScore = score.total;
 
-      document.getElementById('victoryTitle').textContent = runMode === 'seeded'
-        ? tr('victory.titleSeeded')
-        : tr('victory.titleCampaign');
-      document.getElementById('victorySubtitle').textContent = runMode === 'seeded'
-        ? tr('victory.subtitleSeeded', { seed: activeSeed })
-        : tr('victory.subtitleCampaign');
+      const isDaily = runMode === 'seeded' && Boolean(activeDailyDate);
+      document.getElementById('victoryTitle').textContent = isDaily
+        ? tr('victory.titleDaily')
+        : runMode === 'seeded' ? tr('victory.titleSeeded') : tr('victory.titleCampaign');
+      document.getElementById('victorySubtitle').textContent = isDaily
+        ? tr('victory.subtitleDaily', { date: activeDailyDate })
+        : runMode === 'seeded'
+          ? tr('victory.subtitleSeeded', { seed: activeSeed })
+          : tr('victory.subtitleCampaign');
       document.getElementById('startBestScore').textContent = tr('start.bestScore', { score: formatScore(bestScore) });
       document.getElementById('statBestScore').textContent = formatScore(bestScore);
       document.getElementById('newRecordNotice').classList.toggle('hidden', !lastVictoryRecord);
@@ -145,6 +149,22 @@
       const victoryBankEl = document.getElementById('victoryBankSummary');
       if (victoryBankEl) {
         victoryBankEl.textContent = bankSummaryText(lastBankedBaubles, lastBankedTotal);
+      }
+
+      // Daily challenge: show the one-a-day jar bonus (or that it was already
+      // claimed earlier today — the run itself is still replayable).
+      const dailyNoticeEl = document.getElementById('victoryDailyNotice');
+      if (dailyNoticeEl) {
+        if (isDaily && lastDailyBonus > 0) {
+          dailyNoticeEl.textContent = tr('victory.dailyBonus', { bonus: formatScore(lastDailyBonus) });
+          dailyNoticeEl.classList.remove('hidden');
+        } else if (isDaily) {
+          dailyNoticeEl.textContent = tr('victory.dailyBonusClaimed', { date: activeDailyDate });
+          dailyNoticeEl.classList.remove('hidden');
+        } else {
+          dailyNoticeEl.textContent = '';
+          dailyNoticeEl.classList.add('hidden');
+        }
       }
 
       document.getElementById('statFullnessPct').textContent = `${player.treeFullness}%`;
@@ -261,9 +281,22 @@
       // Bank this run's baubles toward cosmetic wardrobe unlocks.
       const banked = player.collectedBaubles.length;
       if (banked > 0) cosmeticsStore.credit(banked);
+
+      // Daily challenge: track completion locally and pay a modest one-a-day
+      // jar bonus. Replays finish the same route again without the bonus, so
+      // there is no exclusive reward pushing players to log in.
+      lastDailyBonus = 0;
+      if (runMode === 'seeded' && activeDailyDate) {
+        if (!isDailyChallengeCompleted(activeDailyDate)) {
+          cosmeticsStore.credit(DAILY_CHALLENGE_BONUS);
+          lastDailyBonus = DAILY_CHALLENGE_BONUS;
+        }
+        markDailyChallengeCompleted(activeDailyDate);
+      }
       lastBankedBaubles = banked;
       lastBankedTotal = cosmeticsStore.getBank();
       if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
+      if (typeof refreshDailyChallengeButton === 'function') refreshDailyChallengeButton();
 
       const { isPerfect } = renderVictoryScreen();
       document.getElementById('victoryOverlay').classList.remove('hidden');

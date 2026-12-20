@@ -104,6 +104,10 @@
     let activeLevels = LEVELS;
     let runMode = 'campaign';
     let activeSeed = '';
+    // The daily challenge's date (DD/MM/YYYY), captured when the run starts so
+    // a run crossing midnight still counts for the day it began. Empty unless
+    // the current run is the daily challenge.
+    let activeDailyDate = '';
 
     function hashLevelSeed(seed) {
       const text = String(seed);

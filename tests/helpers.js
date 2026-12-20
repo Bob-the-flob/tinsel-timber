@@ -232,11 +232,17 @@ function createContext(helperMode) {
       resultsShown: victorySequence.resultsShown
     }) : null;
     window.__testVictoryShareData = getVictoryShareData;
-    window.__testSetShareState = ({ mode, seed, difficulty }) => {
+    window.__testSetShareState = ({ mode, seed, difficulty, dailyDate }) => {
       runMode = mode;
       activeSeed = seed;
+      // Daily-challenge runs carry the date the run started on.
+      activeDailyDate = dailyDate || '';
       currentDifficulty = gameLogic.getDifficulty(String(difficulty).toLowerCase());
     };
+    window.__testDailyDate = () => activeDailyDate;
+    window.__testGetDailyChallengeSeed = now => getDailyChallengeSeed(now);
+    window.__testIsDailyCompleted = seed => isDailyChallengeCompleted(seed);
+    window.__testMarkDailyCompleted = seed => markDailyChallengeCompleted(seed);
     window.__testUpdateVictorySequence = updateVictorySequence;
     window.__testRenderVictorySequence = renderVictorySequence;
     window.__testParseStyled = text => JSON.stringify(parseStyledSegments(text));`, context, { timeout: 2000 });

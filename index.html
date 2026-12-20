@@ -94,10 +94,12 @@
         </div>
         <div class="start-actions">
           <button id="startBtn" class="btn btn-green" type="button">▶ Start 5-Level Campaign</button>
+          <button id="dailyChallengeBtn" class="btn daily-challenge-btn" type="button">📅 Daily Challenge</button>
           <button id="wardrobeBtn" class="btn wardrobe-btn" type="button">🧥 Wardrobe · 🔮 0</button>
           <button id="languageBtn" class="btn language-btn" type="button" aria-label="Switch language to French">🇫🇷 Français</button>
           <button id="installAppBtn" class="btn install-btn hidden" type="button">⬇ Install Tinsel Timber</button>
         </div>
+        <p class="daily-hint" id="dailyChallengeHint">One shared route per UTC day, resetting at 00:00 UTC.</p>
         <div class="seeded-level-picker">
           <label for="levelSeedInput" id="seededLabel">Or generate a new seeded level</label>
           <div class="seed-input-row">
@@ -372,6 +374,7 @@
           <div id="perfectBadge" class="badge-perfect hidden">⭐ Master Tree Carrier — Golden Star Awarded! ⭐</div>
             <div id="newRecordNotice" class="badge-perfect hidden" aria-live="polite">🏆 NEW PERSONAL BEST! 🏆</div>
             <p class="subtitle" id="victoryBankSummary" aria-live="polite"></p>
+            <p class="badge-perfect daily-challenge-notice hidden" id="victoryDailyNotice" aria-live="polite"></p>
 
           <div class="victory-layout">
             <canvas id="treeShowcaseCanvas" width="230" height="290" role="img" aria-label="Illustration of the delivered Christmas tree, scaled to its remaining fullness and decorated with collected baubles."></canvas>
@@ -431,6 +434,7 @@
   <script src="game-logic.js"></script>
   <script src="js/core/i18n.js"></script>
   <script src="js/core/cosmetics.js"></script>
+  <script src="js/core/daily-challenge.js"></script>
   <script src="js/core/audio.js"></script>
   <script src="js/core/setup.js"></script>
   <script src="js/world/biomes.js"></script>
