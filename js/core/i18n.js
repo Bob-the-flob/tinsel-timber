@@ -536,7 +536,16 @@ const I18N_COSMETICS = Object.freeze({
     'pal-scarf': Object.freeze({ name: 'Petite écharpe festive', blurb: 'Une écharpe douillette pour tout le voyage.' }),
     'jingly-collar': Object.freeze({ name: 'Collier à clochette', blurb: 'Un collier coloré avec une minuscule clochette dorée.' }),
     'pal-bow': Object.freeze({ name: 'Nœud festif', blurb: 'Un joli nœud qui va à tous les compagnons.' }),
-    'pal-jumper': Object.freeze({ name: 'Pull de Noël taille compagnon', blurb: 'Un petit tricot avec un flocon très amusant.' })
+    'pal-jumper': Object.freeze({ name: 'Pull de Noël taille compagnon', blurb: 'Un petit tricot avec un flocon très amusant.' }),
+    'silver-tinsel-halo': Object.freeze({ name: 'Halo de guirlande argentée', blurb: 'Une boucle scintillante qui capte la lumière hivernale.' }),
+    'felt-mitten': Object.freeze({ name: 'Petite moufle en feutre', blurb: 'Une moufle joyeuse qui salue depuis la cime.' }),
+    'crystal-snowflake': Object.freeze({ name: 'Flocon de cristal', blurb: 'Un flocon délicat aux reflets givrés.' }),
+    'candy-cane-set': Object.freeze({ name: 'Boules sucre d’orge', blurb: 'Des rayures rouges et blanches, une touche sucrée.' }),
+    'glass-icicles': Object.freeze({ name: 'Glaçons en verre soufflé', blurb: 'De délicates gouttes de verre brillent comme la pluie gelée.' }),
+    'golden-heirlooms': Object.freeze({ name: 'Boules dorées de famille', blurb: 'Un ensemble royal réservé aux plus belles branches.' }),
+    'pal-earmuffs': Object.freeze({ name: 'Cache-oreilles douillets', blurb: 'Un bandeau doux et chaud pour les rues froides.' }),
+    'pal-snow-cape': Object.freeze({ name: 'Cape flocon de neige', blurb: 'Une petite cape virevoltante brodée d’étoiles givrées.' }),
+    'pal-antlers': Object.freeze({ name: 'Bois de renne festifs', blurb: 'De petits bois moelleux pour l’équipe du traîneau.' })
   })
 });
 

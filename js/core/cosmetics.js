@@ -355,21 +355,30 @@
     { id: 'knitted-angel', name: 'Knitted Angel', blurb: 'A soft little guardian stitched by hand.', cost: 25, rarity: 'Common', render: 'angel' },
     { id: 'santa-hat-topper', name: 'Santa Hat', blurb: 'A jaunty red hat perched on the very tip.', cost: 40, rarity: 'Uncommon', render: 'santa-hat' },
     { id: 'oversized-bow', name: 'Spectacularly Oversized Bow', blurb: 'More ribbon than tree. Exactly right.', cost: 65, rarity: 'Rare', render: 'bow' },
-    { id: 'traffic-cone', name: 'Traffic Cone', blurb: 'Metro Dig says this is absolutely not an approved topper.', cost: 90, rarity: 'Epic', render: 'cone' }
+    { id: 'traffic-cone', name: 'Traffic Cone', blurb: 'Metro Dig says this is absolutely not an approved topper.', cost: 90, rarity: 'Epic', render: 'cone' },
+    { id: 'silver-tinsel-halo', name: 'Silver Tinsel Halo', blurb: 'A shimmering loop that catches every winter light.', cost: 50, rarity: 'Uncommon', render: 'halo' },
+    { id: 'felt-mitten', name: 'Tiny Felt Mitten', blurb: 'One cheerful mitten waving from the treetop.', cost: 80, rarity: 'Rare', render: 'mitten' },
+    { id: 'crystal-snowflake', name: 'Crystal Snowflake', blurb: 'An intricate snowflake with a frosty sparkle.', cost: 140, rarity: 'Epic', render: 'snowflake' }
   ].map(Object.freeze));
   const BAUBLE_SETS = Object.freeze([
     { id: 'classic-baubles', name: 'Mismatched Vintage Baubles', blurb: 'A charming jumble from the attic box.', cost: 0, rarity: 'Free', render: 'vintage' },
     { id: 'gingerbread-set', name: 'Gingerbread Ornaments', blurb: 'Tiny iced treats (strictly decorative).', cost: 25, rarity: 'Common', render: 'gingerbread' },
     { id: 'folk-set', name: 'Wooden Folk Ornaments', blurb: 'Painted wooden stars and tiny folk shapes.', cost: 40, rarity: 'Uncommon', render: 'wood' },
     { id: 'bell-set', name: 'Tiny Jingly Bells', blurb: 'Little golden bells for every branch.', cost: 55, rarity: 'Uncommon', render: 'bells' },
-    { id: 'paper-set', name: 'Handmade Paper Decorations', blurb: 'Folded, cut, and lovingly mismatched.', cost: 70, rarity: 'Rare', render: 'paper' }
+    { id: 'paper-set', name: 'Handmade Paper Decorations', blurb: 'Folded, cut, and lovingly mismatched.', cost: 70, rarity: 'Rare', render: 'paper' },
+    { id: 'candy-cane-set', name: 'Candy Cane Baubles', blurb: 'Red-and-white stripes bring a sweet little twist.', cost: 60, rarity: 'Uncommon', render: 'candy-cane' },
+    { id: 'glass-icicles', name: 'Handblown Glass Icicles', blurb: 'Delicate glass drops that sparkle like frozen rain.', cost: 90, rarity: 'Rare', render: 'icicle' },
+    { id: 'golden-heirlooms', name: 'Golden Heirloom Baubles', blurb: 'A regal set saved for the very best branches.', cost: 140, rarity: 'Epic', render: 'heirloom' }
   ].map(Object.freeze));
   const COMPANION_ACCESSORIES = Object.freeze([
     { id: 'no-accessory', name: 'Just Their Lovely Self', blurb: 'The original look, as nature intended.', cost: 0, rarity: 'Free', render: 'none' },
     { id: 'pal-scarf', name: 'Tiny Festive Scarf', blurb: 'A cosy little scarf for the whole journey.', cost: 20, rarity: 'Common', render: 'scarf' },
     { id: 'jingly-collar', name: 'Jingly Collar', blurb: 'A bright collar with one tiny golden bell.', cost: 35, rarity: 'Uncommon', render: 'collar' },
     { id: 'pal-bow', name: 'Festive Bow', blurb: 'A jaunty bow that suits every kind of pal.', cost: 50, rarity: 'Rare', render: 'bow' },
-    { id: 'pal-jumper', name: 'Companion-Sized Christmas Jumper', blurb: 'A tiny knit with a very silly snowflake.', cost: 80, rarity: 'Epic', render: 'jumper' }
+    { id: 'pal-jumper', name: 'Companion-Sized Christmas Jumper', blurb: 'A tiny knit with a very silly snowflake.', cost: 160, rarity: 'Epic', render: 'jumper' },
+    { id: 'pal-earmuffs', name: 'Cosy Earmuffs', blurb: 'A soft, warm headband for cold and windy streets.', cost: 30, rarity: 'Common', render: 'earmuffs' },
+    { id: 'pal-snow-cape', name: 'Snowflake Cape', blurb: 'A tiny swishing cape stitched with frosty stars.', cost: 90, rarity: 'Rare', render: 'cape' },
+    { id: 'pal-antlers', name: 'Jolly Reindeer Antlers', blurb: 'A pair of plush antlers for honorary sleigh crew.', cost: 140, rarity: 'Epic', render: 'antlers' }
   ].map(Object.freeze));
 
   const DEFAULT_OUTFIT_ID = 'classic-jacket';

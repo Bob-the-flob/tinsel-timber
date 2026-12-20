@@ -23,7 +23,7 @@ test('the cosmetic catalog covers outfits, trees, and companions priced by rarit
   assert.equal(Cosmetics.COMPANIONS[0].render.body, '#1f2937');
   assert.equal(Cosmetics.COMPANIONS[0].render.belly, '#f8fafc');
   for (const category of ['TOPPERS', 'BAUBLE_SETS', 'COMPANION_ACCESSORIES']) {
-    assert.ok(Cosmetics[category].length >= 4, `${category} adds a dedicated cosmetic slot`);
+    assert.equal(Cosmetics[category].length, 8, `${category} contains exactly eight looks`);
     assert.equal(Cosmetics[category][0].cost, 0);
   }
 
@@ -239,6 +239,10 @@ test('wardrobe opens from the title screen, lists the catalog, and buys with ban
   assert.equal(elements.get('wName-pal-jumper').textContent, 'Companion-Sized Christmas Jumper');
   assert.equal(elements.get('wMeta-christmas-jumper').textContent, 'Common · 🔮 15');
   assert.equal(elements.get('wMeta-ginger-cat').textContent, 'Common · 🔮 15');
+  for (const item of Object.values(Cosmetics.CATALOGS).flat()) {
+    assert.equal(elements.get(`wName-${item.id}`).textContent, item.name, `${item.id} appears in the wardrobe`);
+    assert.ok(elements.get(`wAct-${item.id}`), `${item.id} has an action button`);
+  }
   assert.equal(elements.get('wAct-classic-jacket').classList.contains('is-equipped'), true);
   assert.equal(elements.get('wAct-border-collie').textContent, '✓ Following');
   for (const pal of Cosmetics.COMPANIONS) {
@@ -310,6 +314,24 @@ test('every cosmetic slot renders cleanly in play and on the results tree', () =
   // All cosmetics are affordable after the big credit; nothing was left locked.
   assert.equal(context.cosmeticsStore.getUnlocked().length,
     Object.values(Cosmetics.CATALOGS).reduce((total, catalog) => total + catalog.length, 0));
+});
+
+test('a perfect-run golden award upgrades the topper instead of adding a separate star', () => {
+  const { elements, context } = createContext('current');
+  let arcCount = 0;
+  const gradient = { addColorStop() {} };
+  const canvasContext = new Proxy({}, {
+    get(target, key) {
+      if (key in target) return target[key];
+      if (key === 'createRadialGradient' || key === 'createLinearGradient') return () => gradient;
+      if (key === 'arc') return () => { arcCount++; };
+      return () => {};
+    },
+    set(target, key, value) { target[key] = value; return true; }
+  });
+  elements.get('treeShowcaseCanvas').context = canvasContext;
+  vm.runInNewContext('renderVictoryTreeIllustration(100, [], true, { lightsOn: false })', context);
+  assert.equal(arcCount, 1, 'the golden topper has its single halo, not an extra award-star halo');
 });
 
 test('a lost run banks its collected baubles', () => {
