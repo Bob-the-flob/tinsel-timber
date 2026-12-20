@@ -548,6 +548,75 @@
       c.beginPath();
       c.arc(x, y, r, 0, Math.PI * 2);
       c.fill();
+      const style = getBaubleSetSkin().render;
+      if (style !== 'vintage') {
+        c.save();
+        c.fillStyle = style === 'gingerbread' ? '#fff7ed' : style === 'wood' ? '#fef3c7' : '#fef08a';
+        c.strokeStyle = style === 'paper' ? '#f8fafc' : '#854d0e';
+        c.lineWidth = Math.max(0.8, r * 0.18);
+        if (style === 'bells') {
+          c.beginPath(); c.arc(x, y, r * 0.62, 0, Math.PI * 2); c.stroke();
+          c.fillRect(x - r * 0.08, y + r * 0.48, r * 0.16, r * 0.2);
+        } else if (style === 'wood' || style === 'paper') {
+          c.beginPath();
+          for (let i = 0; i < 5; i++) {
+            const angle = -Math.PI / 2 + i * Math.PI * 2 / 5;
+            const px = x + Math.cos(angle) * r * 0.62;
+            const py = y + Math.sin(angle) * r * 0.62;
+            if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+          }
+          c.closePath(); c.fill(); c.stroke();
+        } else {
+          c.beginPath(); c.arc(x, y, r * 0.43, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#7f1d1d';
+          c.fillRect(x - r * 0.45, y - r * 0.12, r * 0.9, Math.max(0.8, r * 0.12));
+        }
+        c.restore();
+      }
+    }
+
+    function drawTreeTopper(c, x, y, scale = 1) {
+      const style = getTreeTopperSkin().render;
+      c.save(); c.translate(x, y); c.scale(scale, scale);
+      if (style === 'cone') {
+        c.fillStyle = '#f97316'; c.beginPath(); c.moveTo(0, -12); c.lineTo(7, 5); c.lineTo(-7, 5); c.closePath(); c.fill();
+        c.fillStyle = '#f8fafc'; c.fillRect(-5, -1, 10, 2);
+      } else if (style === 'santa-hat') {
+        c.fillStyle = '#dc2626'; c.beginPath(); c.moveTo(-7, 4); c.quadraticCurveTo(-4, -12, 7, -10); c.lineTo(5, 4); c.closePath(); c.fill();
+        c.fillStyle = '#f8fafc'; c.fillRect(-8, 3, 16, 3); c.beginPath(); c.arc(7, -10, 2.5, 0, Math.PI * 2); c.fill();
+      } else if (style === 'bow') {
+        c.fillStyle = '#ef4444'; c.beginPath(); c.ellipse(-6, 0, 7, 4, -0.4, 0, Math.PI * 2); c.ellipse(6, 0, 7, 4, 0.4, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fde047'; c.beginPath(); c.arc(0, 0, 2.5, 0, Math.PI * 2); c.fill();
+      } else if (style === 'angel') {
+        c.fillStyle = '#fef3c7'; c.beginPath(); c.arc(0, -4, 4, 0, Math.PI * 2); c.fill(); c.fillRect(-2, 0, 4, 7);
+        c.strokeStyle = '#fde047'; c.beginPath(); c.ellipse(0, -5, 7, 2.5, 0, 0, Math.PI * 2); c.stroke();
+      } else {
+        c.fillStyle = '#fde047'; c.beginPath();
+        for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3 : 8; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (!i) c.moveTo(px, py); else c.lineTo(px, py); }
+        c.closePath(); c.fill(); c.strokeStyle = '#854d0e'; c.lineWidth = 0.7; c.stroke();
+      }
+      c.restore();
+    }
+
+    function drawCompanionAccessory(c, skin) {
+      const accessory = getCompanionAccessorySkin().render;
+      if (accessory === 'none') return;
+      c.save();
+      if (accessory === 'jumper') {
+        c.fillStyle = '#b91c1c'; c.beginPath(); c.roundRect(-15, -21, 25, 11, 4); c.fill();
+        c.fillStyle = '#f8fafc'; c.fillRect(-12, -18, 19, 2);
+        c.fillStyle = '#22c55e'; c.fillText('✦', -3, -12);
+      } else if (accessory === 'scarf') {
+        c.fillStyle = '#dc2626'; c.beginPath(); c.roundRect(5, -24, 15, 4, 2); c.fill();
+        c.fillRect(16, -21, 4, 10);
+      } else if (accessory === 'collar') {
+        c.strokeStyle = '#fde047'; c.lineWidth = 2.6; c.beginPath(); c.ellipse(14, -16, 8, 3, 0, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#fef08a'; c.beginPath(); c.arc(20, -13, 2, 0, Math.PI * 2); c.fill();
+      } else {
+        c.fillStyle = '#ef4444'; c.beginPath(); c.ellipse(10, -29, 4, 2.6, -0.5, 0, Math.PI * 2); c.ellipse(16, -29, 4, 2.6, 0.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fde047'; c.beginPath(); c.arc(13, -29, 1.8, 0, Math.PI * 2); c.fill();
+      }
+      c.restore();
     }
 
     function drawShieldPickup(c, x, y, r) {
@@ -731,6 +800,7 @@
         c.lineTo(9, -19);
         c.closePath();
         c.fill();
+        drawCompanionAccessory(c, skin);
         c.restore();
         return;
       }
@@ -850,6 +920,7 @@
       }
       oval(17, -24, 1.7, 1.9, '#f8fafc');
       oval(17.6, -24, 0.8, 1.2, outline);
+      drawCompanionAccessory(c, skin);
       c.restore();
     }
 
@@ -984,6 +1055,9 @@
           c.restore();
         }
       }
+
+      // Independent topper slot, visible on the carried tree in every pose.
+      drawTreeTopper(c, (p.x + 92) - treeCx, -3, 0.72);
 
       // Faint twine netting lines when peeking/inspecting the tree
       if (treeMod && treeMod.showNetting > 0.05 && fullnessRatio > 0.15) {

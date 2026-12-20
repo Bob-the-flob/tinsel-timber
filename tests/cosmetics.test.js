@@ -22,12 +22,17 @@ test('the cosmetic catalog covers outfits, trees, and companions priced by rarit
   assert.equal(Cosmetics.COMPANIONS[0].render.species, 'dog');
   assert.equal(Cosmetics.COMPANIONS[0].render.body, '#1f2937');
   assert.equal(Cosmetics.COMPANIONS[0].render.belly, '#f8fafc');
+  for (const category of ['TOPPERS', 'BAUBLE_SETS', 'COMPANION_ACCESSORIES']) {
+    assert.ok(Cosmetics[category].length >= 4, `${category} adds a dedicated cosmetic slot`);
+    assert.equal(Cosmetics[category][0].cost, 0);
+  }
 
-  const ids = [...Cosmetics.OUTFITS, ...Cosmetics.TREES, ...Cosmetics.COMPANIONS].map(item => item.id);
+  const allCatalogs = Object.values(Cosmetics.CATALOGS);
+  const ids = allCatalogs.flat().map(item => item.id);
   assert.equal(new Set(ids).size, ids.length, 'cosmetic ids must be unique');
 
   const rarityRank = { Free: 0, Common: 1, Uncommon: 2, Rare: 3, Epic: 4 };
-  for (const catalog of [Cosmetics.OUTFITS, Cosmetics.TREES, Cosmetics.COMPANIONS]) {
+  for (const catalog of allCatalogs) {
     assert.equal(catalog[0].cost, 0, 'the default look is free');
     for (const item of catalog) {
       assert.ok(item.name && item.blurb, `${item.id} needs a name and blurb`);
@@ -75,7 +80,7 @@ test('the cosmetic catalog covers outfits, trees, and companions priced by rarit
   }
 
   // Cosmetics are presentational only — no stats ride along on a skin.
-  for (const item of [...Cosmetics.OUTFITS, ...Cosmetics.TREES, ...Cosmetics.COMPANIONS]) {
+  for (const item of allCatalogs.flat()) {
     for (const banned of ['damage', 'speed', 'hitbox', 'collision', 'score', 'physics']) {
       assert.equal(item[banned], undefined, `${item.id} must not carry ${banned}`);
     }
@@ -87,8 +92,8 @@ test('unlocks, equipped skins, and the bauble jar persist on the device', () => 
   const store = Cosmetics.createStore(storage);
 
   assert.equal(store.getBank(), 0);
-  assert.deepEqual(store.getUnlocked(), ['classic-jacket', 'norway-spruce', 'border-collie']);
-  assert.deepEqual(store.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'border-collie' });
+  assert.deepEqual(store.getUnlocked(), ['classic-jacket', 'norway-spruce', 'border-collie', 'plain-star', 'classic-baubles', 'no-accessory']);
+  assert.deepEqual(store.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'border-collie', topper: 'plain-star', baubleSet: 'classic-baubles', companionAccessory: 'no-accessory' });
 
   assert.equal(store.credit(60), 60);
   const bought = store.buy('christmas-jumper'); // costs 15
@@ -101,6 +106,15 @@ test('unlocks, equipped skins, and the bauble jar persist on the device', () => 
   assert.equal(reloaded.getBank(), 45);
   assert.equal(reloaded.isUnlocked('christmas-jumper'), true);
   assert.equal(reloaded.getEquipped().outfit, 'christmas-jumper');
+
+  reloaded.credit(500);
+  assert.equal(reloaded.buy('traffic-cone').ok, true);
+  assert.equal(reloaded.buy('gingerbread-set').ok, true);
+  assert.equal(reloaded.buy('pal-jumper').ok, true);
+  const savedExtras = Cosmetics.createStore(storage);
+  assert.equal(savedExtras.getEquipped().topper, 'traffic-cone');
+  assert.equal(savedExtras.getEquipped().baubleSet, 'gingerbread-set');
+  assert.equal(savedExtras.getEquipped().companionAccessory, 'pal-jumper');
 });
 
 test('purchases cost baubles and never go negative', () => {
@@ -148,7 +162,7 @@ test('older saves gain the default dog without losing their jar, outfit, or tree
   });
   const store = Cosmetics.createStore(storage);
   assert.equal(store.getBank(), 42);
-  assert.deepEqual(store.getEquipped(), { outfit: 'elf-costume', tree: 'blue-spruce', companion: 'border-collie' });
+  assert.deepEqual(store.getEquipped(), { outfit: 'elf-costume', tree: 'blue-spruce', companion: 'border-collie', topper: 'plain-star', baubleSet: 'classic-baubles', companionAccessory: 'no-accessory' });
   assert.equal(store.isUnlocked('border-collie'), true);
   assert.equal(store.isUnlocked('elf-costume'), true);
   assert.equal(store.isUnlocked('blue-spruce'), true);
@@ -164,8 +178,8 @@ test('older saves gain the default dog without losing their jar, outfit, or tree
       tree: 'not-a-skin'
     })
   }));
-  assert.deepEqual(tampered.getUnlocked(), ['classic-jacket', 'norway-spruce', 'border-collie', 'ginger-cat']);
-  assert.deepEqual(tampered.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'border-collie' });
+  assert.deepEqual(tampered.getUnlocked(), ['classic-jacket', 'norway-spruce', 'border-collie', 'plain-star', 'classic-baubles', 'no-accessory', 'ginger-cat']);
+  assert.deepEqual(tampered.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'border-collie', topper: 'plain-star', baubleSet: 'classic-baubles', companionAccessory: 'no-accessory' });
 });
 
 test('companion purchases auto-equip, persist, and do not change the other categories', () => {
@@ -176,7 +190,7 @@ test('companion purchases auto-equip, persist, and do not change the other categ
   store.credit(40);
   assert.equal(store.buy('ginger-cat').ok, true);
   assert.equal(store.getBank(), 25);
-  assert.deepEqual(store.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'ginger-cat' });
+  assert.deepEqual(store.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'ginger-cat', topper: 'plain-star', baubleSet: 'classic-baubles', companionAccessory: 'no-accessory' });
   assert.equal(store.buy('ginger-cat').reason, 'already_unlocked');
   assert.equal(store.equip('border-collie').ok, true);
   assert.equal(store.getEquipped().companion, 'border-collie');
@@ -191,7 +205,7 @@ test('blocked or corrupt storage falls back to a safe in-memory wardrobe', () =>
     setItem: () => {}
   });
   assert.equal(corrupt.getBank(), 0);
-  assert.deepEqual(corrupt.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'border-collie' });
+  assert.deepEqual(corrupt.getEquipped(), { outfit: 'classic-jacket', tree: 'norway-spruce', companion: 'border-collie', topper: 'plain-star', baubleSet: 'classic-baubles', companionAccessory: 'no-accessory' });
   corrupt.credit(10);
   assert.equal(corrupt.getBank(), 10, 'the in-memory jar still works');
 
@@ -220,6 +234,9 @@ test('wardrobe opens from the title screen, lists the catalog, and buys with ban
   assert.equal(elements.get('wName-tall-tree').textContent, 'Extremely Tall Tree');
   assert.equal(elements.get('wName-border-collie').textContent, 'Black & White Dog');
   assert.equal(elements.get('wName-ginger-cat').textContent, 'Ginger Cat');
+  assert.equal(elements.get('wName-traffic-cone').textContent, 'Traffic Cone');
+  assert.equal(elements.get('wName-gingerbread-set').textContent, 'Gingerbread Ornaments');
+  assert.equal(elements.get('wName-pal-jumper').textContent, 'Companion-Sized Christmas Jumper');
   assert.equal(elements.get('wMeta-christmas-jumper').textContent, 'Common · 🔮 15');
   assert.equal(elements.get('wMeta-ginger-cat').textContent, 'Common · 🔮 15');
   assert.equal(elements.get('wAct-classic-jacket').classList.contains('is-equipped'), true);
@@ -269,12 +286,12 @@ test('wardrobe opens from the title screen, lists the catalog, and buys with ban
   assert.equal(vm.runInNewContext('getCompanionSkin().id', context), 'border-collie');
 });
 
-test('every outfit, tree and companion renders cleanly in play and on the results tree', () => {
+test('every cosmetic slot renders cleanly in play and on the results tree', () => {
   const { elements, context, frameQueue } = createContext('current');
   elements.get('startBtn').dispatch('click');
   context.cosmeticsStore.credit(10000);
 
-  for (const item of [...Cosmetics.OUTFITS, ...Cosmetics.TREES, ...Cosmetics.COMPANIONS]) {
+  for (const item of Object.values(Cosmetics.CATALOGS).flat()) {
     if (context.cosmeticsStore.isUnlocked(item.id)) {
       assert.equal(context.cosmeticsStore.equip(item.id).ok, true, `equip ${item.id}`);
     } else {
@@ -292,7 +309,7 @@ test('every outfit, tree and companion renders cleanly in play and on the result
 
   // All cosmetics are affordable after the big credit; nothing was left locked.
   assert.equal(context.cosmeticsStore.getUnlocked().length,
-    Cosmetics.OUTFITS.length + Cosmetics.TREES.length + Cosmetics.COMPANIONS.length);
+    Object.values(Cosmetics.CATALOGS).reduce((total, catalog) => total + catalog.length, 0));
 });
 
 test('a lost run banks its collected baubles', () => {

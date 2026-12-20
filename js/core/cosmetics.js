@@ -348,38 +348,60 @@
     })
   ]);
 
+  // Journey-wide extras are independent slots. Silly unlocks live inside the
+  // relevant slot rather than creating a separate novelty category.
+  const TOPPERS = Object.freeze([
+    { id: 'plain-star', name: 'Crooked Paper Star', blurb: 'Hand-folded, slightly lopsided, and full of charm.', cost: 0, rarity: 'Free', render: 'paper-star' },
+    { id: 'knitted-angel', name: 'Knitted Angel', blurb: 'A soft little guardian stitched by hand.', cost: 25, rarity: 'Common', render: 'angel' },
+    { id: 'santa-hat-topper', name: 'Santa Hat', blurb: 'A jaunty red hat perched on the very tip.', cost: 40, rarity: 'Uncommon', render: 'santa-hat' },
+    { id: 'oversized-bow', name: 'Spectacularly Oversized Bow', blurb: 'More ribbon than tree. Exactly right.', cost: 65, rarity: 'Rare', render: 'bow' },
+    { id: 'traffic-cone', name: 'Traffic Cone', blurb: 'Metro Dig says this is absolutely not an approved topper.', cost: 90, rarity: 'Epic', render: 'cone' }
+  ].map(Object.freeze));
+  const BAUBLE_SETS = Object.freeze([
+    { id: 'classic-baubles', name: 'Mismatched Vintage Baubles', blurb: 'A charming jumble from the attic box.', cost: 0, rarity: 'Free', render: 'vintage' },
+    { id: 'gingerbread-set', name: 'Gingerbread Ornaments', blurb: 'Tiny iced treats (strictly decorative).', cost: 25, rarity: 'Common', render: 'gingerbread' },
+    { id: 'folk-set', name: 'Wooden Folk Ornaments', blurb: 'Painted wooden stars and tiny folk shapes.', cost: 40, rarity: 'Uncommon', render: 'wood' },
+    { id: 'bell-set', name: 'Tiny Jingly Bells', blurb: 'Little golden bells for every branch.', cost: 55, rarity: 'Uncommon', render: 'bells' },
+    { id: 'paper-set', name: 'Handmade Paper Decorations', blurb: 'Folded, cut, and lovingly mismatched.', cost: 70, rarity: 'Rare', render: 'paper' }
+  ].map(Object.freeze));
+  const COMPANION_ACCESSORIES = Object.freeze([
+    { id: 'no-accessory', name: 'Just Their Lovely Self', blurb: 'The original look, as nature intended.', cost: 0, rarity: 'Free', render: 'none' },
+    { id: 'pal-scarf', name: 'Tiny Festive Scarf', blurb: 'A cosy little scarf for the whole journey.', cost: 20, rarity: 'Common', render: 'scarf' },
+    { id: 'jingly-collar', name: 'Jingly Collar', blurb: 'A bright collar with one tiny golden bell.', cost: 35, rarity: 'Uncommon', render: 'collar' },
+    { id: 'pal-bow', name: 'Festive Bow', blurb: 'A jaunty bow that suits every kind of pal.', cost: 50, rarity: 'Rare', render: 'bow' },
+    { id: 'pal-jumper', name: 'Companion-Sized Christmas Jumper', blurb: 'A tiny knit with a very silly snowflake.', cost: 80, rarity: 'Epic', render: 'jumper' }
+  ].map(Object.freeze));
+
   const DEFAULT_OUTFIT_ID = 'classic-jacket';
   const DEFAULT_TREE_ID = 'norway-spruce';
   const DEFAULT_COMPANION_ID = 'border-collie';
+  const DEFAULT_TOPPER_ID = 'plain-star';
+  const DEFAULT_BAUBLE_SET_ID = 'classic-baubles';
+  const DEFAULT_COMPANION_ACCESSORY_ID = 'no-accessory';
+  const CATALOGS = Object.freeze({ outfit: OUTFITS, tree: TREES, companion: COMPANIONS, topper: TOPPERS, baubleSet: BAUBLE_SETS, companionAccessory: COMPANION_ACCESSORIES });
+  const DEFAULTS = Object.freeze({ outfit: DEFAULT_OUTFIT_ID, tree: DEFAULT_TREE_ID, companion: DEFAULT_COMPANION_ID, topper: DEFAULT_TOPPER_ID, baubleSet: DEFAULT_BAUBLE_SET_ID, companionAccessory: DEFAULT_COMPANION_ACCESSORY_ID });
 
-  function getOutfit(id) {
-    return OUTFITS.find(item => item.id === id) || null;
-  }
-
-  function getTree(id) {
-    return TREES.find(item => item.id === id) || null;
-  }
-
-  function getCompanion(id) {
-    return COMPANIONS.find(item => item.id === id) || null;
-  }
-
-  function getCost(id) {
-    const outfit = getOutfit(id);
-    if (outfit) return outfit.cost;
-    const tree = getTree(id);
-    if (tree) return tree.cost;
-    const companion = getCompanion(id);
-    return companion ? companion.cost : null;
-  }
+  function getIn(catalog, id) { return catalog.find(item => item.id === id) || null; }
+  function getOutfit(id) { return getIn(OUTFITS, id); }
+  function getTree(id) { return getIn(TREES, id); }
+  function getCompanion(id) { return getIn(COMPANIONS, id); }
+  function getTopper(id) { return getIn(TOPPERS, id); }
+  function getBaubleSet(id) { return getIn(BAUBLE_SETS, id); }
+  function getCompanionAccessory(id) { return getIn(COMPANION_ACCESSORIES, id); }
+  function findCatalogItem(id) { return Object.values(CATALOGS).find(catalog => catalog.some(item => item.id === id))?.find(item => item.id === id) || null; }
+  function getCost(id) { const item = findCatalogItem(id); return item ? item.cost : null; }
+  function categoryFor(id) { return Object.keys(CATALOGS).find(category => CATALOGS[category].some(item => item.id === id)) || null; }
 
   function sanitizeState(raw) {
     const state = {
       bank: 0,
-      unlocked: [DEFAULT_OUTFIT_ID, DEFAULT_TREE_ID, DEFAULT_COMPANION_ID],
+      unlocked: Object.values(DEFAULTS),
       outfit: DEFAULT_OUTFIT_ID,
       tree: DEFAULT_TREE_ID,
-      companion: DEFAULT_COMPANION_ID
+      companion: DEFAULT_COMPANION_ID,
+      topper: DEFAULT_TOPPER_ID,
+      baubleSet: DEFAULT_BAUBLE_SET_ID,
+      companionAccessory: DEFAULT_COMPANION_ACCESSORY_ID
     };
     if (!raw || typeof raw !== 'object') return state;
 
@@ -388,7 +410,7 @@
 
     const unlocked = Array.isArray(raw.unlocked) ? raw.unlocked : [];
     for (const id of unlocked) {
-      if ((getOutfit(id) || getTree(id) || getCompanion(id)) && !state.unlocked.includes(id)) {
+      if (findCatalogItem(id) && !state.unlocked.includes(id)) {
         state.unlocked.push(id);
       }
     }
@@ -397,6 +419,10 @@
     // Saves from before companions existed have no `companion` field; the
     // default black & white dog above is their companion.
     if (getCompanion(raw.companion) && state.unlocked.includes(raw.companion)) state.companion = raw.companion;
+    for (const category of ['topper', 'baubleSet', 'companionAccessory']) {
+      const candidate = raw[category];
+      if (categoryFor(candidate) === category && state.unlocked.includes(candidate)) state[category] = candidate;
+    }
     return state;
   }
 
@@ -447,7 +473,10 @@
         unlocked: state.unlocked,
         outfit: state.outfit,
         tree: state.tree,
-        companion: state.companion
+        companion: state.companion,
+        topper: state.topper,
+        baubleSet: state.baubleSet,
+        companionAccessory: state.companionAccessory
       }));
     }
 
@@ -464,7 +493,7 @@
     }
 
     function getEquipped() {
-      return { outfit: state.outfit, tree: state.tree, companion: state.companion };
+      return { outfit: state.outfit, tree: state.tree, companion: state.companion, topper: state.topper, baubleSet: state.baubleSet, companionAccessory: state.companionAccessory };
     }
 
     function credit(amount) {
@@ -482,19 +511,16 @@
       if (state.bank < cost) return { ok: false, reason: 'insufficient_funds' };
       state.bank -= cost;
       state.unlocked.push(id);
-      if (getOutfit(id)) state.outfit = id;
-      else if (getTree(id)) state.tree = id;
-      else state.companion = id;
+      state[categoryFor(id)] = id;
       persist();
       return { ok: true, bank: state.bank };
     }
 
     function equip(id) {
-      if (!getOutfit(id) && !getTree(id) && !getCompanion(id)) return { ok: false, reason: 'unknown_item' };
+      const category = categoryFor(id);
+      if (!category) return { ok: false, reason: 'unknown_item' };
       if (!isUnlocked(id)) return { ok: false, reason: 'not_unlocked' };
-      if (getOutfit(id)) state.outfit = id;
-      else if (getTree(id)) state.tree = id;
-      else state.companion = id;
+      state[category] = id;
       persist();
       return { ok: true };
     }
@@ -511,9 +537,9 @@
   }
 
   return {
-    STORAGE_KEY, OUTFITS, TREES, COMPANIONS,
-    DEFAULT_OUTFIT_ID, DEFAULT_TREE_ID, DEFAULT_COMPANION_ID,
-    getOutfit, getTree, getCompanion, getCost, createStore
+    STORAGE_KEY, OUTFITS, TREES, COMPANIONS, TOPPERS, BAUBLE_SETS, COMPANION_ACCESSORIES,
+    CATALOGS, DEFAULTS, DEFAULT_OUTFIT_ID, DEFAULT_TREE_ID, DEFAULT_COMPANION_ID,
+    getOutfit, getTree, getCompanion, getTopper, getBaubleSet, getCompanionAccessory, getCost, createStore
   };
 });
 
@@ -543,4 +569,16 @@ function getTreeSkin() {
 function getCompanionSkin() {
   const equipped = cosmeticsStore.getEquipped().companion;
   return Cosmetics.getCompanion(equipped) || Cosmetics.COMPANIONS[0];
+}
+
+function getTreeTopperSkin() {
+  return Cosmetics.getTopper(cosmeticsStore.getEquipped().topper) || Cosmetics.TOPPERS[0];
+}
+
+function getBaubleSetSkin() {
+  return Cosmetics.getBaubleSet(cosmeticsStore.getEquipped().baubleSet) || Cosmetics.BAUBLE_SETS[0];
+}
+
+function getCompanionAccessorySkin() {
+  return Cosmetics.getCompanionAccessory(cosmeticsStore.getEquipped().companionAccessory) || Cosmetics.COMPANION_ACCESSORIES[0];
 }
