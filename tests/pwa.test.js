@@ -36,10 +36,19 @@ test('service worker precaches every local game script, stylesheet, manifest, an
   }
   assert.match(worker, /request\.mode === 'navigate'/);
   assert.match(worker, /caches\.match\('\.\/index\.html'\)/);
-  assert.match(worker, /CACHE_NAME = 'tinsel-timber-shell-v6'/);
+  assert.match(worker, /CACHE_NAME = 'tinsel-timber-shell-v7'/);
   assert.match(worker, /cache: 'reload'/);
   assert.ok(paths.includes('./js/animation/victory-sequence.js'));
   assert.ok(paths.includes('./js/rendering/share-score.js'));
+  assert.ok(paths.includes('./js/core/daily-challenge.js'));
+
+  // Offline play breaks silently if a page script is missing from the shell,
+  // so keep the precache list in step with index.html automatically.
+  const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const pageScripts = [...page.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(([, src]) => `./${src}`);
+  for (const script of pageScripts) {
+    assert.ok(paths.includes(script), `script ${script} should be precached for offline play`);
+  }
 });
 
 test('page links the PWA manifest, icons, and guarded install helper', () => {

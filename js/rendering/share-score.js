@@ -10,7 +10,12 @@ function getVictoryShareData() {
     comboPoints: player.baubleComboPoints
   });
   const isSeeded = runMode === 'seeded';
-  const seedLabel = isSeeded ? activeSeed : tr('share.campaign');
+  const isDaily = isSeeded && Boolean(activeDailyDate);
+  // The daily challenge shares as "20/12/2026 daily challenge" so the card
+  // names the day rather than only the raw seed.
+  const seedLabel = isSeeded
+    ? (isDaily ? tr('share.dailySeed', { date: activeDailyDate }) : activeSeed)
+    : tr('share.campaign');
   const shareUrl = (() => {
     try {
       const url = new URL(window.location.href);
@@ -21,7 +26,9 @@ function getVictoryShareData() {
     }
   })();
   const challenge = isSeeded
-    ? tr('share.challengeSeed', { seed: activeSeed })
+    ? (isDaily
+      ? tr('share.challengeDaily', { seed: seedLabel })
+      : tr('share.challengeSeed', { seed: activeSeed }))
     : tr('share.challengeCampaign');
   const text = [
     tr('share.intro'),
@@ -47,7 +54,8 @@ function getVictoryShareData() {
     fullness: player.treeFullness,
     collectedBaubles: player.collectedBaubles.slice(),
     hasGoldenStar: score.isPerfect,
-    isSeeded
+    isSeeded,
+    isDaily
   };
 }
 
@@ -166,7 +174,10 @@ function createVictoryShareCanvas(data) {
   c.fillText(`${tr('share.link')}: ${data.shareUrl}`, 600, 799, 1020);
   c.fillStyle = '#fde047';
   c.font = '800 16px system-ui, sans-serif';
-  c.fillText(tr(data.isSeeded ? 'share.cardFooterSeed' : 'share.cardFooterCampaign'), 600, 827, 1020);
+  const footerKey = data.isDaily
+    ? 'share.cardFooterDaily'
+    : data.isSeeded ? 'share.cardFooterSeed' : 'share.cardFooterCampaign';
+  c.fillText(tr(footerKey), 600, 827, 1020);
   return canvas;
 }
 

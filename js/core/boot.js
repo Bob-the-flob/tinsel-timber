@@ -2,7 +2,9 @@
     // ----------------------------------------------------------------------------
     function refreshPauseSummary() {
       const levelSummary = runMode === 'seeded'
-        ? tr('pause.levelSeeded', { seed: activeSeed })
+        ? (activeDailyDate
+          ? tr('pause.levelDaily', { date: activeDailyDate })
+          : tr('pause.levelSeeded', { seed: activeSeed }))
         : tr('pause.levelCampaign', {
           current: levelIndex + 1,
           total: activeLevels.length,
@@ -54,6 +56,7 @@
       document.getElementById('pauseBtn').classList.add('hidden');
       document.getElementById('startOverlay').classList.remove('hidden');
       if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
+      if (typeof refreshDailyChallengeButton === 'function') refreshDailyChallengeButton();
       document.getElementById('startTitle').focus();
       if (typeof window.__tinselTimberApplyPendingUpdate === 'function') {
         window.__tinselTimberApplyPendingUpdate();
@@ -78,28 +81,39 @@
     function startNewRun() {
       runMode = 'campaign';
       activeSeed = '';
+      activeDailyDate = '';
       activeLevels = LEVELS;
       levelIndex = 0;
       launchConfiguredRun();
     }
 
-    function startSeededRun(seedValue) {
+    function startSeededRun(seedValue, options) {
       const seedInput = document.getElementById('levelSeedInput');
       const requestedSeed = seedValue === undefined ? seedInput.value : seedValue;
       activeSeed = String(requestedSeed).trim() || makeRandomLevelSeed();
       seedInput.value = activeSeed;
       runMode = 'seeded';
+      // Only the daily challenge marks the run with a date; every other
+      // seeded run (typed seed, random, or restart) clears it.
+      activeDailyDate = options && options.daily ? activeSeed : '';
       activeLevels = [createSeededLevel(activeSeed)];
       levelIndex = 0;
       launchConfiguredRun();
     }
 
+    // The daily challenge is just a seeded run whose seed is today's UTC
+    // date, so the whole world shares the same route until 00:00 UTC.
+    function startDailyChallenge() {
+      startSeededRun(getDailyChallengeSeed(), { daily: true });
+    }
+
     function restartCurrentRun() {
-      if (runMode === 'seeded') startSeededRun(activeSeed);
+      if (runMode === 'seeded') startSeededRun(activeSeed, activeDailyDate ? { daily: true } : undefined);
       else startNewRun();
     }
 
     document.getElementById('startBtn').addEventListener('click', startNewRun);
+    document.getElementById('dailyChallengeBtn').addEventListener('click', startDailyChallenge);
     document.getElementById('generateLevelBtn').addEventListener('click', () => startSeededRun());
     document.getElementById('levelSeedInput').addEventListener('keydown', event => {
       if (event.key === 'Enter') {
@@ -131,5 +145,6 @@
       requestAnimationFrame(gameLoop);
     }
 
+    if (typeof refreshDailyChallengeButton === 'function') refreshDailyChallengeButton();
     resetGame();
     requestAnimationFrame(gameLoop);
