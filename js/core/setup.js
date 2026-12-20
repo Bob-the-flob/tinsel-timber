@@ -267,6 +267,13 @@
       }
     });
 
+    const volumeSlider = document.getElementById('volumeSlider');
+    const sfxVolumeSlider = document.getElementById('sfxVolumeSlider');
+    volumeSlider.value = sfx.volume;
+    sfxVolumeSlider.value = sfx.sfxVolume;
+    volumeSlider.addEventListener('input', () => sfx.setVolume(volumeSlider.value));
+    sfxVolumeSlider.addEventListener('input', () => sfx.setSfxVolume(sfxVolumeSlider.value));
+
     document.getElementById('muteBtn').addEventListener('click', () => {
       sfx.unlock();
       const muted = sfx.toggleMute();

@@ -17,7 +17,11 @@
     <p class="visually-hidden" id="gameInstructions">Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights. Shield stars block one hit each, and collecting baubles within five seconds builds a score streak. Every thirty to sixty seconds an unusual street event — from Santa's sleigh to a sudden blizzard — briefly changes the rules; watch for the warning banner. Five city biomes each bring their own hazards: market crowds, passing trams, timed machinery, icy gusts and a final hill. Seeded runs replay the same events.</p>
 
     <button id="pauseBtn" class="hidden" type="button" aria-label="Pause game (P)">⏸ Pause</button>
-    <button id="muteBtn" title="Toggle Sound (M)">🔊 SFX: ON</button>
+    <div id="audioControls" aria-label="Audio settings">
+      <button id="muteBtn" title="Toggle Sound (M)">🔊 SFX: ON</button>
+      <label for="volumeSlider">Volume <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Overall volume"></label>
+      <label for="sfxVolumeSlider">Sound effects <input id="sfxVolumeSlider" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Sound effects volume"></label>
+    </div>
 
     <!-- Touch controls for touchscreens -->
     <div id="touchControls">

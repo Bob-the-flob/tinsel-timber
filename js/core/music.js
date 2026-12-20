@@ -41,7 +41,7 @@ const biomeMusic = (() => {
     musicCtx = sfx.ctx;
     musicBus = musicCtx.createGain();
     musicBus.gain.value = 0;
-    musicBus.connect(musicCtx.destination);
+    musicBus.connect(sfx.masterGain || musicCtx.destination);
     return true;
   }
 
