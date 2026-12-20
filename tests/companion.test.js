@@ -129,3 +129,37 @@ test('canvas draws the equipped pet and all species use their own palette', () =
   assert.equal(draws.at(-1).body, '#d97706');
   assert.equal(draws.at(-1).species, 'dog');
 });
+
+test('the companion jumper is clipped to each torso and uses a tailored cut', () => {
+  const { context, elements } = createContext('current');
+  const canvas = elements.get('gameCanvas').getContext('2d');
+  let path, paths, clips;
+  canvas.beginPath = () => { path = []; };
+  for (const method of ['ellipse', 'moveTo', 'quadraticCurveTo']) {
+    canvas[method] = (...args) => path.push([method, ...args]);
+  }
+  canvas.clip = () => clips.push(path);
+  canvas.fill = () => {
+    if (canvas.fillStyle === '#b91c1c') paths.push(path);
+  };
+  const paint = () => {
+    paths = [];
+    clips = [];
+    vm.runInNewContext('drawCompanion(document.getElementById("gameCanvas").getContext("2d"), companion, getCompanionSkin().render)', context);
+  };
+  paint();
+  assert.equal(paths.length, 0, 'no jumper is drawn until equipped');
+  context.cosmeticsStore.credit(2000);
+  assert.ok(context.cosmeticsStore.buy('pal-jumper').ok);
+  const cuts = new Set();
+  for (const id of ['border-collie', 'ginger-cat', 'snow-rabbit', 'dachshund',
+    'penguin-pal', 'reindeer-calf', 'red-fox', 'golden-retriever']) {
+    if (id !== 'border-collie') assert.ok(context.cosmeticsStore.buy(id).ok);
+    paint();
+    assert.equal(paths.length, 1, `${id} wears one jumper`);
+    assert.equal(clips[0][0][0], 'ellipse', 'knit stays inside the torso');
+    assert.equal(clips[1], paths[0], 'trim stays inside the jumper');
+    cuts.add(JSON.stringify(paths[0]));
+  }
+  assert.equal(cuts.size, 7, 'only the two dogs with the same body share a cut');
+});

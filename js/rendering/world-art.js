@@ -779,15 +779,63 @@
       c.restore();
     }
 
-    function drawCompanionAccessory(c, skin) {
-      const accessory = getCompanionAccessorySkin().render;
-      if (accessory === 'none') return;
+    // Local torso coordinates: the cut follows the same ellipse as the body.
+    const companionJumperCuts = {
+      dog:      [-0.82, 0.93, -0.65, 0.82],
+      longDog:  [-0.90, 0.95, -0.70, 0.79],
+      cat:      [-0.68, 0.87, -0.58, 0.69],
+      rabbit:   [-0.60, 0.80, -0.71, 0.76],
+      fox:      [-0.74, 0.93, -0.60, 0.73],
+      reindeer: [-0.76, 0.87, -0.55, 0.63],
+      penguin:  [-1.05, 1.05, -0.14, 0.86]
+    };
+
+    function drawCompanionJumper(c, cut, x, y, rx, ry) {
+      const [back, front, neck, hem] = companionJumperCuts[cut];
       c.save();
-      if (accessory === 'jumper') {
-        c.fillStyle = '#b91c1c'; c.beginPath(); c.roundRect(-15, -21, 25, 11, 4); c.fill();
-        c.fillStyle = '#f8fafc'; c.fillRect(-12, -18, 19, 2);
-        c.fillStyle = '#22c55e'; c.fillText('✦', -3, -12);
-      } else if (accessory === 'scarf') {
+      c.translate(x, y);
+      c.scale(rx, ry);
+      c.beginPath();
+      c.ellipse(0, 0, 1, 1, 0, 0, Math.PI * 2);
+      c.clip();
+      c.beginPath();
+      c.moveTo(back, neck);
+      c.quadraticCurveTo(0, cut === 'penguin' ? neck + 0.32 : -1.25, front, neck);
+      c.quadraticCurveTo(front - 0.16, 0.15, front - 0.32, hem);
+      c.quadraticCurveTo(0, hem + 0.28, back + 0.14, hem);
+      c.quadraticCurveTo(back - 0.12, 0, back, neck);
+      c.closePath();
+      c.fillStyle = '#b91c1c';
+      c.fill();
+      c.clip();
+      c.strokeStyle = '#7f1d1d';
+      c.lineWidth = 0.25;
+      c.stroke();
+      c.strokeStyle = '#f8fafc';
+      c.lineWidth = 0.09;
+      c.beginPath();
+      c.moveTo(back, hem - 0.23);
+      c.quadraticCurveTo(0, hem + 0.03, front, hem - 0.23);
+      c.stroke();
+      // Draw the snowflake in unscaled units so long-bodied pets don't stretch it.
+      c.scale(1 / rx, 1 / ry);
+      c.translate((back + front - 0.32) * rx / 2, cut === 'penguin' ? 6 : 0);
+      c.lineWidth = 0.9;
+      c.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const dx = Math.cos(i * Math.PI / 3) * 2.8;
+        const dy = Math.sin(i * Math.PI / 3) * 2.8;
+        c.moveTo(-dx, -dy);
+        c.lineTo(dx, dy);
+      }
+      c.stroke();
+      c.restore();
+    }
+
+    function drawCompanionAccessory(c, accessory) {
+      if (accessory === 'none' || accessory === 'jumper') return;
+      c.save();
+      if (accessory === 'scarf') {
         c.fillStyle = '#dc2626'; c.beginPath(); c.roundRect(5, -24, 15, 4, 2); c.fill();
         c.fillRect(16, -21, 4, 10);
       } else if (accessory === 'earmuffs') {
@@ -937,6 +985,7 @@
     // no collider, AI, bark, damage, pickup or world-spawn state is involved.
     function drawCompanion(c, pose, skin) {
       const kind = skin.species;
+      const accessory = getCompanionAccessorySkin().render;
       const stride = pose.moving ? Math.sin(pose.step) * 3 : 0;
       const bob = pose.moving
         ? (kind === 'rabbit' ? Math.abs(Math.sin(pose.step * 0.5)) * 4 : Math.abs(Math.sin(pose.step)) * 1.5)
@@ -980,6 +1029,7 @@
         c.fill();
         oval(0, -17, 12.5, 16, skin.body, true);
         oval(2, -13, 8, 11, skin.belly);
+        if (accessory === 'jumper') drawCompanionJumper(c, kind, 0, -17, 12.5, 16);
         oval(5, -26, 2, 2.5, '#f8fafc');
         oval(5.6, -26, 1, 1.3, outline);
         c.fillStyle = skin.accent;
@@ -989,7 +1039,7 @@
         c.lineTo(9, -19);
         c.closePath();
         c.fill();
-        drawCompanionAccessory(c, skin);
+        drawCompanionAccessory(c, accessory);
         c.restore();
         return;
       }
@@ -1029,8 +1079,11 @@
         c.fill();
         oval(x + 2.5 + stride * swing * 0.6, -1, 4, 2, skin.whitePaws ? skin.belly : legColor);
       }
-      oval(skin.long ? -6 : -3, -15, kind === 'dog' ? (skin.long ? 22 : 18) : 16, 9, skin.body, true);
+      const torsoX = skin.long ? -6 : -3;
+      const torsoRx = kind === 'dog' ? (skin.long ? 22 : 18) : 16;
+      oval(torsoX, -15, torsoRx, 9, skin.body, true);
       oval(skin.long ? -3 : 0, -11, skin.long ? 14 : 11, 4.5, skin.belly);
+      if (accessory === 'jumper') drawCompanionJumper(c, skin.long ? 'longDog' : kind, torsoX, -15, torsoRx, 9);
 
       if (kind === 'rabbit') {
         // Long pink-lined ears and a soft nose above the hopping body.
@@ -1109,7 +1162,7 @@
       }
       oval(17, -24, 1.7, 1.9, '#f8fafc');
       oval(17.6, -24, 0.8, 1.2, outline);
-      drawCompanionAccessory(c, skin);
+      drawCompanionAccessory(c, accessory);
       c.restore();
     }
 
