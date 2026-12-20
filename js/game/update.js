@@ -73,6 +73,7 @@
       // Timers & Screen Shake
       player.elapsedTime += dt;
       player.timeBonus = Math.max(0, player.timeBonus - dt * 28);
+      player.candyCaneFlickTimer = Math.max(0, player.candyCaneFlickTimer - dt);
       if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
       if (player.baubleComboTimer > 0) {
         player.baubleComboTimer = Math.max(0, player.baubleComboTimer - dt);
@@ -129,6 +130,7 @@
         player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
       }
 
+      const jumpPressed = keys.jumpJustPressed;
       if (keys.jumpJustPressed) {
         player.jumpBufferTimer = 0.14;
         keys.jumpJustPressed = false;
@@ -163,7 +165,15 @@
         }
 
         // Jump execution
-        if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
+        const groundJump = player.jumpBufferTimer > 0 && player.coyoteTimer > 0;
+        const caneJump = jumpPressed && !player.onGround && player.coyoteTimer <= 0 && player.candyCaneCharges > 0;
+        if (groundJump || caneJump) {
+          if (caneJump) {
+            player.candyCaneCharges -= 1;
+            player.candyCaneFlickTimer = 0.22;
+            spawnParticles(player.x + player.w * 0.5, player.y + player.h, 9, '#ef4444', 140, false);
+            spawnParticles(player.x + player.w * 0.5, player.y + player.h, 9, '#ffffff', 140, false);
+          }
           player.vy = JUMP_VELOCITY;
           player.onGround = false;
           player.coyoteTimer = 0;
@@ -626,6 +636,20 @@
       }
 
       // --------------------------------------------------------------------------
+      // Candy canes stack without a cap; each powers one extra airborne jump.
+      for (const pickup of candyCanePickups) {
+        if (pickup.collected) continue;
+        const py = gy - pickup.yOffset + Math.sin(globalTime * 3 + pickup.bobPhase) * 5;
+        if (rectsOverlap(player.x, player.y, player.w, player.h, pickup.x - pickup.r, py - pickup.r, pickup.r * 2, pickup.r * 2)) {
+          pickup.collected = true;
+          player.candyCaneCharges += 1;
+          sfx.sfxShield();
+          spawnParticles(pickup.x, py, 12, '#ef4444', 130, false);
+          spawnParticles(pickup.x, py, 12, '#ffffff', 130, false);
+          spawnFloatingText(pickup.x, py - 18, tr('float.candyCane', { count: player.candyCaneCharges }), '#ffffff');
+        }
+      }
+
       // SHIELD STAR PICKUPS (one hit blocked per star)
       // --------------------------------------------------------------------------
       for (const pickup of shieldPickups) {

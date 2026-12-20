@@ -16,7 +16,7 @@ const I18N_STRINGS = Object.freeze({
   en: Object.freeze({
     'document.title': 'Tinsel Timber — Holiday Platformer',
     'canvas.ariaLabel': 'Tinsel Timber game. Use A and D or the arrow keys to move, W, Up, or Space to jump, and M to toggle sound. On touchscreens, use the on-screen controls or swipe up to jump.',
-    'canvas.instructions': 'Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights. Shield stars block one hit each, and collecting baubles within five seconds builds a score streak. Every thirty to sixty seconds an unusual street event — from Santa\'s sleigh to a sudden blizzard — briefly changes the rules; watch for the warning banner. Five city biomes each bring their own hazards: market crowds, passing trams, timed machinery, icy gusts and a final hill. Seeded runs replay the same events.',
+    'canvas.instructions': 'Carry the tree to the house while avoiding hazards and collecting baubles. Every ten seconds, the carriers rest for one and a half seconds. Avoid jumping in crosswalks; wait for pedestrian green lights. Shield stars block one hit each. Candy canes stack and each grants one extra jump in midair. Collecting baubles within five seconds builds a score streak. Every thirty to sixty seconds an unusual street event — from Santa\'s sleigh to a sudden blizzard — briefly changes the rules; watch for the warning banner. Five city biomes each bring their own hazards: market crowds, passing trams, timed machinery, icy gusts and a final hill. Seeded runs replay the same events.',
     'pauseBtn': '⏸ Pause',
     'pauseBtn.ariaLabel': 'Pause game (P)',
     'mute.on': '🔊 SFX: ON',
@@ -203,6 +203,7 @@ const I18N_STRINGS = Object.freeze({
     'float.cheerPoints': '🎉 NEIGHBOURS CHEER! +50 PTS',
     'float.baubleCombo': ' • STREAK x{combo} +{points}',
     'float.baubleDouble': ' • ✨DOUBLE',
+    'float.candyCane': '+1 AIR JUMP ({count})',
     'float.shield': '+1 SHIELD ({count})',
     'float.shieldBlock': '🛡 SHIELD BLOCK!',
     'float.biome': '📍 {name}',
@@ -244,7 +245,7 @@ const I18N_STRINGS = Object.freeze({
   fr: Object.freeze({
     'document.title': 'Tinsel Timber — Plateforme des Fêtes',
     'canvas.ariaLabel': 'Jeu Tinsel Timber. Utilisez A et D ou les flèches pour bouger, W, Haut ou Espace pour sauter, et M pour activer ou couper le son. Sur écran tactile, utilisez les contrôles à l’écran ou glissez vers le haut pour sauter.',
-    'canvas.instructions': 'Portez le sapin jusqu’à la maison en évitant les dangers et en collectant des boules. Toutes les dix secondes, les porteurs se reposent une seconde et demie. Évitez de sauter sur les passages piétons ; attendez le feu vert pour piétons. Les étoiles boucliers bloquent un coup chacune, et collecter des boules à moins de cinq secondes d’intervalle crée une série de points. Toutes les trente à soixante secondes, un événement de rue inhabituel — du traîneau du Père Noël à un blizzard soudain — change brièvement les règles ; surveillez la bannière d’avertissement. Cinq biomes urbains apportent chacun leurs dangers : foules du marché, trams qui passent, machines chronométrées, rafales glaciales et une dernière colline. Les parties à graine rejouent les mêmes événements.',
+    'canvas.instructions': 'Portez le sapin jusqu’à la maison en évitant les dangers et en collectant des boules. Toutes les dix secondes, les porteurs se reposent une seconde et demie. Évitez de sauter sur les passages piétons ; attendez le feu vert pour piétons. Les étoiles boucliers bloquent un coup chacune. Les sucres d’orge se cumulent et chacun permet un saut supplémentaire en l’air. Collecter des boules à moins de cinq secondes d’intervalle crée une série de points. Toutes les trente à soixante secondes, un événement de rue inhabituel — du traîneau du Père Noël à un blizzard soudain — change brièvement les règles ; surveillez la bannière d’avertissement. Cinq biomes urbains apportent chacun leurs dangers : foules du marché, trams qui passent, machines chronométrées, rafales glaciales et une dernière colline. Les parties à graine rejouent les mêmes événements.',
     'pauseBtn': '⏸ Pause',
     'pauseBtn.ariaLabel': 'Mettre le jeu en pause (P)',
     'mute.on': '🔊 Effets : OUI',
@@ -431,6 +432,7 @@ const I18N_STRINGS = Object.freeze({
     'float.cheerPoints': '🎉 VOISINS ENCOURAGENT ! +50 PTS',
     'float.baubleCombo': ' • SÉRIE x{combo} +{points}',
     'float.baubleDouble': ' • ✨DOUBLE',
+    'float.candyCane': '+1 SAUT EN L’AIR ({count})',
     'float.shield': '+1 BOUCLIER ({count})',
     'float.shieldBlock': '🛡 BOUCLIER BLOQUÉ !',
     'float.biome': '📍 {name}',

@@ -856,6 +856,28 @@
       c.restore();
     }
 
+    function drawCandyCane(c, x, y, scale = 1) {
+      c.save();
+      c.translate(x, y);
+      c.scale(scale, scale);
+      c.lineCap = 'round';
+      c.lineWidth = 7;
+      c.strokeStyle = '#ffffff';
+      c.beginPath();
+      c.moveTo(5, 14);
+      c.lineTo(5, -7);
+      c.arc(-1, -7, 6, 0, Math.PI, true);
+      c.stroke();
+      c.strokeStyle = '#ef4444';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(2, 8); c.lineTo(8, 4);
+      c.moveTo(2, 0); c.lineTo(8, -4);
+      c.moveTo(-1, -13); c.lineTo(3, -10);
+      c.stroke();
+      c.restore();
+    }
+
     function drawShieldPickup(c, x, y, r) {
       c.save();
       c.globalAlpha = 0.25;
@@ -1187,6 +1209,12 @@
      * Draws the Two Winter Carriers + Horizontal Christmas Tree + Collected Baubles
      */
     function drawPlayerAndTree(c, p) {
+      if (p.candyCaneFlickTimer > 0) {
+        c.save();
+        c.globalAlpha = Math.min(1, p.candyCaneFlickTimer / 0.1);
+        drawCandyCane(c, p.x + p.w * 0.5, p.y + p.h + 10, 1.1);
+        c.restore();
+      }
       // Flashing invulnerability effect
       if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 16) % 2 === 0) {
         return;

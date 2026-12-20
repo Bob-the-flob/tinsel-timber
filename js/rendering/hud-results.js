@@ -44,7 +44,7 @@
 
       c.fillStyle = '#67e8f9';
       c.textAlign = 'left';
-      c.fillText(`🛡 ${player.shieldCharges}`, pad + 10, pad + (isCompact ? 77 : 88));
+      c.fillText(`🛡 ${player.shieldCharges}  🍬 ${player.candyCaneCharges}`, pad + 10, pad + (isCompact ? 77 : 88));
       c.fillStyle = player.baubleCombo > 1 ? '#f0abfc' : '#94a3b8';
       c.textAlign = 'right';
       c.fillText(player.baubleCombo > 1 ? tr('hud.streak', { combo: player.baubleCombo }) : tr('hud.streakNone'), pad + leftW - 10, pad + (isCompact ? 77 : 88));
