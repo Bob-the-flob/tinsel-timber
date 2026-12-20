@@ -342,6 +342,7 @@
       }
 
       drawVictoryTreeLights(c, cx, ratio, options.lightTime || 0, Boolean(options.lightsOn));
+      drawTreeTopper(c, cx, 49, 1.05);
 
       // The Golden Star still uses the existing perfect-run rule.
       if (hasGoldenStar) {

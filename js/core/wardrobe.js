@@ -33,10 +33,16 @@
                 drawCompanion(preview, { x: swatch.width / 2, y: swatch.height - 5, dir: 1, step: 1, time: 0, moving: false }, item.render);
               }
             } else {
-              const colors = category === 'outfit'
+              const palette = category === 'outfit'
                 ? [item.carriers[0].jacket, item.carriers[0].trim]
-                : [item.render.foliage[3], item.render.foliage[0]];
-              swatch.style.background = `linear-gradient(135deg, ${colors[0]} 0%, ${colors[0]} 50%, ${colors[1]} 50%, ${colors[1]} 100%)`;
+                : category === 'tree'
+                  ? [item.render.foliage[3], item.render.foliage[0]]
+                  : category === 'topper'
+                    ? ['#fde047', item.render === 'cone' ? '#f97316' : '#ef4444']
+                    : category === 'baubleSet'
+                      ? ['#dc2626', item.render === 'gingerbread' ? '#92400e' : '#fbbf24']
+                      : ['#16a34a', item.render === 'jumper' ? '#ef4444' : '#fde047'];
+              swatch.style.background = `linear-gradient(135deg, ${palette[0]} 0%, ${palette[0]} 50%, ${palette[1]} 50%, ${palette[1]} 100%)`;
             }
           }
 
@@ -81,6 +87,9 @@
       renderItems(Cosmetics.OUTFITS, 'outfit');
       renderItems(Cosmetics.TREES, 'tree');
       renderItems(Cosmetics.COMPANIONS, 'companion');
+      renderItems(Cosmetics.TOPPERS, 'topper');
+      renderItems(Cosmetics.BAUBLE_SETS, 'baubleSet');
+      renderItems(Cosmetics.COMPANION_ACCESSORIES, 'companionAccessory');
     }
 
     function setWardrobeMessage(text) {
@@ -136,8 +145,8 @@
     const wardrobeMenuBtn = document.getElementById('wardrobeMenuBtn');
     if (wardrobeMenuBtn) wardrobeMenuBtn.addEventListener('click', closeWardrobe);
 
-    for (const item of Cosmetics.OUTFITS) wireWardrobeItem(item);
-    for (const item of Cosmetics.TREES) wireWardrobeItem(item);
-    for (const item of Cosmetics.COMPANIONS) wireWardrobeItem(item);
+    for (const catalog of Object.values(Cosmetics.CATALOGS)) {
+      for (const item of catalog) wireWardrobeItem(item);
+    }
 
     refreshWardrobeButton();
