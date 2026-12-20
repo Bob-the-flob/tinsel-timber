@@ -20,7 +20,7 @@ The game uses Canvas 2D, `requestAnimationFrame`, and Web Audio. Audio may remai
 - **Jump:** W, Up arrow, or Space; on touch devices, use the on-screen buttons. A swipe up on the game canvas also jumps.
 - **Pause / resume:** P, Escape, or the pause button. Switching tabs or minimizing the window also pauses the run.
 - **Sound effects:** M or the sound button.
-- Choose Easy, Normal, or Hard before starting. Higher difficulty increases hazard damage; Easy reduces it.
+- Choose Easy, Normal, Hard, or Nightmare before starting. Higher difficulty increases hazard damage; Easy reduces it. **Nightmare** deals 1.6× hazard damage (Hard is 1.35×) and places half as many cocoa stands (2 instead of 4 per biome stretch) and shield stars (3 instead of 6, plus the one-off finale-hill shield) — so recovery is scarcer and mistakes are harder to absorb, without relying on damage numbers alone. Easy, Normal, and Hard placement is unchanged, and bauble counts (15 per stretch, 75 total) are the same on every difficulty so Nightmare stays equally rewarding. Because tree fullness and shields carry between campaign levels, Nightmare scarcity compounds over a full run. For a given seed and difficulty the cocoa/shield spots are a deterministic subset of the baseline layout, so seeded and daily routes replay identically.
 - Collect glowing shield stars to absorb one hit each, and collect baubles within five seconds to build score-boosting streaks.
 - **Five city biomes with signature mechanics:** every level stretch is one of five biomes, and their backgrounds (sky, skyline, street) blend together across the borders.
 
@@ -59,7 +59,7 @@ node --test
 1. Start the daily challenge: the run's seed should be today's UTC date, the title screen should show it with the 00:00 UTC reset hint, and finishing it should add exactly one 10-bauble bonus to the jar for the day.
 2. Test movement and jumping with keyboard and, on a touch device, with the on-screen controls.
 3. Pause and resume with P, Escape, and the pause button; switch tabs and return to confirm the run auto-pauses.
-4. Start runs at each difficulty and verify hazards remove less/more tree fullness as expected.
+4. Start runs at each difficulty and verify hazards remove less/more tree fullness as expected. On Nightmare, also verify hazards remove 1.6× base damage, only 2 cocoa stands and 3 shield stars appear per biome stretch (plus the finale-hill shield), baubles still total 75, and the same seed replays the same Nightmare layout.
 5. Toggle sound, complete or fail a run, and check that only the relevant end screen appears.
 6. Switch the menu to French and step through the menu, a paused run, the wardrobe, a level-clear screen and both end screens; every label, HUD line, sign and event banner should read French, and switching back should restore English. Reload afterwards to confirm the choice persisted.
 7. From each of the pause, level-clear, game-over and victory screens, use **Back to Main Menu** and confirm the title screen returns with no leftover overlay or animation.

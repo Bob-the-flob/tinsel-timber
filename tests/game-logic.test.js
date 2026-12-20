@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { canEndRun, getDifficulty, scaleDamage, registerBaubleCombo, absorbShield, calculateScore } = require('../game-logic.js');
+const { canEndRun, getDifficulty, scaleDamage, getRecoveryCounts, registerBaubleCombo, absorbShield, calculateScore } = require('../game-logic.js');
 
 test('only an active run can transition to an end screen', () => {
   assert.equal(canEndRun('PLAYING'), true);
@@ -18,6 +18,27 @@ test('difficulty scales hazard damage and unknown settings fall back to normal',
   assert.equal(scaleDamage(20, getDifficulty('hard')), 27);
   assert.equal(getDifficulty('unexpected').name, 'Normal');
   assert.equal(scaleDamage(0, getDifficulty('easy')), 1);
+});
+
+test('nightmare deals about 1.6x damage while hard stays unchanged', () => {
+  assert.equal(getDifficulty('hard').damageMultiplier, 1.35, 'Hard must retain its existing meaning');
+  assert.equal(getDifficulty('nightmare').name, 'Nightmare');
+  assert.equal(getDifficulty('nightmare').damageMultiplier, 1.6);
+  assert.equal(scaleDamage(20, getDifficulty('nightmare')), 32);
+  assert.equal(scaleDamage(18, getDifficulty('nightmare')), 29, 'trench hit: 18 -> 29');
+  assert.equal(scaleDamage(28, getDifficulty('nightmare')), 45, 'car hit: 28 -> 45');
+  assert.ok(scaleDamage(20, getDifficulty('nightmare')) > scaleDamage(20, getDifficulty('hard')));
+});
+
+test('nightmare halves cocoa and shield recovery per stretch, others keep the baseline', () => {
+  for (const key of ['easy', 'normal', 'hard']) {
+    assert.deepEqual(getRecoveryCounts(getDifficulty(key)), { cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 }, `${key} placement unchanged`);
+  }
+  assert.deepEqual(getRecoveryCounts(getDifficulty('nightmare')), { cocoaStandsPerSegment: 2, shieldStarsPerSegment: 3 });
+  // Recovery is scaled, never removed, and never above the baseline.
+  assert.deepEqual(getRecoveryCounts(null), { cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 });
+  assert.deepEqual(getRecoveryCounts({ name: 'Normal', damageMultiplier: 1 }), { cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 }, 'stale difficulty objects fall back to baseline');
+  assert.deepEqual(getRecoveryCounts({ cocoaStandsPerSegment: 0, shieldStarsPerSegment: 99 }), { cocoaStandsPerSegment: 1, shieldStarsPerSegment: 6 });
 });
 
 test('bauble streaks reset after their window and award increasing bonus points', () => {
