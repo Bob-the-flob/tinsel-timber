@@ -20,6 +20,8 @@
       player.baubleComboTimer = 0;
       player.baubleComboPoints = 0;
       player.shieldCharges = 0;
+      player.candyCaneCharges = 0;
+      player.candyCaneFlickTimer = 0;
       player.onIce = false;
       player.inSnowbank = false;
       player.ridePlat = null;
@@ -96,6 +98,7 @@
       fallingHazards = [];
       baubles = [];
       shieldPickups = [];
+      candyCanePickups = [];
       marketStalls = [];
       archways = [];
       trams = [];
@@ -107,6 +110,16 @@
 
       biomeSegments.forEach((seg, i) => {
         generateSegmentContent(seg, i, createSeededRandom(hashLevelSeed(`${seedBase}:segment:${i}`)));
+        // Separate random stream keeps existing seeded terrain and collectibles unchanged.
+        const caneRng = createSeededRandom(hashLevelSeed(`${seedBase}:candy-cane:${i}`));
+        const nightmare = currentDifficulty && currentDifficulty.name === 'Nightmare';
+        const count = (nightmare ? 1 : 2) + Math.floor(caneRng() * 2);
+        const start = seg.startX + 340;
+        const end = seg.biomeId === 'home' ? Math.min(seg.endX - 300, HOME_X - 1720) : seg.endX - 300;
+        for (let j = 0; j < count; j++) {
+          candyCanePickups.push({ x: start + ((j + 0.5) / count) * (end - start),
+            yOffset: 55, r: 16, collected: false, bobPhase: caneRng() * Math.PI * 2 });
+        }
       });
 
       buildFinalHill();

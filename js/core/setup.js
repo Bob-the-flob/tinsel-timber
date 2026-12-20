@@ -49,6 +49,8 @@
       baubleComboTimer: 0,
       baubleComboPoints: 0,
       shieldCharges: 0,
+      candyCaneCharges: 0,
+      candyCaneFlickTimer: 0,
       onIce: false,
       inSnowbank: false,
       ridePlat: null,
@@ -295,6 +297,7 @@
     let fallingHazards = [];
     let baubles = [];
     let shieldPickups = [];
+    let candyCanePickups = [];
     let buildings = [];
     let lampPosts = [];
     let snowflakes = [];

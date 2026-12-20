@@ -307,6 +307,12 @@
         drawBauble(ctx, b.x, by, b.r, b.color);
       }
 
+      for (const pickup of candyCanePickups) {
+        if (pickup.collected || pickup.x < cameraX - 50 || pickup.x > cameraX + viewWidth + 50) continue;
+        const py = gy - pickup.yOffset + Math.sin(globalTime * 3 + pickup.bobPhase) * 5;
+        drawCandyCane(ctx, pickup.x, py);
+      }
+
       // Shield star pickups
       for (const pickup of shieldPickups) {
         if (pickup.collected) continue;
