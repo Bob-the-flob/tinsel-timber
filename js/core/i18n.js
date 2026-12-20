@@ -527,16 +527,25 @@ const I18N_COSMETICS = Object.freeze({
     'santa-hat-topper': Object.freeze({ name: 'Bonnet de Père Noël', blurb: 'Un bonnet rouge joyeux au sommet.' }),
     'oversized-bow': Object.freeze({ name: 'Nœud spectaculairement énorme', blurb: 'Plus de ruban que de sapin. Parfait.' }),
     'traffic-cone': Object.freeze({ name: 'Cône de signalisation', blurb: 'Le chantier du métro affirme que ce n’est pas homologué.' }),
+    'candy-cane-topper': Object.freeze({ name: 'Sucre d’orge', blurb: 'Une canne rayée à la menthe poivrée pour la branche la plus haute.' }),
+    'snowflake-topper': Object.freeze({ name: 'Flocon argenté', blurb: 'Un flocon délicat givré capte la lumière.' }),
+    'lantern-topper': Object.freeze({ name: 'Petite lanterne de Noël', blurb: 'Une lanterne chaleureuse pour guider le chemin du retour.' }),
     'classic-baubles': Object.freeze({ name: 'Boule vintage dépareillées', blurb: 'Un joyeux mélange sorti du grenier.' }),
     'gingerbread-set': Object.freeze({ name: 'Décorations en pain d’épices', blurb: 'De petites douceurs glacées, purement décoratives.' }),
     'folk-set': Object.freeze({ name: 'Décorations folkloriques en bois', blurb: 'Étoiles peintes et petits personnages en bois.' }),
     'bell-set': Object.freeze({ name: 'Petites clochettes', blurb: 'De minuscules clochettes dorées sur chaque branche.' }),
     'paper-set': Object.freeze({ name: 'Décorations en papier faites main', blurb: 'Pliées, découpées et joliment dépareillées.' }),
+    'candy-set': Object.freeze({ name: 'Tourbillons de menthe', blurb: 'Des décorations à la menthe poivrée rouge et blanche.' }),
+    'snowflake-set': Object.freeze({ name: 'Flocons givrés', blurb: 'De minuscules flocons blancs scintillent dans les branches.' }),
+    'star-set': Object.freeze({ name: 'Ornements étoiles dorées', blurb: 'Une constellation de petites étoiles dorées.' }),
     'no-accessory': Object.freeze({ name: 'Tout simplement adorable', blurb: 'Le look d’origine, comme la nature l’a voulu.' }),
     'pal-scarf': Object.freeze({ name: 'Petite écharpe festive', blurb: 'Une écharpe douillette pour tout le voyage.' }),
     'jingly-collar': Object.freeze({ name: 'Collier à clochette', blurb: 'Un collier coloré avec une minuscule clochette dorée.' }),
     'pal-bow': Object.freeze({ name: 'Nœud festif', blurb: 'Un joli nœud qui va à tous les compagnons.' }),
-    'pal-jumper': Object.freeze({ name: 'Pull de Noël taille compagnon', blurb: 'Un petit tricot avec un flocon très amusant.' })
+    'pal-jumper': Object.freeze({ name: 'Pull de Noël taille compagnon', blurb: 'Un petit tricot avec un flocon très amusant.' }),
+    'pal-earmuffs': Object.freeze({ name: 'Cache-oreilles duveteux', blurb: 'Des cache-oreilles tout doux pour garder les oreilles au chaud.' }),
+    'pal-antlers': Object.freeze({ name: 'Petits bois de renne', blurb: 'Une paire de bois festifs, même pour un renne improbable.' }),
+    'pal-cape': Object.freeze({ name: 'Cape d’hiver héroïque', blurb: 'Une petite cape pour un compagnon très courageux.' })
   })
 });
 

@@ -342,32 +342,8 @@
       }
 
       drawVictoryTreeLights(c, cx, ratio, options.lightTime || 0, Boolean(options.lightsOn));
-      drawTreeTopper(c, cx, 49, 1.05);
-
-      // The Golden Star still uses the existing perfect-run rule.
-      if (hasGoldenStar) {
-        const starY = 46;
-        const glow = c.createRadialGradient(cx, starY, 2, cx, starY, 34);
-        glow.addColorStop(0, 'rgba(253, 224, 71, 0.9)');
-        glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
-        c.fillStyle = glow;
-        c.beginPath();
-        c.arc(cx, starY, 34, 0, Math.PI * 2);
-        c.fill();
-
-        c.fillStyle = '#fde047';
-        c.beginPath();
-        for (let i = 0; i < 10; i++) {
-          const radius = i % 2 === 0 ? 18 : 7.5;
-          const angle = (i * Math.PI) / 5 - Math.PI / 2;
-          const sx = cx + Math.cos(angle) * radius;
-          const sy = starY + Math.sin(angle) * radius;
-          if (i === 0) c.moveTo(sx, sy);
-          else c.lineTo(sx, sy);
-        }
-        c.closePath();
-        c.fill();
-      }
+      // The reward replaces the equipped topper; it is never drawn as a second star.
+      drawTreeTopper(c, cx, 49, 1.05, Boolean(hasGoldenStar));
       c.restore();
     }
 

@@ -23,11 +23,14 @@ test('the cosmetic catalog covers outfits, trees, and companions priced by rarit
   assert.equal(Cosmetics.COMPANIONS[0].render.body, '#1f2937');
   assert.equal(Cosmetics.COMPANIONS[0].render.belly, '#f8fafc');
   for (const category of ['TOPPERS', 'BAUBLE_SETS', 'COMPANION_ACCESSORIES']) {
-    assert.ok(Cosmetics[category].length >= 4, `${category} adds a dedicated cosmetic slot`);
+    assert.equal(Cosmetics[category].length, 8, `${category} has eight choices`);
     assert.equal(Cosmetics[category][0].cost, 0);
   }
 
   const allCatalogs = Object.values(Cosmetics.CATALOGS);
+  for (const [category, catalog] of Object.entries(Cosmetics.CATALOGS)) {
+    assert.equal(catalog.length, 8, `${category} has eight choices`);
+  }
   const ids = allCatalogs.flat().map(item => item.id);
   assert.equal(new Set(ids).size, ids.length, 'cosmetic ids must be unique');
 
@@ -85,6 +88,18 @@ test('the cosmetic catalog covers outfits, trees, and companions priced by rarit
       assert.equal(item[banned], undefined, `${item.id} must not carry ${banned}`);
     }
   }
+});
+
+test('the Golden Star replaces the equipped tree topper instead of appearing separately', () => {
+  const { context } = createContext('current');
+  context.__topperCalls = [];
+  vm.runInNewContext(`
+    const originalTopper = drawTreeTopper;
+    drawTreeTopper = (...args) => { window.__topperCalls.push(args[4]); originalTopper(...args); };
+    drawVictoryTree(document.getElementById('treeShowcaseCanvas').getContext('2d'),
+      { x: 0, y: 0, width: 230, height: 290 }, 100, [], true);
+  `, context);
+  assert.deepEqual(context.__topperCalls, [true], 'the single topper is replaced by the Golden Star');
 });
 
 test('unlocks, equipped skins, and the bauble jar persist on the device', () => {
