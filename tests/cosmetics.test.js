@@ -14,6 +14,32 @@ function fakeStorage(initial) {
   };
 }
 
+function makeBaubleRecorder() {
+  const fills = [];
+  const pathMethods = new Set([
+    'moveTo', 'lineTo', 'arc', 'ellipse', 'quadraticCurveTo', 'bezierCurveTo', 'closePath'
+  ]);
+  let currentPath = [];
+  const target = {
+    createRadialGradient() { return { addColorStop() {} }; }
+  };
+  const context = new Proxy(target, {
+    get(object, property) {
+      if (property in object) return object[property];
+      return (...args) => {
+        if (property === 'beginPath') currentPath = [];
+        else if (pathMethods.has(property)) currentPath.push([property, ...args]);
+        if (property === 'fill') fills.push(currentPath.map(step => step.slice()));
+      };
+    },
+    set(object, property, value) {
+      object[property] = value;
+      return true;
+    }
+  });
+  return { context, fills };
+}
+
 test('the cosmetic catalog covers outfits, trees, and companions priced by rarity', () => {
   assert.equal(Cosmetics.OUTFITS.length, 8);
   assert.equal(Cosmetics.TREES.length, 8);
@@ -88,6 +114,29 @@ test('the cosmetic catalog covers outfits, trees, and companions priced by rarit
       assert.equal(item[banned], undefined, `${item.id} must not carry ${banned}`);
     }
   }
+});
+
+test('each bauble set draws a distinct filled silhouette', () => {
+  const { context } = createContext('current');
+  const color = { name: 'Ruby', main: '#ef4444', light: '#fca5a5', dark: '#991b1b' };
+  const silhouettes = Cosmetics.BAUBLE_SETS.map(item => {
+    const recorder = makeBaubleRecorder();
+    context.__baubleRecorder = recorder.context;
+    context.__baubleColor = color;
+    context.__baubleStyle = item.render;
+    vm.runInNewContext(
+      'drawBauble(__baubleRecorder, 0, 0, 10, __baubleColor, __baubleStyle)',
+      context
+    );
+    assert.ok(recorder.fills.length > 0, `${item.id} fills its ornament shape`);
+    return JSON.stringify(recorder.fills[0]);
+  });
+
+  assert.equal(
+    new Set(silhouettes).size,
+    Cosmetics.BAUBLE_SETS.length,
+    'sets must change the outline, not just paint a pattern on one sphere'
+  );
 });
 
 test('the Golden Star replaces the equipped tree topper instead of appearing separately', () => {
@@ -260,6 +309,11 @@ test('wardrobe opens from the title screen, lists the catalog, and buys with ban
     assert.equal(elements.get(`wName-${pal.id}`).textContent, pal.name);
     assert.ok(elements.get(`wAct-${pal.id}`).textContent, `${pal.id} has an action`);
     assert.ok(elements.get(`wSwatch-${pal.id}`).context, `${pal.id} previews its actual art`);
+  }
+  for (const set of Cosmetics.BAUBLE_SETS) {
+    assert.equal(elements.get(`wName-${set.id}`).textContent, set.name);
+    assert.ok(elements.get(`wAct-${set.id}`).textContent, `${set.id} has an action`);
+    assert.ok(elements.get(`wSwatch-${set.id}`).context, `${set.id} previews its actual silhouette`);
   }
 
   // An empty jar cannot buy anything.

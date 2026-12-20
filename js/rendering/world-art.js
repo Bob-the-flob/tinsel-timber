@@ -534,48 +534,214 @@
       c.fillText(tr('world.homeBanner'), x + 110, gy - 131);
     }
 
-    function drawBauble(c, x, y, r, colorObj) {
-      // Gold cap
-      c.fillStyle = '#fde047';
-      c.fillRect(x - 3, y - r - 3, 6, 4);
+    function traceBaublePolygon(c, points) {
+      // Keep every subpath in the same winding direction so overlapping snowflake
+      // arms fill as one solid silhouette instead of cancelling each other out.
+      const area = points.reduce((sum, [x, y], index) => {
+        const [nextX, nextY] = points[(index + 1) % points.length];
+        return sum + x * nextY - nextX * y;
+      }, 0);
+      const ordered = area < 0 ? points.slice().reverse() : points;
+      ordered.forEach(([x, y], index) => {
+        if (index === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      });
+      c.closePath();
+    }
 
-      // Sphere gradient
-      const grad = c.createRadialGradient(x - r * 0.35, y - r * 0.35, 1, x, y, r);
+    function traceBaubleStar(c, r, points, innerRatio) {
+      for (let i = 0; i < points * 2; i++) {
+        const radius = i % 2 === 0 ? r : r * innerRatio;
+        const angle = -Math.PI / 2 + i * Math.PI / points;
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+        if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+      }
+      c.closePath();
+    }
+
+    // A snowflake is a filled, branched silhouette rather than a few strokes.
+    // Each continuous arm includes its side branches, and the centre joins them.
+    function traceBaubleSnowflake(c, r) {
+      c.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+      c.closePath();
+      const outline = [
+        [0.05, -0.16], [0.42, -0.16], [0.57, -0.26], [0.57, -0.12],
+        [0.65, -0.12], [0.76, -0.19], [0.76, -0.08], [1, -0.07],
+        [1, 0.07], [0.76, 0.08], [0.76, 0.19], [0.65, 0.12],
+        [0.57, 0.12], [0.57, 0.26], [0.42, 0.16], [0.05, 0.16]
+      ];
+      for (let i = 0; i < 6; i++) {
+        const angle = -Math.PI / 2 + i * Math.PI / 3;
+        const dx = Math.cos(angle);
+        const dy = Math.sin(angle);
+        const px = -dy;
+        const py = dx;
+        traceBaublePolygon(c, outline.map(([along, across]) => [
+          dx * along * r + px * across * r,
+          dy * along * r + py * across * r
+        ]));
+      }
+    }
+
+    // Trace the actual ornament silhouette in local coordinates.
+    function traceBaubleShape(c, style, r) {
+      c.beginPath();
+      switch (style) {
+        case 'gingerbread':
+          // Head, arms, body and legs form one continuous cookie silhouette.
+          c.moveTo(0, -r);
+          c.bezierCurveTo(r * 0.35, -r, r * 0.42, -r * 0.55, r * 0.25, -r * 0.45);
+          c.lineTo(r * 0.55, -r * 0.55);
+          c.quadraticCurveTo(r * 0.9, -r * 0.65, r * 0.95, -r * 0.35);
+          c.quadraticCurveTo(r * 0.98, -r * 0.1, r * 0.55, -r * 0.05);
+          c.lineTo(r * 0.42, r * 0.25);
+          c.lineTo(r * 0.75, r * 0.75);
+          c.quadraticCurveTo(r * 0.85, r, r * 0.5, r);
+          c.quadraticCurveTo(r * 0.25, r, r * 0.1, r * 0.55);
+          c.lineTo(0, r * 0.45);
+          c.lineTo(-r * 0.1, r * 0.55);
+          c.quadraticCurveTo(-r * 0.25, r, -r * 0.5, r);
+          c.quadraticCurveTo(-r * 0.85, r, -r * 0.75, r * 0.75);
+          c.lineTo(-r * 0.42, r * 0.25);
+          c.lineTo(-r * 0.55, -r * 0.05);
+          c.quadraticCurveTo(-r * 0.98, -r * 0.1, -r * 0.95, -r * 0.35);
+          c.quadraticCurveTo(-r * 0.9, -r * 0.65, -r * 0.55, -r * 0.55);
+          c.lineTo(-r * 0.25, -r * 0.45);
+          c.bezierCurveTo(-r * 0.42, -r * 0.55, -r * 0.35, -r, 0, -r);
+          c.closePath();
+          break;
+        case 'wood':
+          traceBaubleStar(c, r, 5, 0.46);
+          break;
+        case 'bells':
+          c.moveTo(0, -r);
+          c.bezierCurveTo(-r * 0.16, -r, -r * 0.22, -r * 0.78, -r * 0.25, -r * 0.58);
+          c.lineTo(-r * 0.34, r * 0.18);
+          c.quadraticCurveTo(-r * 0.36, r * 0.42, -r * 0.72, r * 0.52);
+          c.lineTo(-r * 0.86, r * 0.68);
+          c.quadraticCurveTo(-r * 0.9, r * 0.82, -r * 0.68, r * 0.82);
+          c.lineTo(r * 0.68, r * 0.82);
+          c.quadraticCurveTo(r * 0.9, r * 0.82, r * 0.86, r * 0.68);
+          c.lineTo(r * 0.72, r * 0.52);
+          c.quadraticCurveTo(r * 0.36, r * 0.42, r * 0.34, r * 0.18);
+          c.lineTo(r * 0.25, -r * 0.58);
+          c.bezierCurveTo(r * 0.22, -r * 0.78, r * 0.16, -r, 0, -r);
+          c.closePath();
+          break;
+        case 'paper':
+          // A folded paper heart, with a pointed bottom and two rounded lobes.
+          c.moveTo(0, r * 0.85);
+          c.bezierCurveTo(-r * 0.18, r * 0.58, -r * 0.92, r * 0.18, -r * 0.92, -r * 0.32);
+          c.bezierCurveTo(-r * 0.92, -r * 0.82, -r * 0.38, -r, 0, -r * 0.58);
+          c.bezierCurveTo(r * 0.38, -r, r * 0.92, -r * 0.82, r * 0.92, -r * 0.32);
+          c.bezierCurveTo(r * 0.92, r * 0.18, r * 0.18, r * 0.58, 0, r * 0.85);
+          c.closePath();
+          break;
+        case 'candy':
+          // One continuous outline joins the peppermint disk and wrapper ends.
+          c.moveTo(-r, -r * 0.65);
+          c.lineTo(-r * 0.55, -r * 0.38);
+          c.quadraticCurveTo(-r * 0.3, -r * 0.85, 0, -r * 0.78);
+          c.quadraticCurveTo(r * 0.3, -r * 0.85, r * 0.55, -r * 0.38);
+          c.lineTo(r, -r * 0.65);
+          c.lineTo(r * 0.82, 0);
+          c.lineTo(r, r * 0.65);
+          c.lineTo(r * 0.55, r * 0.38);
+          c.quadraticCurveTo(r * 0.3, r * 0.85, 0, r * 0.78);
+          c.quadraticCurveTo(-r * 0.3, r * 0.85, -r * 0.55, r * 0.38);
+          c.lineTo(-r, r * 0.65);
+          c.lineTo(-r * 0.82, 0);
+          c.closePath();
+          break;
+        case 'snowflakes':
+          traceBaubleSnowflake(c, r);
+          break;
+        case 'stars':
+          // A four-point sparkle is distinct from the wooden five-point star.
+          c.moveTo(0, -r);
+          c.quadraticCurveTo(r * 0.12, -r * 0.12, r, 0);
+          c.quadraticCurveTo(r * 0.12, r * 0.12, 0, r);
+          c.quadraticCurveTo(-r * 0.12, r * 0.12, -r, 0);
+          c.quadraticCurveTo(-r * 0.12, -r * 0.12, 0, -r);
+          c.closePath();
+          break;
+        default:
+          // Vintage keeps the original round bauble silhouette.
+          c.arc(0, 0, r, 0, Math.PI * 2);
+          c.closePath();
+          break;
+      }
+    }
+
+    function drawBauble(c, x, y, r, colorObj, style) {
+      const shape = style || getBaubleSetSkin().render;
+      c.save();
+      c.translate(x, y);
+
+      // Gold cap and a short hanger keep every silhouette attached to its cap.
+      c.fillStyle = '#fde047';
+      c.fillRect(-3, -r - 3, 6, 4);
+      if (shape !== 'vintage') {
+        c.strokeStyle = '#fde047';
+        c.lineWidth = Math.max(1, r * 0.1);
+        c.beginPath();
+        c.moveTo(0, -r - 1);
+        c.lineTo(0, -r * 0.55);
+        c.stroke();
+      }
+
+      // The collected colour still paints each shape; only its geometry changes.
+      const grad = c.createRadialGradient(-r * 0.35, -r * 0.35, 1, 0, 0, r);
       grad.addColorStop(0, colorObj.light);
       grad.addColorStop(0.55, colorObj.main);
       grad.addColorStop(1, colorObj.dark);
       c.fillStyle = grad;
-      c.beginPath();
-      c.arc(x, y, r, 0, Math.PI * 2);
+      traceBaubleShape(c, shape, r);
       c.fill();
-      const style = getBaubleSetSkin().render;
-      if (style !== 'vintage') {
-        c.save();
-        c.fillStyle = style === 'gingerbread' ? '#fff7ed' : style === 'wood' ? '#fef3c7' : '#fef08a';
-        c.strokeStyle = style === 'paper' ? '#f8fafc' : '#854d0e';
-        c.lineWidth = Math.max(0.8, r * 0.18);
-        if (style === 'bells') {
-          c.beginPath(); c.arc(x, y, r * 0.62, 0, Math.PI * 2); c.stroke();
-          c.fillRect(x - r * 0.08, y + r * 0.48, r * 0.16, r * 0.2);
-        } else if (style === 'wood' || style === 'paper' || style === 'stars' || style === 'snowflakes') {
-          c.beginPath();
-          for (let i = 0; i < 5; i++) {
-            const angle = -Math.PI / 2 + i * Math.PI * 2 / 5;
-            const px = x + Math.cos(angle) * r * 0.62;
-            const py = y + Math.sin(angle) * r * 0.62;
-            if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
-          }
-          c.closePath(); c.fill(); c.stroke();
-        } else if (style === 'candy') {
-          c.beginPath(); c.arc(x, y, r * 0.58, 0, Math.PI * 2); c.fill();
-          c.strokeStyle = '#dc2626'; c.lineWidth = Math.max(0.8, r * 0.22); c.beginPath(); c.arc(x, y, r * 0.58, -0.8, 2.2); c.stroke();
-        } else {
-          c.beginPath(); c.arc(x, y, r * 0.43, 0, Math.PI * 2); c.fill();
-          c.fillStyle = '#7f1d1d';
-          c.fillRect(x - r * 0.45, y - r * 0.12, r * 0.9, Math.max(0.8, r * 0.12));
-        }
-        c.restore();
+      if (shape !== 'vintage' && shape !== 'snowflakes') {
+        c.strokeStyle = shape === 'paper' ? '#f8fafc' : shape === 'candy' ? '#7f1d1d' : '#854d0e';
+        c.lineWidth = Math.max(0.65, r * 0.07);
+        c.stroke();
       }
+
+      // Small finishing details supplement, rather than replace, the silhouette.
+      if (shape === 'gingerbread') {
+        c.fillStyle = '#fff7ed';
+        for (const [ix, iy, ir] of [[-0.13, -0.68, 0.07], [0.13, -0.68, 0.07], [0, -0.22, 0.065], [0, 0.02, 0.065], [0, 0.26, 0.065]]) {
+          c.beginPath();
+          c.arc(ix * r, iy * r, ir * r, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else if (shape === 'bells') {
+        c.fillStyle = '#fde047';
+        c.beginPath();
+        c.arc(0, r * 0.82, r * 0.16, 0, Math.PI * 2);
+        c.fill();
+      } else if (shape === 'paper') {
+        c.strokeStyle = 'rgba(133, 77, 14, 0.28)';
+        c.lineWidth = Math.max(0.6, r * 0.06);
+        c.beginPath();
+        c.moveTo(0, -r * 0.5);
+        c.lineTo(0, r * 0.65);
+        c.stroke();
+      } else if (shape === 'candy') {
+        c.strokeStyle = '#f8fafc';
+        c.lineWidth = Math.max(1, r * 0.16);
+        c.beginPath();
+        c.arc(0, 0, r * 0.38, -0.8, 2.2);
+        c.stroke();
+        c.strokeStyle = '#dc2626';
+        c.lineWidth = Math.max(0.7, r * 0.1);
+        c.beginPath();
+        c.arc(0, 0, r * 0.18, -0.8, 2.2);
+        c.stroke();
+      } else if (shape === 'snowflakes') {
+        c.fillStyle = '#f8fafc';
+        c.beginPath();
+        c.arc(0, 0, r * 0.16, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
     }
 
     function drawTreeTopper(c, x, y, scale = 1, goldenStar = false) {

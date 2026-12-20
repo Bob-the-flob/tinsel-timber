@@ -26,11 +26,22 @@
 
           const swatch = document.getElementById(`wSwatch-${item.id}`);
           if (swatch) {
-            if (category === 'companion') {
+            if (category === 'companion' || category === 'baubleSet') {
               const preview = swatch.getContext('2d');
               if (preview) {
                 preview.clearRect(0, 0, swatch.width, swatch.height);
-                drawCompanion(preview, { x: swatch.width / 2, y: swatch.height - 5, dir: 1, step: 1, time: 0, moving: false }, item.render);
+                if (category === 'companion') {
+                  drawCompanion(preview, { x: swatch.width / 2, y: swatch.height - 5, dir: 1, step: 1, time: 0, moving: false }, item.render);
+                } else {
+                  drawBauble(
+                    preview,
+                    swatch.width / 2,
+                    swatch.height / 2 + 3,
+                    17,
+                    BAUBLE_COLORS[0],
+                    item.render
+                  );
+                }
               }
             } else {
               const palette = category === 'outfit'
@@ -39,9 +50,7 @@
                   ? [item.render.foliage[3], item.render.foliage[0]]
                   : category === 'topper'
                     ? ['#fde047', item.render === 'cone' ? '#f97316' : '#ef4444']
-                    : category === 'baubleSet'
-                      ? ['#dc2626', item.render === 'gingerbread' ? '#92400e' : '#fbbf24']
-                      : ['#16a34a', item.render === 'jumper' ? '#ef4444' : '#fde047'];
+                    : ['#16a34a', item.render === 'jumper' ? '#ef4444' : '#fde047'];
               swatch.style.background = `linear-gradient(135deg, ${palette[0]} 0%, ${palette[0]} 50%, ${palette[1]} 50%, ${palette[1]} 100%)`;
             }
           }
