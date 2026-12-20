@@ -4,6 +4,10 @@
       constructor() {
         this.ctx = null;
         this.muted = false;
+        this.volume = Number(localStorage.getItem('tinsel-volume') ?? 0.7);
+        this.sfxVolume = Number(localStorage.getItem('tinsel-sfx-volume') ?? 0.8);
+        this.masterGain = null;
+        this.sfxGain = null;
       }
 
       unlock() {
@@ -11,11 +15,29 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) {
             this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.sfxGain = this.ctx.createGain();
+            this.sfxGain.gain.value = this.sfxVolume;
+            this.masterGain.gain.value = this.volume;
+            this.sfxGain.connect(this.masterGain);
+            this.masterGain.connect(this.ctx.destination);
           }
         }
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume();
         }
+      }
+
+      setVolume(value) {
+        this.volume = Math.max(0, Math.min(1, Number(value)));
+        localStorage.setItem('tinsel-volume', String(this.volume));
+        if (this.masterGain) this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.03);
+      }
+
+      setSfxVolume(value) {
+        this.sfxVolume = Math.max(0, Math.min(1, Number(value)));
+        localStorage.setItem('tinsel-sfx-volume', String(this.sfxVolume));
+        if (this.sfxGain) this.sfxGain.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.03);
       }
 
       toggleMute() {
@@ -36,7 +58,7 @@
         gain.gain.setValueAtTime(vol, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.sfxGain || this.ctx.destination);
         osc.start(now);
         osc.stop(now + duration + 0.02);
       }
@@ -63,7 +85,7 @@
 
         noise.connect(filter);
         filter.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.sfxGain || this.ctx.destination);
         noise.start(now);
       }
 
