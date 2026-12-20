@@ -448,20 +448,47 @@
         }
       }
 
-      // --- Cocoa & pine-care stands: 4 per stretch ---
+      // --- Cocoa & pine-care stands and shield stars: scaled by difficulty ---
+      // Easy/Normal/Hard place the baseline 4 stands and 6 stars per stretch.
+      // Nightmare places half of each (2 and 3) so recovery is scarcer and
+      // mistakes are harder to absorb, while still leaving occasional
+      // recovery/protection. The full baseline set is always generated first
+      // (consuming the seeded RNG exactly as before) and Nightmare then keeps
+      // a deterministic every-other subset of those same spots. That keeps
+      // seeded/daily layouts reproducible for a given seed+difficulty, keeps
+      // the kept spots identical to the baseline layout, and leaves the
+      // bauble generation below (and its RNG stream) completely unchanged.
+      const recoveryCounts = (typeof gameLogic !== 'undefined' && typeof gameLogic.getRecoveryCounts === 'function')
+        ? gameLogic.getRecoveryCounts(typeof currentDifficulty !== 'undefined' ? currentDifficulty : null)
+        : { cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 };
+      const keepEveryOther = (items, keep) => {
+        if (keep >= items.length) return items;
+        if (keep <= 0) return [];
+        const kept = [];
+        for (let i = 0; i < keep; i++) kept.push(items[Math.floor((i * items.length) / keep)]);
+        return kept;
+      };
+
+      const allCocoaStands = [];
       for (let i = 0; i < 4; i++) {
-        cocoaStands.push({ x: zoneStart + ((i + 0.5) / 4) * zoneW + randomInt(-70, 70), used: false });
+        allCocoaStands.push({ x: zoneStart + ((i + 0.5) / 4) * zoneW + randomInt(-70, 70), used: false });
+      }
+      for (const stand of keepEveryOther(allCocoaStands, recoveryCounts.cocoaStandsPerSegment)) {
+        cocoaStands.push(stand);
       }
 
-      // --- Shield stars: 6 per stretch ---
+      const allShieldPickups = [];
       for (let i = 0; i < 6; i++) {
-        shieldPickups.push({
+        allShieldPickups.push({
           x: zoneStart + ((i + 0.5) / 6) * zoneW + randomInt(-80, 80),
           yOffset: randomInt(50, 74),
           r: 14,
           collected: false,
           bobPhase: i * 0.9 + rng() * 0.3
         });
+      }
+      for (const pickup of keepEveryOther(allShieldPickups, recoveryCounts.shieldStarsPerSegment)) {
+        shieldPickups.push(pickup);
       }
 
       // --- Baubles: 15 per stretch. The very first sits by the starting gate ---
@@ -499,6 +526,8 @@
         helpers.push({ x: HOME_X - 1290, yOffset: 55, used: false, phase: 0.8 });
         helpers.push({ x: HOME_X - 320, yOffset: 165, used: false, phase: 2.2 });
         helpers.push({ x: HOME_X + 150, yOffset: HILL_TOP_OFFSET, used: false, phase: 4 });
+        // The finale hill shield is a one-off on every difficulty (including
+        // Nightmare), so the last climb always has one shield to find.
         shieldPickups.push({ x: HOME_X + 90, yOffset: HILL_TOP_OFFSET + 44, r: 14, collected: false, bobPhase: 1.4 });
       }
     }

@@ -31,6 +31,7 @@ const I18N_STRINGS = Object.freeze({
     'difficulty.easy': 'Easy — gentler damage',
     'difficulty.normal': 'Normal — balanced',
     'difficulty.hard': 'Hard — more damage',
+    'difficulty.nightmare': 'Nightmare — 1.6× damage, half the cocoa & shields',
     'start.startBtn': '▶ Start 5-Level Campaign',
     'start.wardrobeBtn': '🧥 Wardrobe · 🔮 {bank}',
     'start.installBtn': '⬇ Install Tinsel Timber',
@@ -237,7 +238,8 @@ const I18N_STRINGS = Object.freeze({
     'color.Emerald': 'Emerald',
     'difficultyName.Easy': 'Easy',
     'difficultyName.Normal': 'Normal',
-    'difficultyName.Hard': 'Hard'
+    'difficultyName.Hard': 'Hard',
+    'difficultyName.Nightmare': 'Nightmare'
   }),
   fr: Object.freeze({
     'document.title': 'Tinsel Timber — Plateforme des Fêtes',
@@ -257,6 +259,7 @@ const I18N_STRINGS = Object.freeze({
     'difficulty.easy': 'Facile — dégâts réduits',
     'difficulty.normal': 'Normal — équilibré',
     'difficulty.hard': 'Difficile — dégâts augmentés',
+    'difficulty.nightmare': 'Cauchemar — dégâts ×1,6, cacao et boucliers divisés par deux',
     'start.startBtn': '▶ Démarrer la campagne (5 niveaux)',
     'start.wardrobeBtn': '🧥 Garde-robe · 🔮 {bank}',
     'start.installBtn': '⬇ Installer Tinsel Timber',
@@ -463,7 +466,8 @@ const I18N_STRINGS = Object.freeze({
     'color.Emerald': 'Émeraude',
     'difficultyName.Easy': 'Facile',
     'difficultyName.Normal': 'Normal',
-    'difficultyName.Hard': 'Difficile'
+    'difficultyName.Hard': 'Difficile',
+    'difficultyName.Nightmare': 'Cauchemar'
   })
 });
 
@@ -768,6 +772,7 @@ const I18N_STATIC_TEXT = Object.freeze([
   ['difficultyEasy', 'difficulty.easy'],
   ['difficultyNormal', 'difficulty.normal'],
   ['difficultyHard', 'difficulty.hard'],
+  ['difficultyNightmare', 'difficulty.nightmare'],
   ['seededLabel', 'start.seededLabel'],
   ['generateLevelBtn', 'start.generateBtn'],
   ['seedHint', 'start.seedHint'],

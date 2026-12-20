@@ -267,14 +267,19 @@
     const sfx = new SoundEngine();
     // Keep the game playable when opened as a standalone HTML file without its helper script.
     const fallbackDifficulties = {
-      easy: { name: 'Easy', damageMultiplier: 0.7 },
-      normal: { name: 'Normal', damageMultiplier: 1 },
-      hard: { name: 'Hard', damageMultiplier: 1.35 }
+      easy: { name: 'Easy', damageMultiplier: 0.7, cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 },
+      normal: { name: 'Normal', damageMultiplier: 1, cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 },
+      hard: { name: 'Hard', damageMultiplier: 1.35, cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 },
+      nightmare: { name: 'Nightmare', damageMultiplier: 1.6, cocoaStandsPerSegment: 2, shieldStarsPerSegment: 3 }
     };
     const fallbackGameLogic = {
       canEndRun: state => state === 'PLAYING',
       getDifficulty: key => fallbackDifficulties[key] || fallbackDifficulties.normal,
       scaleDamage: (amount, difficulty) => Math.max(1, Math.round(amount * (difficulty && difficulty.damageMultiplier || 1))),
+      getRecoveryCounts: difficulty => ({
+        cocoaStandsPerSegment: Math.max(1, Math.min(4, difficulty && Number.isFinite(difficulty.cocoaStandsPerSegment) ? Math.round(difficulty.cocoaStandsPerSegment) : 4)),
+        shieldStarsPerSegment: Math.max(1, Math.min(6, difficulty && Number.isFinite(difficulty.shieldStarsPerSegment) ? Math.round(difficulty.shieldStarsPerSegment) : 6))
+      }),
       registerBaubleCombo: (combo, remainingTime, comboWindow = 5) => {
         const nextCombo = remainingTime > 0 ? combo + 1 : 1;
         return { combo: nextCombo, timer: comboWindow, points: nextCombo > 1 ? nextCombo * 50 : 0 };
