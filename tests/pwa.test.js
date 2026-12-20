@@ -36,7 +36,7 @@ test('service worker precaches every local game script, stylesheet, manifest, an
   }
   assert.match(worker, /request\.mode === 'navigate'/);
   assert.match(worker, /caches\.match\('\.\/index\.html'\)/);
-  assert.match(worker, /CACHE_NAME = 'tinsel-timber-shell-v7'/);
+  assert.match(worker, /CACHE_NAME = 'tinsel-timber-shell-v8'/);
   assert.match(worker, /cache: 'reload'/);
   assert.ok(paths.includes('./js/animation/victory-sequence.js'));
   assert.ok(paths.includes('./js/rendering/share-score.js'));
