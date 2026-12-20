@@ -14,6 +14,7 @@ const APP_SHELL = [
   './js/core/daily-challenge.js',
   './js/core/audio.js',
   './js/core/setup.js',
+  './js/core/music.js',
   './js/core/wardrobe.js',
   './js/core/boot.js',
   './js/core/pwa.js',

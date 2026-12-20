@@ -141,6 +141,7 @@
       lastTimestamp = timestamp;
 
       update(dt);
+      biomeMusic.update(dt);
       render();
       requestAnimationFrame(gameLoop);
     }
