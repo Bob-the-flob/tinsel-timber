@@ -40,6 +40,16 @@
       'Not the tree! Shoo!'
     ]);
 
+    // Contextual quips react to the moment: a sparse tree, the biome reached,
+    // or a warden closing in. The 50 lines themselves live in i18n.js
+    // (I18N_REST_CONTEXT_QUIPS, English + French); this module only decides
+    // the category and picks an index with the seeded rest RNG.
+    const REST_LOW_FULLNESS_MAX = 35;
+    const REST_WARDEN_NEARBY_DIST = 280;
+    // Falling faster than this when the carriers land again earns them a
+    // startled breath-puff (purely cosmetic, like the rest gags).
+    const HARD_LANDING_VY = 750;
+
     const restAnim = {
       rng: Math.random,
       active: false,
@@ -59,7 +69,10 @@
       fired: {},
       hadBubble: false,
       recent: [],
-      lastQuip: ''
+      lastQuip: '',
+      contextCategory: null,
+      wardenSide: 0,
+      lastContextKey: ''
     };
     let restBubbles = [];
 
@@ -99,6 +112,9 @@
       restAnim.hadBubble = false;
       restAnim.recent = [];
       restAnim.lastQuip = '';
+      restAnim.contextCategory = null;
+      restAnim.wardenSide = 0;
+      restAnim.lastContextKey = '';
       restBubbles = [];
     }
 
@@ -121,6 +137,46 @@
         checkList(streetEvents.dogWalker.dogs);
       }
       return side;
+    }
+
+    function findNearbyWardenSide(maxDist) {
+      const pCenter = player.x + player.w * 0.5;
+      let closestDist = maxDist;
+      let side = 0;
+      for (const w of wardens) {
+        if (w.active === false) continue;
+        const wCenter = w.x + (w.w || 30) * 0.5;
+        const dist = Math.abs(pCenter - wCenter);
+        if (dist < closestDist) {
+          closestDist = dist;
+          side = wCenter < pCenter ? -1 : 1;
+        }
+      }
+      return side;
+    }
+
+    // Which contextual pool (if any) fits this rest, most urgent first: a
+    // warden bearing down, then a badly stripped tree, then the biome itself.
+    function restContextCategory() {
+      if (findNearbyWardenSide(REST_WARDEN_NEARBY_DIST) !== 0) return 'warden';
+      if (player.treeFullness <= REST_LOW_FULLNESS_MAX) return 'lowFullness';
+      return biomeAt(player.x + player.w * 0.5).id;
+    }
+
+    function pickContextualQuip(rng, category) {
+      const pool = getRestContextQuips(category);
+      if (!pool || pool.length === 0) return null;
+      // The pool index (not the translated wording) is the repeat-avoidance
+      // key, so the same line is not repeated even across a language switch.
+      let options = pool
+        .map((text, index) => ({ text, key: `${category}:${index}` }))
+        .filter(entry => entry.key !== restAnim.lastContextKey);
+      if (options.length === 0) {
+        options = pool.map((text, index) => ({ text, key: `${category}:${index}` }));
+      }
+      const picked = options[Math.floor(rng() * options.length) % options.length];
+      restAnim.lastContextKey = picked.key;
+      return picked.text;
     }
 
     function pickRestAnimation(rng) {
@@ -162,7 +218,9 @@
     function queueRestBubble(carrier, text, delay = 0.2, duration = 2.25) {
       restBubbles.push({
         carrier,
-        // Quips stay English in the data; the dictionary translates them for display.
+        // Legacy quips stay English in the data and the dictionary translates
+        // them; contextual quips arrive already localised from i18n.js (the
+        // English originals are not dictionary keys, so they pass through).
         text: translateEnglish(text),
         delay,
         age: 0,
@@ -205,7 +263,31 @@
 
       const actor = restAnim.actor;
       const other = 1 - actor;
-      switch (id) {
+
+      // Snapshot the situation for this rest. A warden closing in (or, usually,
+      // a badly stripped tree) is too pointed to leave to chance, so it
+      // pre-empts the animation's usual line while the motion still plays —
+      // except scareDogs, where the dog is the more immediate problem.
+      // Biome quips wait for the occasional-bubble path below so signature
+      // lines and the general quips keep their share of rests.
+      restAnim.contextCategory = restContextCategory();
+      restAnim.wardenSide = findNearbyWardenSide(REST_WARDEN_NEARBY_DIST);
+      let contextHandled = false;
+      if (restAnim.contextCategory === 'warden' && id !== 'scareDogs') {
+        const text = pickContextualQuip(rng, 'warden');
+        if (text) {
+          queueRestBubble(restAnim.wardenSide < 0 ? 0 : 1, text, 0.14, 2.3);
+          contextHandled = true;
+        }
+      } else if (restAnim.contextCategory === 'lowFullness' && rng() < 0.65) {
+        const text = pickContextualQuip(rng, 'lowFullness');
+        if (text) {
+          queueRestBubble(actor, text, 0.16, 2.3);
+          contextHandled = true;
+        }
+      }
+
+      if (!contextHandled) switch (id) {
         case 'quickStretch':
           queueRestBubble(actor, 'I just heard something pop.', 0.36, 1.95);
           queueRestBubble(other, "You're taking the couch tonight.", 1.12, 2.2);
@@ -242,7 +324,13 @@
           if (rng() < 0.45) {
             const coldIds = id === 'rubHands' || id === 'adjustGloves' || id === 'blowHandsStamp' || id === 'pullScarf';
             const speaker = rng() < 0.5 ? actor : other;
-            queueRestBubble(speaker, pickGeneralQuip(rng, coldIds ? "I can't feel my fingers." : null), 0.26, 2.35);
+            // Half the time the occasional bubble reacts to where the carriers
+            // are (or how the tree looks); the rest of the time it stays with
+            // the evergreen general quips, including the cold-hands favourite.
+            const contextual = (restAnim.contextCategory && restAnim.contextCategory !== 'warden' && rng() < 0.5)
+              ? pickContextualQuip(rng, restAnim.contextCategory)
+              : null;
+            queueRestBubble(speaker, contextual || pickGeneralQuip(rng, coldIds ? "I can't feel my fingers." : null), 0.26, 2.35);
           }
           break;
         }
@@ -274,6 +362,33 @@
 
     function carrierCenterX(p, index) {
       return p.x + (index === 0 ? 11 : p.w - 21);
+    }
+
+    // One tiny white breath-puff drifting forward from a mouth. Reuses the
+    // snow-puff particle shape (soft, growing, gently rising), so it reads as
+    // cold air rather than a snow burst.
+    function spawnBreathPuff(x, y, dir, size = 2.4) {
+      spawnRestPuff(x, y, dir * 16, -18, size, '#f8fafc', 0.55);
+    }
+
+    // Both carriers breathe out together, and so does the pal trotting behind
+    // them — a little exhale cloud that sells the cold during the 1.5s rest.
+    function spawnPartyBreathPuffs() {
+      const footY = player.y + player.h;
+      spawnBreathPuff(carrierCenterX(player, 0) + 8, footY - 38, 1, 2.5);
+      spawnBreathPuff(carrierCenterX(player, 1) - 8, footY - 38, -1, 2.5);
+      if (typeof companion !== 'undefined' && companion) {
+        const dir = companion.dir < 0 ? -1 : 1;
+        spawnBreathPuff(companion.x + dir * 13, companion.y - 20, dir, 1.8);
+      }
+    }
+
+    // Hard landings get the same startled exhale. Returns whether puffs were
+    // spawned so callers (and tests) can tell a thump from a gentle touchdown.
+    function spawnHardLandingBreathPuffs(impactVy) {
+      if (!(impactVy >= HARD_LANDING_VY)) return false;
+      spawnPartyBreathPuffs();
+      return true;
     }
 
     function updateRestAnimations(dt) {
@@ -311,6 +426,12 @@
       const ox = carrierCenterX(player, oIdx);
       const aFace = aIdx === 0 ? 1 : -1;
       const oFace = -aFace;
+
+      // Steady breathing underneath every gag: roughly three shared exhales
+      // across the 1.5s pause from both carriers and the pal.
+      once('breath1', 0.16, () => spawnPartyBreathPuffs());
+      once('breath2', 0.50, () => spawnPartyBreathPuffs());
+      once('breath3', 0.84, () => spawnPartyBreathPuffs());
 
       switch (restAnim.id) {
         case 'drinkThermos':

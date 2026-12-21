@@ -688,6 +688,156 @@ function translateEnglish(englishText) {
   return I18N_EN_TO_FR[englishText] || englishText;
 }
 
+// Contextual rest quips (50 lines): both languages live here, keyed by the
+// situation the carriers are in when a mandatory rest starts — a low tree,
+// the biome they have reached, or a traffic warden closing in. rest-animations.js
+// only picks the category and a pool index with the seeded rest RNG (so the
+// same seed replays the same line in either language); the wording itself is
+// defined below in English and French so a language switch needs no data change.
+const I18N_REST_CONTEXT_QUIPS = Object.freeze({
+  en: Object.freeze({
+    lowFullness: Object.freeze([
+      "It's… very airy now.",
+      'The lights will show up better.',
+      'You can see straight through it.',
+      "It's mostly trunk and optimism.",
+      'Fewer branches. Less to carry.',
+      "We've trimmed it. Very avant-garde.",
+      "At this rate it's a climbing frame.",
+      'The baubles are doing all the work.',
+      "Good thing it travels light now.",
+      'Half a tree, twice the draught.'
+    ]),
+    market: Object.freeze([
+      "Mind the shoppers — and their presents!",
+      'It smells of cinnamon out here.',
+      "Everyone's carrying something. Ours is biggest.",
+      "We're not stopping. No more ornaments.",
+      'Careful — that stall cost more than the tree.',
+      'Mulled wine everywhere. Stay focused.'
+    ]),
+    oldtown: Object.freeze([
+      "Mind the tram tracks — they're slippery.",
+      "One more arch and we're through.",
+      'These cobbles have it in for us.',
+      'Lovely street. Shame about the tram.',
+      'Heads down — low arch coming.',
+      'That bell means move. Now.'
+    ]),
+    metro: Object.freeze([
+      'That hole was not here yesterday.',
+      'Mind the barriers. And the holes.',
+      'Who dug this street? Beavers?',
+      'That press has terrible timing.',
+      'Hi-vis makes everything look official.',
+      "Don't trust anything that moves here.",
+      "We're nearly through the dig.",
+      'Concrete, cones, and regret.'
+    ]),
+    frostbite: Object.freeze([
+      'My breath is freezing mid-air.',
+      'If I stop moving, I turn into a statue.',
+      'The wind is doing the carrying today.',
+      'Ice goes here now. We just walk on it.',
+      'Stay warm. Stay upright. Largely.',
+      'That gust nearly took the tree sightseeing.'
+    ]),
+    home: Object.freeze([
+      'Nobody mentioned a hill.',
+      'Not on this street. Hold on.',
+      'I can see our house from here.',
+      'Home. Proper home. Nearly.',
+      'Someone put a hill between us and home.',
+      'Keep going — I can smell the cocoa.',
+      'Neighbours are cheering. No pressure.',
+      'Almost there. Mind the final slope.'
+    ]),
+    warden: Object.freeze([
+      'Act casual.',
+      'Warden. Nobody move.',
+      'We did not just jump that crossing.',
+      'Whistle means walk. Walking. Casually.',
+      'Hi-vis. Running is not an option. Smile.',
+      'Perfectly innocent tree transport.'
+    ])
+  }),
+  fr: Object.freeze({
+    lowFullness: Object.freeze([
+      'Il est… très aéré, maintenant.',
+      'Les lumières ressortiront mieux, comme ça.',
+      'On peut voir au travers.',
+      'Il ne reste que le tronc et l’optimisme.',
+      'Moins de branches. Moins à porter.',
+      'On l’a taillé. Très avant-garde.',
+      'À ce rythme, c’est un cadre à grimper.',
+      'Les boules font tout le travail, là.',
+      'Heureusement qu’il voyage léger, maintenant.',
+      'Un demi-sapin, deux fois plus de courants d’air.'
+    ]),
+    market: Object.freeze([
+      'Attention aux clients — et à leurs cadeaux !',
+      'Ça sent la cannelle, par ici.',
+      'Tout le monde porte quelque chose. Nous, le plus gros.',
+      'On ne s’arrête pas. Pas d’autres décorations.',
+      'Attention — cet étal a coûté plus cher que le sapin.',
+      'Du vin chaud partout. Restons concentrés.'
+    ]),
+    oldtown: Object.freeze([
+      'Attention aux rails du tram — c’est glissant.',
+      'Encore une arche et on passe.',
+      'Ces pavés nous en veulent.',
+      'Jolie rue. Dommage pour le tram.',
+      'Tête baissée — arche basse devant.',
+      'Cette cloche veut dire : bougez. Maintenant.'
+    ]),
+    metro: Object.freeze([
+      'Ce trou n’était pas là hier.',
+      'Attention aux barrières. Et aux trous.',
+      'Qui a creusé cette rue ? Des castors ?',
+      'Cette presse a un sens du timing affreux.',
+      'Le gilet fluo donne un air très officiel.',
+      'Ne fais confiance à rien de ce qui bouge ici.',
+      'On est presque sortis de la fouille.',
+      'Béton, cônes et regrets.'
+    ]),
+    frostbite: Object.freeze([
+      'Mon souffle gèle en plein air.',
+      'Si je m’arrête, je deviens une statue.',
+      'C’est le vent qui porte, aujourd’hui.',
+      'La glace a pris la rue. On marche dessus.',
+      'Reste au chaud. Reste debout. À peu près.',
+      'Cette rafale a failli emmener le sapin en balade.'
+    ]),
+    home: Object.freeze([
+      'Personne n’a parlé de colline.',
+      'Pas dans cette rue. Attends.',
+      'Je vois notre maison d’ici.',
+      'La maison. La vraie maison. Presque.',
+      'Quelqu’un a mis une colline entre nous et la maison.',
+      'Continue — je sens le cacao.',
+      'Les voisins encouragent. Zéro pression.',
+      'Presque arrivés. Attention à la dernière pente.'
+    ]),
+    warden: Object.freeze([
+      'Fais comme si de rien n’était.',
+      'Le garde. Personne ne bouge.',
+      'On n’a pas sauté ce passage, hein.',
+      'Le sifflet veut dire marcher. On marche. Normalement.',
+      'Gilet fluo. Courir est exclu. Souris.',
+      'Transport de sapin parfaitement innocent.'
+    ])
+  })
+});
+
+function getRestContextQuips(category) {
+  const table = I18N_REST_CONTEXT_QUIPS[currentLanguage] || I18N_REST_CONTEXT_QUIPS.en;
+  return table[category] || I18N_REST_CONTEXT_QUIPS.en[category] || [];
+}
+
+function getRestContextCategories() {
+  return Object.keys(I18N_REST_CONTEXT_QUIPS.en);
+}
+
 function formatScore(value) {
   try {
     return Number(value).toLocaleString(currentLanguage === 'fr' ? 'fr-FR' : 'en-US');
@@ -992,6 +1142,8 @@ if (typeof window !== 'undefined') {
     getBiomeClearMessage,
     getStreetEventName,
     getStreetEventHint,
+    getRestContextQuips,
+    getRestContextCategories,
     getCosmeticName,
     getCosmeticBlurb,
     getRarityName,

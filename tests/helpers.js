@@ -192,6 +192,13 @@ function createContext(helperMode) {
     };
     window.__testRestAnimationIds = REST_ANIMATIONS.map(a => a.id);
     window.__testRestGeneralQuips = REST_GENERAL_QUIPS.slice();
+    window.__testRestContextQuips = I18N_REST_CONTEXT_QUIPS;
+    window.__testRestConstants = {
+      lowFullnessMax: REST_LOW_FULLNESS_MAX,
+      wardenNearbyDist: REST_WARDEN_NEARBY_DIST,
+      hardLandingVy: HARD_LANDING_VY
+    };
+    window.__testPickContextualQuip = (category, seed) => pickContextualQuip(createSeededRandom(seed), category);
     window.__testRestTiming = { interval: REST_INTERVAL, duration: REST_DURATION };
     window.__testRestState = () => JSON.stringify({
       active: restAnim.active,
@@ -206,6 +213,9 @@ function createContext(helperMode) {
       birdKind: restAnim.birdKind,
       shareAccepted: restAnim.shareAccepted,
       rpsWinner: restAnim.rpsWinner,
+      contextCategory: restAnim.contextCategory,
+      wardenSide: restAnim.wardenSide,
+      lastContextKey: restAnim.lastContextKey,
       hadBubble: restAnim.hadBubble,
       recent: restAnim.recent.slice(),
       bubbles: restBubbles.map(b => ({

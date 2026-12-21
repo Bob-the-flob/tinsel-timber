@@ -147,3 +147,20 @@ test('switching language keeps an open result screen in sync', () => {
   context.TinselI18n.setLanguage('en');
   assert.match(elements.get('levelCompleteTitle').textContent, /MARKET MILE CLEARED!/);
 });
+
+test('contextual rest quips are exposed in both languages', () => {
+  const { context } = createContext('current');
+  const categories = context.TinselI18n.getRestContextCategories();
+  assert.deepEqual([...categories].sort(), ['frostbite', 'home', 'lowFullness', 'market', 'metro', 'oldtown', 'warden']);
+  const countAll = lang => categories.reduce((sum, cat) => sum + context.TinselI18n.getRestContextQuips(cat).length, 0);
+
+  assert.equal(countAll(), 50, 'English ships 50 contextual rest quips');
+  assert.ok(context.TinselI18n.getRestContextQuips('warden').includes('Act casual.'));
+  assert.equal(context.TinselI18n.getRestContextQuips('nope').length, 0, 'unknown categories fall back to an empty pool');
+
+  context.TinselI18n.setLanguage('fr');
+  assert.equal(countAll(), 50, 'French ships the same 50 contextual rest quips');
+  assert.ok(context.TinselI18n.getRestContextQuips('warden')[0].length > 0);
+  assert.ok(!context.TinselI18n.getRestContextQuips('warden').includes('Act casual.'), 'French warden lines are translated');
+  assert.ok(context.TinselI18n.getRestContextQuips('home').includes('Personne n’a parlé de colline.'));
+});

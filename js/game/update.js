@@ -250,6 +250,17 @@
       // --------------------------------------------------------------------------
       // GROUND, ICE & ONE-WAY PLATFORM COLLISIONS
       // --------------------------------------------------------------------------
+      // Capture the fall speed before any landing zeroes it: a hard touchdown
+      // earns a startled breath-puff from the carriers and the pal (cosmetic).
+      const impactVy = player.vy;
+      let landingBreathDone = false;
+      const onLanding = () => {
+        sfx.sfxLand();
+        if (!landingBreathDone) {
+          landingBreathDone = true;
+          spawnHardLandingBreathPuffs(impactVy);
+        }
+      };
       const wasOnGround = player.onGround;
       player.onGround = false;
       player.onIce = false;
@@ -263,7 +274,7 @@
             player.vy = 0;
             player.onGround = true;
             player.ridePlat = null;
-            if (!wasOnGround) sfx.sfxLand();
+            if (!wasOnGround) onLanding();
 
             for (const ice of icePatches) {
               if (footRight > ice.x && footLeft < ice.x + ice.w) {
@@ -288,7 +299,7 @@
               player.vy = 0;
               player.onGround = true;
               player.ridePlat = plat;
-              if (!wasOnGround) sfx.sfxLand();
+              if (!wasOnGround) onLanding();
             }
           }
         }
@@ -299,7 +310,7 @@
               player.y = py - player.h;
               player.vy = 0;
               player.onGround = true;
-              if (!wasOnGround) sfx.sfxLand();
+              if (!wasOnGround) onLanding();
             }
           }
         }
