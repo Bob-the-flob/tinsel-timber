@@ -187,6 +187,27 @@ test('pausing ducks the music and the mute toggle silences it', () => {
   assert.ok(Number(run('biomeMusic.busGain()')) > 0.3, 'unmuting brings it back');
 });
 
+test('the music volume slider scales the music bus without touching the mute toggle', () => {
+  const { run, frames } = bootWithAudio();
+  run("gameState = 'PLAYING'; player.x = 150;");
+  frames(60);
+  const fullLevel = Number(run('biomeMusic.busGain()'));
+  assert.ok(fullLevel > 0.3, 'music is audible at the default volume');
+
+  run('sfx.setMusicVolume(0.5)');
+  frames(60);
+  const halfLevel = Number(run('biomeMusic.busGain()'));
+  assert.ok(halfLevel > 0.1 && halfLevel < fullLevel * 0.6, 'the music slider lowers only the music bus');
+
+  run('sfx.setMusicVolume(0)');
+  frames(60);
+  assert.ok(Number(run('biomeMusic.busGain()')) < 0.01, 'zero music volume silences the soundtrack');
+
+  run('sfx.setMusicVolume(1)');
+  frames(60);
+  assert.ok(Number(run('biomeMusic.busGain()')) > 0.3, 'the slider restores the full level');
+});
+
 test('music stays silent until the audio context exists', () => {
   const { context } = createContext('current');
   vm.runInNewContext("biomeMusic.update(0.1)", context);

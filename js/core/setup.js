@@ -125,6 +125,12 @@
       sfx.unlock();
 
       if (e.code === 'KeyP' || e.code === 'Escape') {
+        // Escape first backs out of the settings panel, which can sit on top
+        // of either the main menu or the pause screen.
+        if (!document.getElementById('settingsOverlay').classList.contains('hidden')) {
+          if (!e.repeat) closeSettings();
+          return;
+        }
         if (!e.repeat && gameState === 'PLAYING') pauseGame();
         else if (!e.repeat && gameState === 'PAUSED') resumeGame();
         return;
@@ -267,12 +273,42 @@
       }
     });
 
-    const volumeSlider = document.getElementById('volumeSlider');
+    const mainVolumeSlider = document.getElementById('mainVolumeSlider');
     const sfxVolumeSlider = document.getElementById('sfxVolumeSlider');
-    volumeSlider.value = sfx.volume;
-    sfxVolumeSlider.value = sfx.sfxVolume;
-    volumeSlider.addEventListener('input', () => sfx.setVolume(volumeSlider.value));
+    const musicVolumeSlider = document.getElementById('musicVolumeSlider');
+    const settingsOverlay = document.getElementById('settingsOverlay');
+
+    function syncSettingsSliders() {
+      mainVolumeSlider.value = sfx.volume;
+      sfxVolumeSlider.value = sfx.sfxVolume;
+      musicVolumeSlider.value = sfx.musicVolume;
+    }
+
+    mainVolumeSlider.addEventListener('input', () => sfx.setVolume(mainVolumeSlider.value));
     sfxVolumeSlider.addEventListener('input', () => sfx.setSfxVolume(sfxVolumeSlider.value));
+    musicVolumeSlider.addEventListener('input', () => sfx.setMusicVolume(musicVolumeSlider.value));
+
+    // The settings panel opens over whichever menu launched it (main menu or
+    // pause screen) and simply returns there when it closes.
+    function openSettings() {
+      sfx.unlock();
+      syncSettingsSliders();
+      settingsOverlay.classList.remove('hidden');
+      document.getElementById('settingsTitle').focus();
+    }
+
+    function closeSettings() {
+      settingsOverlay.classList.add('hidden');
+      if (!document.getElementById('pauseOverlay').classList.contains('hidden')) {
+        document.getElementById('resumeBtn').focus();
+      } else if (!document.getElementById('startOverlay').classList.contains('hidden')) {
+        document.getElementById('startTitle').focus();
+      }
+    }
+
+    document.getElementById('settingsBtn').addEventListener('click', openSettings);
+    document.getElementById('pauseSettingsBtn').addEventListener('click', openSettings);
+    document.getElementById('settingsCloseBtn').addEventListener('click', closeSettings);
 
     document.getElementById('muteBtn').addEventListener('click', () => {
       sfx.unlock();

@@ -6,6 +6,7 @@
         this.muted = false;
         this.volume = Number(localStorage.getItem('tinsel-volume') ?? 0.7);
         this.sfxVolume = Number(localStorage.getItem('tinsel-sfx-volume') ?? 0.8);
+        this.musicVolume = Number(localStorage.getItem('tinsel-music-volume') ?? 1);
         this.masterGain = null;
         this.sfxGain = null;
       }
@@ -38,6 +39,13 @@
         this.sfxVolume = Math.max(0, Math.min(1, Number(value)));
         localStorage.setItem('tinsel-sfx-volume', String(this.sfxVolume));
         if (this.sfxGain) this.sfxGain.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.03);
+      }
+
+      // Music runs on its own bus (see js/core/music.js), which reads this
+      // value on the next frame — no audio graph work needed here.
+      setMusicVolume(value) {
+        this.musicVolume = Math.max(0, Math.min(1, Number(value)));
+        localStorage.setItem('tinsel-music-volume', String(this.musicVolume));
       }
 
       toggleMute() {

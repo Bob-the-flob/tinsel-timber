@@ -564,7 +564,10 @@ const biomeMusic = (() => {
     }
 
     const duck = gameState === 'PAUSED' ? MUSIC_DUCK : 1;
-    const busTarget = sfx.muted ? 0 : MUSIC_LEVEL * duck;
+    // Main volume already scales everything through the shared master gain, and
+    // the music slider scales this bus on top of it (default 1 = MUSIC_LEVEL).
+    const musicVolume = typeof sfx.musicVolume === 'number' && Number.isFinite(sfx.musicVolume) ? sfx.musicVolume : 1;
+    const busTarget = sfx.muted ? 0 : MUSIC_LEVEL * musicVolume * duck;
     musicBus.gain.value += (busTarget - musicBus.gain.value) * (1 - Math.exp(-step / MUSIC_BUS_FADE));
   }
 
