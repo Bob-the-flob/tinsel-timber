@@ -169,66 +169,180 @@
     // ----------------------------------------------------------------------------
     // 11. VICTORY TREE ILLUSTRATION — shared by the animated finale and results.
     // ----------------------------------------------------------------------------
+    const victoryOrnamentLayoutCache = new Map();
+
+    function selectVictoryOrnamentSlot(slots, index, count) {
+      const slotIndex = slots.length <= count
+        ? index % slots.length
+        : Math.round((index + 0.5) * slots.length / count - 0.5);
+      return slots[Math.max(0, Math.min(slots.length - 1, slotIndex))];
+    }
+
     function getVictoryOrnamentPosition(index, fullness, totalCount) {
-      // Follow the equipped tree variety so baubles sit on the actual foliage;
-      // the default skin keeps the exact original layout.
+      // Build a stable, tree-shaped set of slots. The full haul is distributed
+      // across the branches instead of spilling above the tip with a fixed
+      // four-ornament grid. The same slots drive the finale's flying baubles.
       const skin = getTreeSkin().render;
       const widthScale = skin.size * (skin.tall ? 0.9 : 1);
       const heightScale = Math.min(1, skin.size * (skin.tall ? 1.16 : 1));
       const baseY = 258;
-      const rows = Math.max(1, Math.ceil(totalCount / 4));
-      const rowGap = Math.max(9, Math.min(36, (baseY - 128) / Math.max(1, rows - 1)));
-      const row = Math.floor(index / 4);
-      const col = (index % 4) - 1.5;
-      const spread = Math.max(0.28, fullness / 100) * Math.max(10, 34 - row * (26 / rows)) * widthScale;
-      return {
-        x: 115 + col * spread,
-        y: baseY - (52 + row * rowGap) * heightScale,
-        radius: (rows > 8 ? 5 : 7.5) * Math.max(0.6, Math.min(1, widthScale))
-      };
+      const count = Math.max(1, Math.floor(Number(totalCount) || 1));
+      const safeIndex = Math.max(0, Math.min(count - 1, Math.floor(Number(index) || 0)));
+      const ratio = Math.max(0, Math.min(1, (Number(fullness) || 0) / 100));
+      const radiusScale = Math.max(0.6, Math.min(1, widthScale));
+
+      // A few collected baubles look best as a simple centred row.
+      if (count <= 4) {
+        const columns = count;
+        const col = safeIndex - (columns - 1) / 2;
+        const spread = 22 * widthScale * Math.max(0.35, ratio);
+        return {
+          x: 115 + col * spread,
+          y: baseY - 58 * heightScale,
+          radius: 7.2 * radiusScale
+        };
+      }
+
+      const cacheKey = `${skin.id || 'custom'}:${widthScale}:${heightScale}:${ratio}:${count}`;
+      const cachedSlots = victoryOrnamentLayoutCache.get(cacheKey);
+      if (cachedSlots) return selectVictoryOrnamentSlot(cachedSlots, safeIndex, count);
+
+      const rows = Math.max(1, Math.min(15, Math.ceil(Math.sqrt(count * 1.8))));
+      const radius = Math.max(3.1, Math.min(6.8, 7.2 - rows * 0.25)) * radiusScale;
+      const layoutRatio = Math.max(0.48, ratio);
+      const slots = [];
+
+      for (let row = 0; row < rows; row++) {
+        const rawY = rows === 1 ? 214 : 214 - row * (124 / (rows - 1));
+        const progress = Math.max(0, Math.min(1, (rawY - 58) / 166));
+        const halfW = Math.max(radius * 1.3, 86 * progress * layoutRatio * widthScale);
+        const columns = Math.max(1, Math.floor((2 * (halfW - radius)) / (2 * radius + 2)) + 1);
+        const spread = columns === 1 ? 0 : (2 * (halfW - radius)) / (columns - 1);
+        const y = baseY - (baseY - rawY) * heightScale;
+        for (let col = 0; col < columns; col++) {
+          slots.push({
+            x: 115 + (col - (columns - 1) / 2) * spread,
+            y,
+            radius
+          });
+        }
+      }
+
+      // On a nearly bare tree there is not enough foliage for the usual slots.
+      // Keep every collected decoration visible in a compact fallback grid.
+      if (slots.length < count) {
+        const columns = count >= 60 ? 6 : count >= 20 ? 5 : 4;
+        const fallbackRows = Math.ceil(count / columns);
+        const fallbackRadius = Math.max(2.2, radius * 0.65);
+        slots.length = 0;
+        for (let i = 0; i < count; i++) {
+          const row = Math.floor(i / columns);
+          const rowCount = Math.min(columns, count - row * columns);
+          const col = i % columns;
+          const rawY = fallbackRows === 1 ? 200 : 214 - row * (124 / Math.max(1, fallbackRows - 1));
+          const progress = Math.max(0, Math.min(1, (rawY - 58) / 166));
+          const halfW = Math.max(18, 86 * progress * Math.max(0.35, ratio) * widthScale);
+          const spread = rowCount <= 1 ? 0 : (2 * (halfW - fallbackRadius)) / (rowCount - 1);
+          slots.push({
+            x: 115 + (col - (rowCount - 1) / 2) * spread,
+            y: baseY - (baseY - rawY) * heightScale,
+            radius: fallbackRadius
+          });
+        }
+      }
+
+      if (victoryOrnamentLayoutCache.size >= 32) victoryOrnamentLayoutCache.clear();
+      victoryOrnamentLayoutCache.set(cacheKey, slots);
+      return selectVictoryOrnamentSlot(slots, safeIndex, count);
     }
 
     function drawVictoryTreeLights(c, cx, fullnessRatio, lightTime = 0, lightsOn = false) {
-      const count = 22;
+      const ratio = Math.max(0.28, Math.min(1, Number(fullnessRatio) || 0));
+      const strands = [
+        { y: 102, width: 25, sag: 9 },
+        { y: 134, width: 40, sag: 11 },
+        { y: 166, width: 57, sag: 13 },
+        { y: 198, width: 75, sag: 15 }
+      ];
+      const pointOnStrand = (strand, t) => ({
+        x: cx + (2 * t - 1) * strand.width * ratio,
+        y: strand.y + 2 * (1 - t) * t * strand.sag
+      });
+
       c.save();
-      c.lineWidth = 1.4;
-      c.strokeStyle = lightsOn ? 'rgba(255, 255, 255, 0.58)' : 'rgba(30, 64, 40, 0.62)';
-      c.beginPath();
-      for (let i = 0; i < count; i++) {
-        const progress = i / (count - 1);
-        const y = 78 + progress * 143;
-        const extent = (10 + progress * 57) * Math.max(0.28, fullnessRatio);
-        const side = i % 2 === 0 ? -1 : 1;
-        const x = cx + side * extent;
-        if (i === 0) c.moveTo(x, y);
-        else c.lineTo(x, y);
+      c.lineWidth = 1.1;
+      c.strokeStyle = lightsOn ? 'rgba(255, 248, 220, 0.58)' : 'rgba(30, 64, 40, 0.62)';
+      for (const strand of strands) {
+        const halfW = strand.width * ratio;
+        c.beginPath();
+        c.moveTo(cx - halfW, strand.y);
+        c.quadraticCurveTo(cx, strand.y + strand.sag, cx + halfW, strand.y);
+        c.stroke();
       }
-      c.stroke();
 
       if (lightsOn) {
         const colors = ['#fb7185', '#fde047', '#60a5fa', '#4ade80', '#c084fc'];
-        for (let i = 0; i < count; i++) {
-          const progress = i / (count - 1);
-          const y = 78 + progress * 143;
-          const extent = (10 + progress * 57) * Math.max(0.28, fullnessRatio);
-          const side = i % 2 === 0 ? -1 : 1;
-          const x = cx + side * extent;
-          const color = colors[i % colors.length];
-          const shimmer = 0.74 + 0.26 * Math.sin(lightTime * 8 + i * 1.7);
-          const glow = c.createRadialGradient(x, y, 0.5, x, y, 7.5);
-          glow.addColorStop(0, color);
-          glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
-          c.globalAlpha = shimmer;
-          c.fillStyle = glow;
-          c.beginPath();
-          c.arc(x, y, 7.5, 0, Math.PI * 2);
-          c.fill();
-          c.globalAlpha = 1;
-          c.fillStyle = color;
-          c.beginPath();
-          c.arc(x, y, 2.7, 0, Math.PI * 2);
-          c.fill();
+        let bulbIndex = 0;
+        for (const strand of strands) {
+          for (let i = 0; i < 6; i++) {
+            const point = pointOnStrand(strand, (i + 0.5) / 6);
+            const color = colors[bulbIndex % colors.length];
+            const shimmer = 0.74 + 0.26 * Math.sin(lightTime * 8 + bulbIndex * 1.7);
+            const glow = c.createRadialGradient(point.x, point.y, 0.5, point.x, point.y, 7);
+            glow.addColorStop(0, color);
+            glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+            c.globalAlpha = shimmer;
+            c.fillStyle = glow;
+            c.beginPath();
+            c.arc(point.x, point.y, 7, 0, Math.PI * 2);
+            c.fill();
+            c.globalAlpha = 1;
+            c.fillStyle = color;
+            c.beginPath();
+            c.arc(point.x, point.y, 2.4, 0, Math.PI * 2);
+            c.fill();
+            c.fillStyle = '#fff7d6';
+            c.beginPath();
+            c.arc(point.x - 0.6, point.y - 0.7, 0.65, 0, Math.PI * 2);
+            c.fill();
+            bulbIndex++;
+          }
         }
+      }
+      c.restore();
+    }
+
+    function drawVictoryOrnament(c, ornament, color, options, index) {
+      const { x, y, radius } = ornament;
+      c.save();
+      // A fine hanging thread and a restrained warm halo make the collected
+      // baubles read as decorations rather than flat dots on the foliage.
+      c.strokeStyle = 'rgba(255, 244, 180, 0.28)';
+      c.lineWidth = 0.65;
+      c.beginPath();
+      c.moveTo(x, y - radius * 2.4);
+      c.lineTo(x, y - radius - 3);
+      c.stroke();
+
+      if (options.lightsOn) {
+        const shimmer = 0.78 + 0.22 * Math.sin((options.lightTime || 0) * 5 + index * 1.7);
+        const glow = c.createRadialGradient(x, y, radius * 0.2, x, y, radius * 2.5);
+        glow.addColorStop(0, 'rgba(255, 244, 180, 0.24)');
+        glow.addColorStop(1, 'rgba(255, 244, 180, 0)');
+        c.globalAlpha = shimmer;
+        c.fillStyle = glow;
+        c.beginPath();
+        c.arc(x, y, radius * 2.5, 0, Math.PI * 2);
+        c.fill();
+        c.globalAlpha = 1;
+      }
+
+      drawBauble(c, x, y, radius, color);
+      if (getBaubleSetSkin().render === 'vintage' && radius >= 4) {
+        c.fillStyle = 'rgba(255, 255, 255, 0.62)';
+        c.beginPath();
+        c.arc(x - radius * 0.34, y - radius * 0.36, Math.max(0.45, radius * 0.13), 0, Math.PI * 2);
+        c.fill();
       }
       c.restore();
     }
@@ -256,6 +370,13 @@
       const skinW = skin.size * (skin.tall ? 0.9 : 1);
       const skinH = skin.size * (skin.tall ? 1.16 : 1);
 
+      // A soft ground shadow and a continuous crown silhouette keep the tree
+      // grounded and prevent the separate foliage tiers from looking disjointed.
+      c.fillStyle = 'rgba(2, 6, 23, 0.24)';
+      c.beginPath();
+      c.ellipse(cx, baseY + 3, 42, 7, 0, 0, Math.PI * 2);
+      c.fill();
+
       // Tree stand and trunk remain visible even when the run has lost every needle.
       c.fillStyle = '#991b1b';
       c.beginPath();
@@ -270,6 +391,23 @@
 
       // Foliage shrinks with the tree's actual remaining fullness.
       if (ratio > 0.02) {
+        const crownHalfW = 86 * ratio * skinW;
+        const crownGradient = typeof c.createLinearGradient === 'function'
+          ? c.createLinearGradient(cx, 58, cx, baseY - 34)
+          : null;
+        if (crownGradient) {
+          crownGradient.addColorStop(0, skin.foliage[3]);
+          crownGradient.addColorStop(0.48, skin.foliage[1]);
+          crownGradient.addColorStop(1, skin.foliage[0]);
+        }
+        c.fillStyle = crownGradient || skin.foliage[1];
+        c.beginPath();
+        c.moveTo(cx, 58);
+        c.lineTo(cx - crownHalfW, baseY - 34);
+        c.lineTo(cx + crownHalfW, baseY - 34);
+        c.closePath();
+        c.fill();
+
         const layers = [
           { y: baseY - 34, halfW: 86, height: 64 },
           { y: baseY - 76, halfW: 72, height: 60 },
@@ -284,13 +422,24 @@
           if (halfW < 4) continue;
           const height = layer.height * skinH;
           const apexX = cx + wonkShiftX[i];
-          c.fillStyle = skin.foliage[i];
+          const layerGradient = typeof c.createLinearGradient === 'function'
+            ? c.createLinearGradient(apexX, layer.y - height, cx, layer.y)
+            : null;
+          if (layerGradient) {
+            layerGradient.addColorStop(0, skin.foliage[Math.min(3, i + 1)]);
+            layerGradient.addColorStop(0.55, skin.foliage[i]);
+            layerGradient.addColorStop(1, skin.foliage[0]);
+          }
+          c.fillStyle = layerGradient || skin.foliage[i];
           c.beginPath();
           c.moveTo(apexX, layer.y - height);
           c.lineTo(cx - halfW, layer.y);
           c.lineTo(cx + halfW, layer.y);
           c.closePath();
           c.fill();
+          c.strokeStyle = 'rgba(4, 40, 24, 0.22)';
+          c.lineWidth = 0.8;
+          c.stroke();
 
           // Snow-capped variety: a white cap around each layer's apex.
           if (skin.snow) {
@@ -334,15 +483,18 @@
         }
       }
 
+      // Garlands sit behind the ornaments; the bulbs still glow through the
+      // gaps when the finale switches the lights on.
+      drawVictoryTreeLights(c, cx, ratio, options.lightTime || 0, Boolean(options.lightsOn));
+
       // A full haul is laid out against the same positions throughout the animation,
       // so newly placed ornaments never jump as the next bauble arrives.
       for (let i = 0; i < ornamentCount; i++) {
         const ornament = getVictoryOrnamentPosition(i, safeFullness, baubles.length);
-        drawBauble(c, ornament.x, ornament.y, ornament.radius, baubles[i]);
+        drawVictoryOrnament(c, ornament, baubles[i], options, i);
       }
 
-      drawVictoryTreeLights(c, cx, ratio, options.lightTime || 0, Boolean(options.lightsOn));
-      // The reward replaces the equipped topper; it is never drawn as a second star.
+      // The reward gilds the equipped topper; only an empty slot gets a star.
       drawTreeTopper(c, cx, 49, 1.05, Boolean(hasGoldenStar));
       c.restore();
     }

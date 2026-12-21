@@ -138,7 +138,7 @@ function createVictoryShareCanvas(data) {
   c.fillText(`${tr('share.difficulty')}: ${data.difficulty}   ·   ${tr('share.seed')}: ${data.seedLabel}`, 600, 174, 1100);
 
   // Reuse the game's final-tree renderer, including fullness, each bauble's
-  // collected colour, equipped tree variety and the perfect-run golden star.
+  // collected colour, equipped tree variety and the perfect-run golden topper.
   drawVictoryTree(c, { x: 440, y: 205, width: 320, height: 405 }, data.fullness,
     data.collectedBaubles, data.hasGoldenStar, { lightsOn: true, lightTime: 0 });
   drawShareCarrier(c, 292, 625, 0);

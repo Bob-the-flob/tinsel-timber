@@ -745,36 +745,162 @@
     }
 
     function drawTreeTopper(c, x, y, scale = 1, goldenStar = false) {
-      const style = goldenStar ? 'golden-star' : getTreeTopperSkin().render;
-      c.save(); c.translate(x, y); c.scale(scale, scale);
-      if (style === 'golden-star') {
-        c.fillStyle = '#fde047'; c.beginPath();
-        for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3 : 9; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (!i) c.moveTo(px, py); else c.lineTo(px, py); }
-        c.closePath(); c.fill(); c.strokeStyle = '#854d0e'; c.lineWidth = 0.9; c.stroke();
+      const topper = getTreeTopperSkin();
+      const equippedStyle = topper && topper.render ? topper.render : 'none';
+      const golden = Boolean(goldenStar);
+      // A perfect run gilds the equipped decoration. The star is only a
+      // fallback for the explicitly empty topper slot.
+      const style = equippedStyle === 'none' && golden ? 'golden-star' : equippedStyle;
+      if (style === 'none') return;
+
+      c.save();
+      c.translate(x, y);
+      c.scale(scale, scale);
+      c.lineJoin = 'round';
+
+      const goldGradient = golden && typeof c.createLinearGradient === 'function'
+        ? c.createLinearGradient(-8, -12, 8, 10)
+        : null;
+      if (goldGradient) {
+        goldGradient.addColorStop(0, '#fff3b0');
+        goldGradient.addColorStop(0.42, '#f6c453');
+        goldGradient.addColorStop(1, '#b45309');
+      }
+      const mainPaint = normal => golden ? (goldGradient || '#f6c453') : normal;
+      const color = (normal, gold) => golden ? gold : normal;
+
+      if (golden && typeof c.createRadialGradient === 'function') {
+        const halo = c.createRadialGradient(0, -1, 1, 0, -1, 17);
+        halo.addColorStop(0, 'rgba(253, 224, 71, 0.34)');
+        halo.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        c.fillStyle = halo;
+        c.beginPath();
+        c.arc(0, -1, 17, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      const traceStar = (radius, innerRatio = 0.36) => {
+        c.beginPath();
+        traceBaubleStar(c, radius, 5, innerRatio);
+      };
+
+      if (style === 'golden-star' || style === 'paper-star') {
+        c.fillStyle = mainPaint('#fde047');
+        traceStar(style === 'golden-star' ? 9 : 8, style === 'golden-star' ? 0.34 : 0.44);
+        c.fill();
+        c.strokeStyle = color('#854d0e', '#9a5b13');
+        c.lineWidth = style === 'golden-star' ? 0.9 : 0.7;
+        c.stroke();
       } else if (style === 'cone') {
-        c.fillStyle = '#f97316'; c.beginPath(); c.moveTo(0, -12); c.lineTo(7, 5); c.lineTo(-7, 5); c.closePath(); c.fill();
-        c.fillStyle = '#f8fafc'; c.fillRect(-5, -1, 10, 2);
+        c.fillStyle = mainPaint('#f97316');
+        c.beginPath();
+        c.moveTo(0, -12);
+        c.lineTo(7, 5);
+        c.lineTo(-7, 5);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = color('#c2410c', '#9a5b13');
+        c.lineWidth = 0.8;
+        c.stroke();
+        c.fillStyle = color('#f8fafc', '#fff3b0');
+        c.fillRect(-5, -1, 10, 2);
       } else if (style === 'santa-hat') {
-        c.fillStyle = '#dc2626'; c.beginPath(); c.moveTo(-7, 4); c.quadraticCurveTo(-4, -12, 7, -10); c.lineTo(5, 4); c.closePath(); c.fill();
-        c.fillStyle = '#f8fafc'; c.fillRect(-8, 3, 16, 3); c.beginPath(); c.arc(7, -10, 2.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = mainPaint('#dc2626');
+        c.beginPath();
+        c.moveTo(-7, 4);
+        c.quadraticCurveTo(-4, -12, 7, -10);
+        c.lineTo(5, 4);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = color('#991b1b', '#9a5b13');
+        c.lineWidth = 0.8;
+        c.stroke();
+        c.fillStyle = color('#f8fafc', '#fff3b0');
+        c.fillRect(-8, 3, 16, 3);
+        c.beginPath();
+        c.arc(7, -10, 2.5, 0, Math.PI * 2);
+        c.fill();
       } else if (style === 'bow') {
-        c.fillStyle = '#ef4444'; c.beginPath(); c.ellipse(-6, 0, 7, 4, -0.4, 0, Math.PI * 2); c.ellipse(6, 0, 7, 4, 0.4, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#fde047'; c.beginPath(); c.arc(0, 0, 2.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = mainPaint('#ef4444');
+        c.beginPath();
+        c.ellipse(-6, 0, 7, 4, -0.4, 0, Math.PI * 2);
+        c.ellipse(6, 0, 7, 4, 0.4, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = color('#b91c1c', '#9a5b13');
+        c.lineWidth = 0.8;
+        c.stroke();
+        c.fillStyle = color('#fde047', '#fff3b0');
+        c.beginPath();
+        c.arc(0, 0, 2.5, 0, Math.PI * 2);
+        c.fill();
       } else if (style === 'angel') {
-        c.fillStyle = '#fef3c7'; c.beginPath(); c.arc(0, -4, 4, 0, Math.PI * 2); c.fill(); c.fillRect(-2, 0, 4, 7);
-        c.strokeStyle = '#fde047'; c.beginPath(); c.ellipse(0, -5, 7, 2.5, 0, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = mainPaint('#fef3c7');
+        c.beginPath();
+        c.arc(0, -4, 4, 0, Math.PI * 2);
+        c.fill();
+        c.fillRect(-2, 0, 4, 7);
+        c.strokeStyle = color('#fde047', '#fff3b0');
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.ellipse(0, -5, 7, 2.5, 0, 0, Math.PI * 2);
+        c.stroke();
       } else if (style === 'candy-cane') {
-        c.strokeStyle = '#f8fafc'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-2, 6); c.lineTo(-2, -7); c.quadraticCurveTo(-2, -12, 3, -11); c.stroke();
-        c.strokeStyle = '#dc2626'; c.lineWidth = 2; c.beginPath(); c.moveTo(-2, 5); c.lineTo(-2, -7); c.quadraticCurveTo(-2, -12, 3, -11); c.stroke();
+        c.strokeStyle = mainPaint('#f8fafc');
+        c.lineWidth = 5;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(-2, 6);
+        c.lineTo(-2, -7);
+        c.quadraticCurveTo(-2, -12, 3, -11);
+        c.stroke();
+        c.strokeStyle = color('#dc2626', '#b45309');
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(-2, 5);
+        c.lineTo(-2, -7);
+        c.quadraticCurveTo(-2, -12, 3, -11);
+        c.stroke();
       } else if (style === 'snowflake') {
-        c.strokeStyle = '#e0f2fe'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -9); c.lineTo(0, 9); c.moveTo(-8, -5); c.lineTo(8, 5); c.moveTo(-8, 5); c.lineTo(8, -5); c.stroke();
+        c.strokeStyle = mainPaint('#e0f2fe');
+        c.lineWidth = 1.7;
+        c.lineCap = 'round';
+        for (let i = 0; i < 6; i++) {
+          const angle = i * Math.PI / 3;
+          const dx = Math.cos(angle);
+          const dy = Math.sin(angle);
+          const px = -dy;
+          const py = dx;
+          const bx = dx * 5;
+          const by = dy * 5;
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.lineTo(dx * 9, dy * 9);
+          c.moveTo(bx, by);
+          c.lineTo(bx + dx * 2 + px * 2, by + dy * 2 + py * 2);
+          c.moveTo(bx, by);
+          c.lineTo(bx + dx * 2 - px * 2, by + dy * 2 - py * 2);
+          c.stroke();
+        }
       } else if (style === 'lantern') {
-        c.fillStyle = '#fbbf24'; c.strokeStyle = '#92400e'; c.lineWidth = 1.5; c.beginPath(); c.roundRect(-5, -7, 10, 13, 2); c.fill(); c.stroke();
-        c.strokeStyle = '#fef3c7'; c.beginPath(); c.arc(0, -7, 4, Math.PI, 0); c.stroke();
+        c.fillStyle = mainPaint('#fbbf24');
+        c.strokeStyle = color('#92400e', '#9a5b13');
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.roundRect(-5, -7, 10, 13, 2);
+        c.fill();
+        c.stroke();
+        c.strokeStyle = color('#fef3c7', '#fff3b0');
+        c.beginPath();
+        c.arc(0, -7, 4, Math.PI, 0);
+        c.stroke();
       } else {
-        c.fillStyle = '#fde047'; c.beginPath();
-        for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 3 : 8; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (!i) c.moveTo(px, py); else c.lineTo(px, py); }
-        c.closePath(); c.fill(); c.strokeStyle = '#854d0e'; c.lineWidth = 0.7; c.stroke();
+        // Unknown or legacy topper ids retain the original star silhouette.
+        c.fillStyle = mainPaint('#fde047');
+        traceStar(8, 0.44);
+        c.fill();
+        c.strokeStyle = color('#854d0e', '#9a5b13');
+        c.lineWidth = 0.7;
+        c.stroke();
       }
       c.restore();
     }
@@ -1327,7 +1453,10 @@
       }
 
       // Independent topper slot, visible on the carried tree in every pose.
-      drawTreeTopper(c, (p.x + 92) - treeCx, -3, 0.72);
+      // Once the run is perfect, the same gilding rules as the finale apply here.
+      const perfectCarriedTree = p.treeFullness >= 100 && baubles.length > 0
+        && p.collectedBaubles.length === baubles.length;
+      drawTreeTopper(c, (p.x + 92) - treeCx, -3, 0.72, perfectCarriedTree);
 
       // Faint twine netting lines when peeking/inspecting the tree
       if (treeMod && treeMod.showNetting > 0.05 && fullnessRatio > 0.15) {
