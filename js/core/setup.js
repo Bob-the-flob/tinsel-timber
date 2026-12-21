@@ -357,6 +357,7 @@
     let snowdrifts = [];         // Frostbite Boulevard slow-down drifts
     let helpers = [];            // Home Stretch cheering neighbours
     let bunting = [];            // Home Stretch celebration garlands
+    let windowStories = [];      // Warm lit apartment windows with background vignettes (visual only)
     const biomeWind = { rng: Math.random, timer: 6, gustTimer: 0, strength: 0 };
     let lastBiomeId = '';
 
