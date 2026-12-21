@@ -360,6 +360,17 @@
     { id: 'snowflake-topper', name: 'Silver Snowflake', blurb: 'A delicate frost-kissed snowflake catches the light.', cost: 140, rarity: 'Epic', render: 'snowflake' },
     { id: 'lantern-topper', name: 'Little Christmas Lantern', blurb: 'A warm glowing lantern to guide the way home.', cost: 170, rarity: 'Epic', render: 'lantern' }
   ].map(Object.freeze));
+  // This free, non-catalog choice lets players deliberately leave the tip bare.
+  // Keeping it outside TOPPERS preserves the eight unlockable toppers and old saves.
+  const NO_TOPPER_ID = 'no-topper';
+  const NO_TOPPER = Object.freeze({
+    id: NO_TOPPER_ID,
+    name: 'No Tree Topper',
+    blurb: 'Let the natural tip of the tree shine on its own.',
+    cost: 0,
+    rarity: 'Free',
+    render: 'none'
+  });
   const BAUBLE_SETS = Object.freeze([
     { id: 'classic-baubles', name: 'Mismatched Vintage Baubles', blurb: 'A charming jumble from the attic box.', cost: 0, rarity: 'Free', render: 'vintage' },
     { id: 'gingerbread-set', name: 'Gingerbread Ornaments', blurb: 'Tiny iced treats (strictly decorative).', cost: 25, rarity: 'Common', render: 'gingerbread' },
@@ -394,12 +405,18 @@
   function getOutfit(id) { return getIn(OUTFITS, id); }
   function getTree(id) { return getIn(TREES, id); }
   function getCompanion(id) { return getIn(COMPANIONS, id); }
-  function getTopper(id) { return getIn(TOPPERS, id); }
+  function getTopper(id) { return id === NO_TOPPER_ID ? NO_TOPPER : getIn(TOPPERS, id); }
   function getBaubleSet(id) { return getIn(BAUBLE_SETS, id); }
   function getCompanionAccessory(id) { return getIn(COMPANION_ACCESSORIES, id); }
-  function findCatalogItem(id) { return Object.values(CATALOGS).find(catalog => catalog.some(item => item.id === id))?.find(item => item.id === id) || null; }
+  function findCatalogItem(id) {
+    if (id === NO_TOPPER_ID) return NO_TOPPER;
+    return Object.values(CATALOGS).find(catalog => catalog.some(item => item.id === id))?.find(item => item.id === id) || null;
+  }
   function getCost(id) { const item = findCatalogItem(id); return item ? item.cost : null; }
-  function categoryFor(id) { return Object.keys(CATALOGS).find(category => CATALOGS[category].some(item => item.id === id)) || null; }
+  function categoryFor(id) {
+    if (id === NO_TOPPER_ID) return 'topper';
+    return Object.keys(CATALOGS).find(category => CATALOGS[category].some(item => item.id === id)) || null;
+  }
 
   function sanitizeState(raw) {
     const state = {
@@ -419,7 +436,7 @@
 
     const unlocked = Array.isArray(raw.unlocked) ? raw.unlocked : [];
     for (const id of unlocked) {
-      if (findCatalogItem(id) && !state.unlocked.includes(id)) {
+      if (id !== NO_TOPPER_ID && findCatalogItem(id) && !state.unlocked.includes(id)) {
         state.unlocked.push(id);
       }
     }
@@ -430,7 +447,10 @@
     if (getCompanion(raw.companion) && state.unlocked.includes(raw.companion)) state.companion = raw.companion;
     for (const category of ['topper', 'baubleSet', 'companionAccessory']) {
       const candidate = raw[category];
-      if (categoryFor(candidate) === category && state.unlocked.includes(candidate)) state[category] = candidate;
+      const freeEmptyTopper = category === 'topper' && candidate === NO_TOPPER_ID;
+      if (categoryFor(candidate) === category && (state.unlocked.includes(candidate) || freeEmptyTopper)) {
+        state[category] = candidate;
+      }
     }
     return state;
   }
@@ -490,7 +510,7 @@
     }
 
     function isUnlocked(id) {
-      return state.unlocked.includes(id);
+      return id === NO_TOPPER_ID || state.unlocked.includes(id);
     }
 
     function getBank() {
@@ -547,7 +567,7 @@
 
   return {
     STORAGE_KEY, OUTFITS, TREES, COMPANIONS, TOPPERS, BAUBLE_SETS, COMPANION_ACCESSORIES,
-    CATALOGS, DEFAULTS, DEFAULT_OUTFIT_ID, DEFAULT_TREE_ID, DEFAULT_COMPANION_ID,
+    NO_TOPPER_ID, NO_TOPPER, CATALOGS, DEFAULTS, DEFAULT_OUTFIT_ID, DEFAULT_TREE_ID, DEFAULT_COMPANION_ID,
     getOutfit, getTree, getCompanion, getTopper, getBaubleSet, getCompanionAccessory, getCost, createStore
   };
 });
@@ -581,7 +601,10 @@ function getCompanionSkin() {
 }
 
 function getTreeTopperSkin() {
-  return Cosmetics.getTopper(cosmeticsStore.getEquipped().topper) || Cosmetics.TOPPERS[0];
+  const equipped = cosmeticsStore.getEquipped().topper;
+  // Null and the legacy `none` alias are also accepted for older/external saves.
+  if (equipped === null || equipped === 'none') return null;
+  return Cosmetics.getTopper(equipped) || Cosmetics.TOPPERS[0];
 }
 
 function getBaubleSetSkin() {

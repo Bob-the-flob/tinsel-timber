@@ -543,6 +543,7 @@ const I18N_COSMETICS = Object.freeze({
     'red-fox': Object.freeze({ name: 'Renard roux', blurb: 'Un rusé renard roux avec une magnifique queue touffue.' }),
     'golden-retriever': Object.freeze({ name: 'Golden retriever', blurb: 'Un adorable chien doré. Il ne porte rien, mais ne vous juge jamais.' }),
     'plain-star': Object.freeze({ name: 'Étoile en papier de travers', blurb: 'Pliée à la main, un peu bancale et pleine de charme.' }),
+    'no-topper': Object.freeze({ name: 'Pas de pointe de sapin', blurb: 'Laisse la pointe naturelle de l’arbre briller par elle-même.' }),
     'knitted-angel': Object.freeze({ name: 'Ange tricoté', blurb: 'Un petit gardien tout doux, cousu à la main.' }),
     'santa-hat-topper': Object.freeze({ name: 'Bonnet de Père Noël', blurb: 'Un bonnet rouge joyeux au sommet.' }),
     'oversized-bow': Object.freeze({ name: 'Nœud spectaculairement énorme', blurb: 'Plus de ruban que de sapin. Parfait.' }),

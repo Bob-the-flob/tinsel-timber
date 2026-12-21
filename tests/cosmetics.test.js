@@ -21,7 +21,8 @@ function makeBaubleRecorder() {
   ]);
   let currentPath = [];
   const target = {
-    createRadialGradient() { return { addColorStop() {} }; }
+    createRadialGradient() { return { addColorStop() {} }; },
+    createLinearGradient() { return { addColorStop() {} }; }
   };
   const context = new Proxy(target, {
     get(object, property) {
@@ -139,16 +140,50 @@ test('each bauble set draws a distinct filled silhouette', () => {
   );
 });
 
-test('the Golden Star replaces the equipped tree topper instead of appearing separately', () => {
+test('a perfect run gilds the equipped topper without replacing its silhouette', () => {
   const { context } = createContext('current');
+  context.cosmeticsStore.credit(40);
+  assert.equal(context.cosmeticsStore.buy('santa-hat-topper').ok, true);
   context.__topperCalls = [];
   vm.runInNewContext(`
     const originalTopper = drawTreeTopper;
-    drawTreeTopper = (...args) => { window.__topperCalls.push(args[4]); originalTopper(...args); };
+    drawTreeTopper = (...args) => {
+      window.__topperCalls.push({ golden: args[4], style: getTreeTopperSkin().render });
+      originalTopper(...args);
+    };
     drawVictoryTree(document.getElementById('treeShowcaseCanvas').getContext('2d'),
       { x: 0, y: 0, width: 230, height: 290 }, 100, [], true);
   `, context);
-  assert.deepEqual(context.__topperCalls, [true], 'the single topper is replaced by the Golden Star');
+  assert.equal(context.__topperCalls.length, 1);
+  assert.equal(context.__topperCalls[0].style, 'santa-hat');
+  assert.equal(context.__topperCalls[0].golden, true);
+});
+
+test('the empty topper slot stays bare unless a perfect run adds a golden star', () => {
+  const { context } = createContext('current');
+  assert.equal(context.cosmeticsStore.equip('no-topper').ok, true);
+
+  const normal = makeBaubleRecorder();
+  context.__topperRecorder = normal.context;
+  vm.runInNewContext('drawTreeTopper(__topperRecorder, 0, 0, 1, false)', context);
+  assert.equal(normal.fills.length, 0, 'no topper should draw no decoration');
+
+  const perfect = makeBaubleRecorder();
+  context.__topperRecorder = perfect.context;
+  vm.runInNewContext('drawTreeTopper(__topperRecorder, 0, 0, 1, true)', context);
+  assert.ok(perfect.fills.length > 0, 'the perfect-run fallback should draw a star');
+});
+
+test('the empty topper choice persists without becoming a paid unlock', () => {
+  const storage = fakeStorage();
+  const store = Cosmetics.createStore(storage);
+  assert.equal(store.equip('no-topper').ok, true);
+
+  const reloaded = Cosmetics.createStore(storage);
+  assert.equal(reloaded.getEquipped().topper, 'no-topper');
+  assert.equal(reloaded.isUnlocked('no-topper'), true);
+  assert.equal(reloaded.getUnlocked().includes('no-topper'), false);
+  assert.equal(reloaded.equip('plain-star').ok, true);
 });
 
 test('unlocks, equipped skins, and the bauble jar persist on the device', () => {

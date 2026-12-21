@@ -49,7 +49,9 @@
                 : category === 'tree'
                   ? [item.render.foliage[3], item.render.foliage[0]]
                   : category === 'topper'
-                    ? ['#fde047', item.render === 'cone' ? '#f97316' : '#ef4444']
+                    ? item.render === 'none'
+                      ? ['#475569', '#94a3b8']
+                      : ['#fde047', item.render === 'cone' ? '#f97316' : '#ef4444']
                     : ['#16a34a', item.render === 'jumper' ? '#ef4444' : '#fde047'];
               swatch.style.background = `linear-gradient(135deg, ${palette[0]} 0%, ${palette[0]} 50%, ${palette[1]} 50%, ${palette[1]} 100%)`;
             }
@@ -96,7 +98,7 @@
       renderItems(Cosmetics.OUTFITS, 'outfit');
       renderItems(Cosmetics.TREES, 'tree');
       renderItems(Cosmetics.COMPANIONS, 'companion');
-      renderItems(Cosmetics.TOPPERS, 'topper');
+      renderItems([...Cosmetics.TOPPERS, Cosmetics.NO_TOPPER], 'topper');
       renderItems(Cosmetics.BAUBLE_SETS, 'baubleSet');
       renderItems(Cosmetics.COMPANION_ACCESSORIES, 'companionAccessory');
     }
@@ -157,5 +159,6 @@
     for (const catalog of Object.values(Cosmetics.CATALOGS)) {
       for (const item of catalog) wireWardrobeItem(item);
     }
+    wireWardrobeItem(Cosmetics.NO_TOPPER);
 
     refreshWardrobeButton();
