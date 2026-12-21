@@ -330,3 +330,215 @@ test('random selection avoids immediate repeats, boosts slipIce on ice, and repl
   const icySlips = sampleSequence('ice-check', 160, true).filter(e => e.id === 'slipIce').length;
   assert.ok(icySlips > drySlips, `slipIce should trigger more often on ice (${icySlips} vs ${drySlips})`);
 });
+
+test('50 contextual rest quips ship in both languages with the prompt examples', () => {
+  const { context } = createContext('current');
+  const quips = context.__testRestContextQuips;
+  const expectedCounts = {
+    lowFullness: 10,
+    market: 6,
+    oldtown: 6,
+    metro: 8,
+    frostbite: 6,
+    home: 8,
+    warden: 6
+  };
+  assert.deepEqual(Object.keys(quips.en).sort(), Object.keys(expectedCounts).sort());
+  assert.deepEqual(Object.keys(quips.fr).sort(), Object.keys(expectedCounts).sort());
+
+  let total = 0;
+  for (const [category, count] of Object.entries(expectedCounts)) {
+    assert.equal(quips.en[category].length, count, `en ${category} count`);
+    assert.equal(quips.fr[category].length, count, `fr ${category} count`);
+    total += count;
+    for (const [index, line] of quips.en[category].entries()) {
+      assert.equal(typeof line, 'string');
+      assert.ok(line.trim().length > 0, `${category}[${index}] should not be blank`);
+      assert.notEqual(quips.fr[category][index], line, `${category}[${index}] needs a real French line`);
+    }
+  }
+  assert.equal(total, 50, 'exactly 50 contextual quips');
+  assert.equal(new Set(Object.values(quips.en).flat()).size, 50, 'no duplicated English lines');
+  assert.equal(new Set(Object.values(quips.fr).flat()).size, 50, 'no duplicated French lines');
+
+  // The seed examples from the design brief, verbatim in English.
+  assert.ok(quips.en.lowFullness.includes("It's… very airy now."));
+  assert.ok(quips.en.lowFullness.includes('The lights will show up better.'));
+  assert.ok(quips.en.metro.includes('That hole was not here yesterday.'));
+  assert.ok(quips.en.home.includes('Nobody mentioned a hill.'));
+  assert.ok(quips.en.home.includes('Not on this street. Hold on.'));
+  assert.ok(quips.en.warden.includes('Act casual.'));
+
+  assert.equal(context.__testRestConstants.lowFullnessMax, 35);
+  assert.equal(context.__testRestConstants.wardenNearbyDist, 280);
+  assert.equal(context.__testRestConstants.hardLandingVy, 750);
+});
+
+test('contextual quips react to low fullness, biome and a nearby warden via the seeded rest RNG', () => {
+  const { elements, context } = createContext('current');
+  elements.get('startBtn').dispatch('click');
+  vm.runInNewContext('dogs.length = 0; pedestrians.length = 0; wardens.length = 0; streetEvents.nextIn = 999;', context);
+  const segments = context.__testBiomeSegments();
+  const quips = context.__testRestContextQuips.en;
+
+  const collectUntil = (category, setup, id, attempts = 60) => {
+    vm.runInNewContext(setup, context);
+    const seen = new Set();
+    let categorySeen = null;
+    for (let i = 0; i < attempts; i++) {
+      context.__testForceRestAnimation(id, {});
+      const state = restState(context);
+      categorySeen = state.contextCategory;
+      for (const bubble of state.bubbles) seen.add(bubble.text);
+      if (quips[category].some(line => seen.has(line))) break;
+    }
+    assert.equal(categorySeen, category, `${id} forcings should snapshot the ${category} context`);
+    assert.ok(
+      quips[category].some(line => seen.has(line)),
+      `expected a ${category} quip within ${attempts} forced rests, saw: ${[...seen].join(' | ')}`
+    );
+    return seen;
+  };
+
+  const metro = segments.find(s => s.id === 'metro');
+  collectUntil('metro', `player.treeFullness = 100; player.x = ${metro.startX + 200}; wardens.length = 0;`, 'rubHands');
+
+  const home = segments.find(s => s.id === 'home');
+  collectUntil('home', `player.treeFullness = 100; player.x = ${home.startX + 200}; wardens.length = 0;`, 'rubHands');
+
+  // A stripped tree pre-empts even a signature-line animation most rests.
+  collectUntil('lowFullness', 'player.treeFullness = 20; wardens.length = 0;', 'quickStretch', 30);
+
+  // The low-fullness threshold is inclusive: 35% counts, 36% does not.
+  vm.runInNewContext('player.treeFullness = 35; wardens.length = 0;', context);
+  context.__testForceRestAnimation('rubHands', {});
+  assert.equal(restState(context).contextCategory, 'lowFullness');
+  vm.runInNewContext(`player.treeFullness = 36; player.x = ${segments[0].startX + 200};`, context);
+  context.__testForceRestAnimation('rubHands', {});
+  assert.equal(restState(context).contextCategory, segments[0].id);
+
+  // A warden bearing down always gets the pointed line, from the carrier on
+  // the warden's side, instead of the animation's signature bubble.
+  vm.runInNewContext('player.treeFullness = 100; wardens.length = 0; wardens.push({ x: player.x - 120, y: getGroundY() - 54, w: 30, h: 54, active: true });', context);
+  context.__testForceRestAnimation('quickStretch', {});
+  let state = restState(context);
+  assert.equal(state.contextCategory, 'warden');
+  assert.equal(state.wardenSide, -1);
+  assert.equal(state.bubbles.length, 1);
+  assert.ok(quips.warden.includes(state.bubbles[0].text));
+  assert.equal(state.bubbles[0].carrier, 0, 'the rear carrier speaks up when the warden approaches from the left');
+
+  // A distant warden does not trigger it: signature dialogue plays as usual.
+  vm.runInNewContext('wardens[0].x = player.x + 620;', context);
+  context.__testForceRestAnimation('quickStretch', {});
+  state = restState(context);
+  assert.notEqual(state.contextCategory, 'warden');
+  assert.deepEqual(state.bubbles.map(b => b.text), ['I just heard something pop.', "You're taking the couch tonight."]);
+
+  // The picker returns the French pool once the game is in French.
+  context.TinselI18n.setLanguage('fr');
+  const frenchPick = context.__testPickContextualQuip('metro', 4242);
+  assert.ok(context.__testRestContextQuips.fr.metro.includes(frenchPick), 'French picker should draw from the French pool');
+  context.TinselI18n.setLanguage('en');
+
+  // Same seed, same contextual sequence: rest bubbles replay identically.
+  function sampleContextSequence(seed) {
+    const game = createContext('current');
+    game.elements.get('levelSeedInput').value = seed;
+    game.elements.get('generateLevelBtn').dispatch('click');
+    vm.runInNewContext('dogs.length = 0; pedestrians.length = 0; wardens.length = 0; streetEvents.nextIn = 999;', game.context);
+    const metroSeg = game.context.__testBiomeSegments().find(s => s.id === 'metro');
+    vm.runInNewContext(`player.treeFullness = 100; player.x = ${metroSeg.startX + 200};`, game.context);
+    const seq = [];
+    for (let i = 0; i < 50; i++) {
+      vm.runInNewContext('player.isResting = true; player.restTimer = REST_DURATION; startRestAnimation();', game.context);
+      seq.push(restState(game.context).bubbles.map(b => b.text));
+    }
+    return seq.flat();
+  }
+  const firstRun = sampleContextSequence('context-quips-2026');
+  const repeatRun = sampleContextSequence('context-quips-2026');
+  assert.deepEqual(firstRun, repeatRun, 'seeded contextual quips must replay identically');
+  assert.ok(firstRun.some(line => quips.metro.includes(line)), 'a seeded run in Metro Dig should surface metro quips');
+});
+
+test('rests puff breath from both carriers and the pal, three exhales per pause', () => {
+  const { elements, context } = createContext('current');
+  elements.get('startBtn').dispatch('click');
+  vm.runInNewContext('dogs.length = 0; pedestrians.length = 0; wardens.length = 0; streetEvents.nextIn = 999; particles.length = 0;', context);
+  vm.runInNewContext('player.treeFullness = 100; companion.x = player.x - 70; companion.y = player.y + player.h; companion.dir = -1;', context);
+  const player = context.__testPlayer;
+  const footY = player.y + player.h;
+  const mouths = [
+    { x: player.x + 11 + 8, y: footY - 38 },          // rear carrier, facing right
+    { x: player.x + player.w - 21 - 8, y: footY - 38 }, // front carrier, facing left
+    { x: player.x - 70 - 13, y: footY - 20 }              // pal, facing left
+  ];
+
+  context.__testForceRestAnimation('rubHands', {});
+  for (const elapsed of [0.20, 0.70, 1.22]) {
+    vm.runInNewContext(`restAnim.elapsed = ${elapsed}; updateRestAnimations(0.05);`, context);
+  }
+  const particles = JSON.parse(vm.runInNewContext('JSON.stringify(particles)', context));
+  const breaths = particles.filter(p => p.grow === 4.5 && p.color === '#f8fafc' && p.gravity === -16);
+  assert.equal(breaths.length, 9, 'three exhales × two carriers + pal per 1.5s rest');
+  for (const mouth of mouths) {
+    assert.ok(
+      breaths.some(p => Math.abs(p.x - mouth.x) < 1 && Math.abs(p.y - mouth.y) < 1),
+      `expected a breath puff at (${mouth.x}, ${mouth.y})`
+    );
+  }
+  for (const puff of breaths) {
+    assert.ok(puff.vy < 0, 'breath puffs should drift upward');
+    assert.ok(puff.size >= 1.8 && puff.size <= 2.5, 'breaths stay tiny');
+  }
+
+  // Below the hard-landing threshold nothing spawns; at it, the party exhales.
+  vm.runInNewContext('particles.length = 0;', context);
+  assert.equal(vm.runInNewContext('spawnHardLandingBreathPuffs(749)', context), false);
+  assert.equal(JSON.parse(vm.runInNewContext('particles.length', context)), 0);
+  assert.equal(vm.runInNewContext('spawnHardLandingBreathPuffs(750)', context), true);
+  assert.equal(JSON.parse(vm.runInNewContext('particles.length', context)), 3);
+});
+
+test('hard landings puff breath cosmetically while soft landings do not', () => {
+  const { elements, context } = createContext('current');
+  elements.get('startBtn').dispatch('click');
+  vm.runInNewContext('dogs.length = 0; pedestrians.length = 0; wardens.length = 0; streetEvents.nextIn = 999;', context);
+
+  function land(speed) {
+    vm.runInNewContext(`
+      particles.length = 0;
+      player.isResting = false;
+      player.restTimer = 0;
+      player.x = 150;
+      player.y = getGroundY() - player.h - 6;
+      player.vy = ${speed};
+      player.vx = 0;
+      player.onGround = false;
+      player.invulnTimer = 0;
+      player.treeFullness = 100;
+      companion.x = 80;
+      companion.y = getGroundY();
+      companion.dir = 1;
+    `, context);
+    context.__testUpdate(0.05);
+    return JSON.parse(vm.runInNewContext('JSON.stringify({ particles, onGround: player.onGround, treeFullness: player.treeFullness })', context));
+  }
+
+  const breathOf = particles => particles.filter(p => p.grow === 4.5 && p.color === '#f8fafc' && p.gravity === -16);
+
+  const soft = land(180);
+  assert.equal(soft.onGround, true);
+  assert.equal(breathOf(soft.particles).length, 0, 'a gentle touchdown stays quiet');
+  assert.equal(soft.treeFullness, 100);
+
+  const hard = land(820);
+  assert.equal(hard.onGround, true);
+  const breaths = breathOf(hard.particles);
+  assert.equal(breaths.length, 3, 'hard landing: both carriers and the pal exhale');
+  assert.ok(breaths.some(p => Math.abs(p.x - (150 + 11 + 8)) < 2), 'rear carrier breath puff');
+  assert.ok(breaths.some(p => Math.abs(p.x - (150 + 96 - 21 - 8)) < 2), 'front carrier breath puff');
+  assert.ok(breaths.some(p => Math.abs(p.x - (80 + 13)) < 2), 'pal breath puff');
+  assert.equal(hard.treeFullness, 100, 'breath puffs must never change gameplay state');
+});
