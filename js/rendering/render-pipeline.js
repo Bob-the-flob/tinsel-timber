@@ -62,10 +62,22 @@
           }
         }
 
-        // Lit Windows
+        // Lit Windows — a few warm ones hold a tiny animated vignette (see
+        // drawWarmWindow in world-art.js); the rest stay plain rectangles.
         for (const win of b.windows) {
-          ctx.fillStyle = win.lit ? (win.warm ? '#fde047' : '#bae6fd') : '#0f172a';
-          ctx.fillRect(bx + win.rx, gy - b.h + win.ry, 16, 22);
+          if (win.story) {
+            // Story windows are drawn a touch larger than the plain 16×22
+            // panes, centred on the same spot, so the scene inside stays
+            // readable. Distance is measured in drawn coordinates, so the
+            // resident notices the carriers exactly as they pass on screen.
+            const winCx = bx + win.rx + 8;
+            const winCy = gy - b.h + win.ry + 11;
+            drawWarmWindow(ctx, winCx - 10.5, winCy - 14.5, 21, 29, win.story,
+              (player.x + player.w * 0.5) - winCx);
+          } else {
+            ctx.fillStyle = win.lit ? (win.warm ? '#fde047' : '#bae6fd') : '#0f172a';
+            ctx.fillRect(bx + win.rx, gy - b.h + win.ry, 16, 22);
+          }
         }
 
         if (b.hasWreath) {

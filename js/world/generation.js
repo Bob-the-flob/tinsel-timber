@@ -168,6 +168,77 @@
         buildingX += width + 14;
       }
 
+      // Warm lit windows that notice you passing: a few apartments get a tiny,
+      // purely decorative vignette (someone wrapping presents, a cat on the
+      // sill, curtains parting, a kid waving at the tree). A separate seeded
+      // stream picks the windows, so the skyline above — and every gameplay
+      // layout — stays exactly as it was. Frostbite Boulevard, where everyone
+      // is home keeping warm, gets the densest cluster of stories; Metro Dig
+      // gets the fewest. The stories themselves live on the window objects
+      // (`win.story`) and are only ever read by the renderer: no hitboxes, no
+      // collectibles, no popups, nothing for the simulation to touch.
+      windowStories = [];
+      const storyRng = createSeededRandom(hashLevelSeed(`${seedBase}:window-life`));
+      const storyBags = {
+        market: ['wrapping', 'wrapping', 'wrapping', 'kid', 'kid', 'curtains', 'cat', 'cat'],
+        oldtown: ['wrapping', 'wrapping', 'kid', 'kid', 'curtains', 'curtains', 'cat', 'cat'],
+        metro: ['wrapping', 'kid', 'curtains', 'curtains', 'cat'],
+        frostbite: ['wrapping', 'wrapping', 'kid', 'kid', 'kid', 'curtains', 'curtains', 'curtains', 'cat', 'cat', 'cat', 'cat'],
+        home: ['wrapping', 'kid', 'kid', 'kid', 'curtains', 'curtains', 'cat']
+      };
+      const storyCandidates = [];
+      for (const building of buildings) {
+        for (const win of building.windows) {
+          const wx = building.x + win.rx;
+          if (!win.lit || !win.warm || win.story) continue;
+          if (wx < 260 || wx > HOME_X - 350) continue;
+          // Lower floors only: near street level, where a passer-by would
+          // actually catch the scene, and clear of the roof snow line.
+          if (win.ry < building.h * 0.34 || win.ry + 22 > building.h - 16) continue;
+          storyCandidates.push({ win, x: wx });
+        }
+      }
+      storyCandidates.sort((a, b) => a.x - b.x);
+      for (const seg of biomeSegments) {
+        const bag = storyBags[seg.biomeId].slice();
+        // Seeded shuffle: every stretch shows a mix of stories, in no fixed order.
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(storyRng() * (i + 1));
+          const swap = bag[i];
+          bag[i] = bag[j];
+          bag[j] = swap;
+        }
+        const span = seg.endX - seg.startX;
+        bag.forEach((kind, slot) => {
+          const target = seg.startX + ((slot + 0.5) / bag.length) * span
+            + (storyRng() - 0.5) * Math.min(620, (span / bag.length) * 0.55);
+          let best = null;
+          let bestDist = Infinity;
+          for (const candidate of storyCandidates) {
+            if (candidate.win.story) continue;
+            const dist = Math.abs(candidate.x - target);
+            if (dist < bestDist) {
+              best = candidate;
+              bestDist = dist;
+            }
+          }
+          if (!best || bestDist > 260) return;
+          const frost = seg.biomeId === 'frostbite'
+            ? 0.55 + storyRng() * 0.4
+            : storyRng() * 0.3;
+          best.win.story = {
+            kind,
+            biomeId: seg.biomeId,
+            phase: storyRng() * Math.PI * 2,
+            period: kind === 'wrapping' ? 6.4 + storyRng() * 2.2 : 5 + storyRng() * 3,
+            variant: Math.floor(storyRng() * 5),
+            frost,
+            x: best.x
+          };
+          windowStories.push(best.win.story);
+        });
+      }
+
       // Street lamp posts along solid sidewalks
       lampPosts = [];
       for (let lx = 320; lx < HOME_X - 180; lx += 340) {

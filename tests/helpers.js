@@ -153,6 +153,24 @@ function createContext(helperMode) {
       homeX: HOME_X,
       worldWidth
     });
+    window.__testWindowStories = () => JSON.stringify(windowStories.map(s => ({
+      kind: s.kind,
+      biomeId: s.biomeId,
+      x: s.x,
+      variant: s.variant,
+      period: Number(s.period.toFixed(3)),
+      frost: Number(s.frost.toFixed(3))
+    })));
+    window.__testWindowStoryPose = (kind, distance, time, variant = 0) =>
+      evaluateWindowStory({ kind, phase: 0.7, period: 7.2, variant, frost: 0.5 }, distance, time);
+    window.__testWindowStoryCounts = () => {
+      const counts = {};
+      for (const s of windowStories) {
+        counts[s.biomeId] = counts[s.biomeId] || {};
+        counts[s.biomeId][s.kind] = (counts[s.biomeId][s.kind] || 0) + 1;
+      }
+      return counts;
+    };
     window.__testLevelIndex = () => levelIndex;
     window.__testUpdate = update;
     window.__testState = () => gameState;
