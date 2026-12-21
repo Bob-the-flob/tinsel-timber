@@ -208,6 +208,41 @@
       box-shadow: 0 12px 26px rgba(14, 165, 233, 0.45);
     }
 
+    /* Settings: neutral gear button on the main menu and pause screen */
+    .settings-btn {
+      padding: 11px 22px;
+      font-size: 0.94rem;
+      background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+      border-color: #94a3b8;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.45);
+    }
+    .settings-btn:hover {
+      box-shadow: 0 12px 26px rgba(30, 41, 59, 0.6);
+    }
+
+    /* Settings dialog: the three volume sliders */
+    .settings-card {
+      max-width: 460px;
+    }
+    .settings-sliders {
+      display: grid;
+      gap: 16px;
+      margin: 6px auto 18px;
+      text-align: left;
+    }
+    .settings-slider {
+      display: grid;
+      gap: 7px;
+      color: #e2e8f0;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+    .settings-slider input {
+      width: 100%;
+      accent-color: #fbbf24;
+      cursor: pointer;
+    }
+
     /* Victory homecoming scene and the existing results panel */
     .finale-card {
       max-width: 980px;
@@ -333,7 +368,7 @@
       letter-spacing: 0.05em;
     }
 
-    /* Top-right audio controls */
+    /* Top-right audio controls (mute toggle only — volumes live in Settings) */
     #audioControls {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
@@ -341,7 +376,7 @@
       z-index: 30;
       display: grid;
       gap: 6px;
-      width: 190px;
+      width: max-content;
       padding: 8px;
       border: 1px solid rgba(255,255,255,.22);
       border-radius: 10px;
@@ -350,8 +385,6 @@
       font-size: .72rem;
       backdrop-filter: blur(4px);
     }
-    #audioControls label { display: grid; grid-template-columns: 1fr; gap: 2px; }
-    #audioControls input { width: 100%; accent-color: #fbbf24; }
     #muteBtn {
       position: static;
       justify-self: end;
@@ -372,7 +405,7 @@
     #pauseBtn {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
-      right: max(122px, calc(env(safe-area-inset-right) + 116px));
+      right: max(140px, calc(env(safe-area-inset-right) + 134px));
       z-index: 30;
       background: rgba(15, 23, 42, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.22);
