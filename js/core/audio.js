@@ -9,6 +9,7 @@
         this.musicVolume = Number(localStorage.getItem('tinsel-music-volume') ?? 1);
         this.masterGain = null;
         this.sfxGain = null;
+        this.gameOverBus = null;
       }
 
       unlock() {
@@ -50,10 +51,11 @@
 
       toggleMute() {
         this.muted = !this.muted;
+        if (this.muted) this.stopGameOver();
         return this.muted;
       }
 
-      playTone(freq, type, duration, vol = 0.14, slideTo = null, delay = 0) {
+      playTone(freq, type, duration, vol = 0.14, slideTo = null, delay = 0, output = null) {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime + delay;
         const osc = this.ctx.createOscillator();
@@ -66,7 +68,7 @@
         gain.gain.setValueAtTime(vol, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
         osc.connect(gain);
-        gain.connect(this.sfxGain || this.ctx.destination);
+        gain.connect(output || this.sfxGain || this.ctx.destination);
         osc.start(now);
         osc.stop(now + duration + 0.02);
       }
@@ -275,6 +277,38 @@
           this.playTone(f, 'triangle', d, 0.15, null, t);
           this.playTone(f * 0.5, 'sine', d, 0.08, null, t);
         });
+      }
+
+      // "Jingle bells" gone wrong: the opening in a minor key, sagging at the end.
+      // It waits a moment so the hit that ended the run is heard first, and plays on
+      // its own bus so that leaving the screen early can cut the remaining notes.
+      sfxGameOver() {
+        if (this.muted || !this.ctx) return;
+        this.stopGameOver();
+        this.gameOverBus = this.ctx.createGain();
+        this.gameOverBus.connect(this.sfxGain || this.ctx.destination);
+        const notes = [
+          [311, 0.18, 0.35],
+          [311, 0.18, 0.57],
+          [311, 0.34, 0.79],
+          [311, 0.18, 1.25],
+          [392, 0.18, 1.47],
+          [262, 0.22, 1.69],
+          [294, 0.18, 1.95],
+          [311, 0.95, 2.17, 208]
+        ];
+        notes.forEach(([frequency, duration, delay, slideTo]) => {
+          this.playTone(frequency, 'triangle', duration, 0.14, slideTo, delay, this.gameOverBus);
+          this.playTone(frequency * 0.5, 'sine', duration, 0.08, slideTo ? slideTo * 0.5 : null, delay, this.gameOverBus);
+        });
+      }
+
+      stopGameOver() {
+        if (!this.gameOverBus) return;
+        const now = this.ctx.currentTime;
+        this.gameOverBus.gain.setValueAtTime(1, now);
+        this.gameOverBus.gain.linearRampToValueAtTime(0, now + 0.05);
+        this.gameOverBus = null;
       }
 
       sfxFinaleFlourish() {

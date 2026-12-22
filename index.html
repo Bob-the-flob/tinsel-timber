@@ -569,17 +569,18 @@
     <!-- Game Over Screen (if tree reaches 0% fullness) -->
     <div id="gameOverOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
       <div class="card" style="max-width: 480px;">
-        <div style="font-size: 3rem; margin-bottom: 6px;">🪵💦</div>
+        <canvas id="gameOverScene" class="game-over-scene" width="720" height="240" aria-hidden="true"></canvas>
         <h1 class="title" id="gameOverTitle" tabindex="-1" style="background: linear-gradient(90deg, #f87171, #fbbf24); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
           TREE COMPLETELY STRIPPED!
         </h1>
         <p class="subtitle" id="gameOverReason" aria-live="polite">
           Every single pine needle fell off along the journey—all you're carrying is a bare wooden stick!
         </p>
+        <p class="game-over-tip hidden" id="gameOverTip" aria-live="polite"></p>
         <p class="subtitle" id="gameOverBankSummary" aria-live="polite"></p>
         <div class="start-actions">
-          <button id="retryBtn" class="btn">↻ Try Again</button>
-          <button id="gameOverMenuBtn" class="btn" type="button">⌂ Back to Main Menu</button>
+          <button id="retryBtn" class="btn btn-green" type="button">↻ Try Again</button>
+          <button id="gameOverMenuBtn" class="btn settings-btn" type="button">⌂ Back to Main Menu</button>
         </div>
       </div>
     </div>
