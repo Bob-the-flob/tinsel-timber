@@ -188,6 +188,54 @@
       }
     }
 
+    /* Game over: the bare trunk, then what to do differently next time */
+    .game-over-scene {
+      display: block;
+      width: 100%;
+      max-width: 360px;
+      margin: 0 auto 12px;
+      border-radius: 14px;
+    }
+    .game-over-tip {
+      margin: -4px 0 14px;
+      padding: 10px 14px;
+      border: 1px solid rgba(253, 224, 71, 0.35);
+      border-radius: 12px;
+      background: rgba(253, 224, 71, 0.1);
+      color: #fef9c3;
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    @media (max-height: 700px) {
+      .game-over-scene {
+        max-width: 230px;
+        margin-bottom: 8px;
+      }
+    }
+    @media (max-height: 460px) {
+      .game-over-scene {
+        max-width: 165px;
+        margin-bottom: 4px;
+      }
+      #gameOverOverlay .card {
+        max-width: 620px !important; /* the card's own limit is inline */
+        padding-top: 12px;
+        padding-bottom: 10px;
+      }
+      #gameOverTitle {
+        margin-bottom: 4px;
+        font-size: 1.35rem;
+      }
+      #gameOverOverlay .subtitle,
+      .game-over-tip {
+        margin-bottom: 6px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+        font-size: 0.85rem;
+      }
+    }
+
     /* How to Play */
     .how-to-card-panel {
       max-width: 820px;

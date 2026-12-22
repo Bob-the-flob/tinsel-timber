@@ -113,6 +113,7 @@ const I18N_STRINGS = Object.freeze({
     'gameOver.bankedOne': '🔮 {banked} bauble banked for the wardrobe · jar: {total}',
     'gameOver.bankedMany': '🔮 {banked} baubles banked for the wardrobe · jar: {total}',
     'gameOver.bankNone': 'No baubles to bank this time · wardrobe jar: {total}',
+    'gameOver.tip': '💡 {tip}',
     'gameOver.retryBtn': '↻ Try Again',
     'victory.titleCampaign': 'ALL FIVE LEVELS CLEARED!',
     'victory.titleSeeded': 'SEEDED LEVEL COMPLETE!',
@@ -367,6 +368,7 @@ const I18N_STRINGS = Object.freeze({
     'gameOver.bankedOne': '🔮 {banked} boule mise à la garde-robe · bocal : {total}',
     'gameOver.bankedMany': '🔮 {banked} boules mises à la garde-robe · bocal : {total}',
     'gameOver.bankNone': 'Aucune boule à mettre de côté cette fois · bocal : {total}',
+    'gameOver.tip': '💡 {tip}',
     'gameOver.retryBtn': '↻ Réessayer',
     'victory.titleCampaign': 'LES CINQ NIVEAUX SONT TERMINÉS !',
     'victory.titleSeeded': 'NIVEAU À GRAINE TERMINÉ !',
@@ -751,6 +753,50 @@ function tr(key, params) {
 function translateEnglish(englishText) {
   if (currentLanguage !== 'fr') return englishText;
   return I18N_EN_TO_FR[englishText] || englishText;
+}
+
+// Game over advice, keyed by the same canonical damage reasons as above: one line
+// on how to avoid whatever ended the run. A reason with no entry shows no tip.
+const I18N_HAZARD_TIPS = Object.freeze({
+  en: Object.freeze({
+    'FELL IN TRENCH!': 'Jump right at the edge, and never when a rest is about to start.',
+    'HIT BY ONCOMING CAR!': 'Wait at the kerb for the green light, then walk straight across.',
+    'TRAFFIC WARDEN FINE!': 'Never jump on a crossing, even on green. Walk all the way across.',
+    'DOG TUGGED BRANCHES!': 'Dogs run at you when you get close. Jump over them as they arrive.',
+    'BUMPED COMMUTER!': 'Jump over people coming your way instead of squeezing past.',
+    'FALLING DEBRIS!': 'It keeps falling on the same spot. Let one piece land, then hurry past.',
+    'CLIPPED BY TRAM!': 'Jump onto the tram’s roof and ride it, rather than meeting it at street level.',
+    'TIMED PRESS SLAMMED YOU!': 'Presses keep a steady beat. Let it slam and rise again, then run under.',
+    'HIT BY BARRIER CART!': 'Barrier carts are low. Jump over them as they roll towards you.',
+    'TANGLED DOG LEADS!': 'The dog walker has three dogs. Keep your distance, or jump over them.',
+    'CRUSHED BY SNOW!': 'Snow trickles down just before a roof lets go. Move away from that spot.',
+    'BURIED IN SNOW!': 'Falling snow spreads when it lands. Stay well clear of the trickle.',
+    'RUNAWAY SLEDGE!': 'Sledges are fast but low. Jump just before one reaches you.',
+    'FALLING PARCELS!': 'Hang back while the driver drops parcels, then collect them off the ground.',
+    'CHARGED BY REINDEER!': 'You can clear a charging reindeer. Jump just before it reaches you.'
+  }),
+  fr: Object.freeze({
+    'FELL IN TRENCH!': 'Sautez juste au bord, et jamais quand un repos est sur le point de commencer.',
+    'HIT BY ONCOMING CAR!': 'Attendez le feu vert sur le trottoir, puis traversez en marchant.',
+    'TRAFFIC WARDEN FINE!': 'Ne sautez jamais sur un passage piéton, même au vert. Traversez en marchant.',
+    'DOG TUGGED BRANCHES!': 'Les chiens foncent sur vous quand vous approchez. Sautez par-dessus quand ils arrivent.',
+    'BUMPED COMMUTER!': 'Sautez par-dessus les passants au lieu de forcer le passage.',
+    'FALLING DEBRIS!': 'Ça tombe toujours au même endroit. Laissez un débris s’écraser, puis passez vite.',
+    'CLIPPED BY TRAM!': 'Sautez sur le toit du tram et voyagez avec lui, plutôt que de le croiser dans la rue.',
+    'TIMED PRESS SLAMMED YOU!': 'Les presses ont un rythme régulier. Laissez-la frapper et remonter, puis passez dessous.',
+    'HIT BY BARRIER CART!': 'Les chariots sont bas. Sautez par-dessus quand ils roulent vers vous.',
+    'TANGLED DOG LEADS!': 'Le promeneur a trois chiens. Gardez vos distances, ou sautez par-dessus.',
+    'CRUSHED BY SNOW!': 'Un peu de neige coule juste avant qu’un toit ne lâche. Éloignez-vous de là.',
+    'BURIED IN SNOW!': 'La neige s’étale en tombant. Restez bien à l’écart de là où elle coule.',
+    'RUNAWAY SLEDGE!': 'Les luges sont rapides mais basses. Sautez juste avant qu’elles n’arrivent.',
+    'FALLING PARCELS!': 'Restez en retrait pendant que le livreur perd ses colis, puis ramassez-les au sol.',
+    'CHARGED BY REINDEER!': 'On peut sauter par-dessus un renne qui charge. Sautez juste avant qu’il n’arrive.'
+  })
+});
+
+function getHazardTip(reason) {
+  const tips = I18N_HAZARD_TIPS[currentLanguage] || I18N_HAZARD_TIPS.en;
+  return tips[reason] || I18N_HAZARD_TIPS.en[reason] || '';
 }
 
 // Contextual rest quips (50 lines): both languages live here, keyed by the

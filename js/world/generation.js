@@ -1,6 +1,7 @@
 // 5. LEVEL GENERATION & RESET
     // ----------------------------------------------------------------------------
     function resetGame() {
+      sfx.stopGameOver();
       const gy = getGroundY();
 
       player.x = 150;

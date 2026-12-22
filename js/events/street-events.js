@@ -112,6 +112,13 @@
       if (reasonEl) {
         reasonEl.textContent = tr('gameOver.reason', { reason: translateEnglish(lastGameOverReason) });
       }
+      const tipEl = document.getElementById('gameOverTip');
+      if (tipEl) {
+        const tip = getHazardTip(lastGameOverReason);
+        tipEl.textContent = tip ? tr('gameOver.tip', { tip }) : '';
+        tipEl.classList.toggle('hidden', !tip);
+      }
+      drawGameOverScene(document.getElementById('gameOverScene'));
       const bankEl = document.getElementById('gameOverBankSummary');
       if (bankEl) {
         bankEl.textContent = bankSummaryText(lastBankedBaubles, lastBankedTotal);
@@ -242,6 +249,7 @@
       if (!gameLogic.canEndRun(gameState)) return;
       gameState = 'GAMEOVER';
       clearInputState();
+      sfx.sfxGameOver();
       document.getElementById('pauseBtn').classList.add('hidden');
       lastGameOverReason = reason || '';
       // Bank this run's baubles toward cosmetic wardrobe unlocks (win or lose).

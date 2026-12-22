@@ -3229,8 +3229,8 @@
       c.restore();
 
       // 2. Two Winter Characters Carrying the Tree (Rear & Front)
-      const pose0 = restFrame ? restFrame.carriers[0] : (p.isResting ? makeBasePose(0) : makeWalkPose(p, 0));
-      const pose1 = restFrame ? restFrame.carriers[1] : (p.isResting ? makeBasePose(1) : makeWalkPose(p, 1));
+      const pose0 = restFrame ? restFrame.carriers[0] : ((p.poses && p.poses[0]) || (p.isResting ? makeBasePose(0) : makeWalkPose(p, 0)));
+      const pose1 = restFrame ? restFrame.carriers[1] : ((p.poses && p.poses[1]) || (p.isResting ? makeBasePose(1) : makeWalkPose(p, 1)));
       const equippedOutfit = Cosmetics.getOutfit(cosmeticsStore.getEquipped().outfit);
       const rearStyle = getCarrierStyle(0);
       const frontStyle = getCarrierStyle(1);
@@ -3262,6 +3262,76 @@
         c.textAlign = 'center';
         c.fillText(tr('world.restIn', { time: (REST_INTERVAL - p.workTimer).toFixed(1) }), p.x + p.w * 0.5, p.y - 14);
       }
+    }
+
+    /**
+     * Game over picture: both carriers slumped around the bare trunk, in their own
+     * outfits and with this run's baubles still hanging on, needles all over the snow.
+     */
+    function drawGameOverScene(sceneCanvas) {
+      const c = sceneCanvas && sceneCanvas.getContext('2d');
+      if (!c) return;
+      const w = 198; // logical size; the bitmap is 3x for sharp edges
+      const h = 66;
+      const groundY = 56;
+      c.save();
+      c.scale(sceneCanvas.width / w, sceneCanvas.height / h);
+      const sky = c.createLinearGradient(0, 0, 0, groundY);
+      sky.addColorStop(0, '#101b3a');
+      sky.addColorStop(1, '#324a78');
+      c.fillStyle = sky;
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#e2e8f0';
+      c.fillRect(0, groundY, w, h - groundY);
+
+      // Fixed pseudo-random scatter, so a language switch redraws the same picture.
+      const scatter = createSeededRandom(hashLevelSeed('game-over-scene'));
+      c.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      for (let i = 0; i < 26; i++) {
+        c.beginPath();
+        c.arc(scatter() * w, scatter() * (groundY - 4), 0.6 + scatter() * 0.9, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.lineWidth = 1.3;
+      c.lineCap = 'round';
+      for (let i = 0; i < 70; i++) {
+        const nx = w / 2 + (scatter() + scatter() - 1) * 92;
+        const ny = groundY + 1 + scatter() * 8;
+        const angle = scatter() * Math.PI;
+        c.strokeStyle = i % 3 ? '#15803d' : '#166534';
+        c.beginPath();
+        c.moveTo(nx, ny);
+        c.lineTo(nx + Math.cos(angle) * 4, ny + Math.sin(angle) * 1.6);
+        c.stroke();
+      }
+
+      const sad = index => ({
+        ...makeWalkPose(player, index),
+        facing: index === 0 ? 1 : -1,
+        frontHand: { x: 7, y: 8 },
+        backHand: { x: 4.5, y: 9 },
+        slump: 1,
+        lookY: 1,
+        headTilt: 0.12,
+        expression: 'sigh'
+      });
+      drawCompanion(c, { x: 27, y: groundY, dir: 1, step: 0, time: 0, moving: false }, getCompanionSkin().render);
+      drawPlayerAndTree(c, {
+        ...player,
+        x: w / 2 - player.w / 2,
+        y: groundY - player.h,
+        facing: 1,
+        onGround: true,
+        walkCycle: 0,
+        treeFullness: 0,
+        invulnTimer: 0,
+        shieldCharges: 0,
+        candyCaneFlickTimer: 0,
+        isResting: false,
+        workTimer: 0,
+        poses: [sad(0), sad(1)]
+      });
+      c.restore();
     }
 
     function drawThermosProp(c, x, y, rot = 0) {
