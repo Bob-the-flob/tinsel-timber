@@ -21,6 +21,9 @@
       <button id="muteBtn" title="Toggle Sound (M)">🔊 SFX: ON</button>
     </div>
 
+    <!-- First campaign run only: one short hint at a time (js/core/tutorial.js) -->
+    <div id="tutorialHint" class="tutorial-hint" role="status" aria-live="polite"></div>
+
     <!-- Touch controls for touchscreens -->
     <div id="touchControls">
       <div class="touch-group" id="dpadGroup">
@@ -37,17 +40,7 @@
       <div class="card">
         <div style="font-size: 2.2rem; margin-bottom: 4px;">🎄👫❄️</div>
         <h1 class="title" id="startTitle" tabindex="-1">TINSEL TIMBER</h1>
-        <p class="subtitle" id="startSubtitle">
-          Carry your freshly bought Christmas tree across five increasingly tricky snowy-city biome levels — Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard and Home Stretch — from the Festive Market to your cozy house.
-        </p>
-        <div class="level-roadmap" aria-label="The five campaign biomes">
-          <div class="level-roadmap-item"><span id="roadmapLevel1">Level 1</span><strong id="roadmapName1">Market Mile</strong><small id="roadmapDesc1">Market stalls &amp; moving crowds</small></div>
-          <div class="level-roadmap-item"><span id="roadmapLevel2">Level 2</span><strong id="roadmapName2">Old Town Crossings</strong><small id="roadmapDesc2">Passing trams &amp; narrow passages</small></div>
-          <div class="level-roadmap-item"><span id="roadmapLevel3">Level 3</span><strong id="roadmapName3">Metro Dig</strong><small id="roadmapDesc3">Moving platforms &amp; timed machinery</small></div>
-          <div class="level-roadmap-item"><span id="roadmapLevel4">Level 4</span><strong id="roadmapName4">Frostbite Boulevard</strong><small id="roadmapDesc4">Slippery ice, snowdrifts &amp; gusts</small></div>
-          <div class="level-roadmap-item"><span id="roadmapLevel5">Level 5</span><strong id="roadmapName5">Home Stretch</strong><small id="roadmapDesc5">Neighbours, celebrations &amp; the final hill</small></div>
-        </div>
-        <p class="subtitle" id="startBestScore" aria-live="polite">Personal best: 0</p>
+        <p class="subtitle start-tagline" id="startSubtitle">Carry your Christmas tree home through five snowy city levels.</p>
         <label class="difficulty-picker" for="difficultySelect">
           <span id="difficultyLabelText">Challenge</span>
           <select id="difficultySelect">
@@ -57,60 +50,38 @@
             <option id="difficultyNightmare" value="nightmare">Nightmare — 1.6× damage, half the cocoa &amp; shields</option>
           </select>
         </label>
-        <div class="rules-grid">
-          <div class="rule-item" id="rule1">
-            <strong>🎮 Move &amp; Mandatory 10s Rest</strong>
-            Use <b>A/D</b>, <b>Arrows</b>, or <b>Touch Buttons</b> to move &amp; jump. Every 10s, the duo sets the tree down to rest for 1.5s—watch out for nearby dogs!
-          </div>
-          <div class="rule-item" id="rule2">
-            <strong>🚦 2.5D Crossings &amp; Traffic Warden</strong>
-            Wait for Green lights so oncoming cars stop! <b>Never jump in a crosswalk</b> or a High-Viz Traffic Warden will blow his whistle and chase you!
-          </div>
-          <div class="rule-item" id="rule3">
-            <strong>🚧 Big Construction Trenches</strong>
-            Leap cleanly over wide construction pits, avoid falling debris, and watch your footing on slippery icy patches.
-          </div>
-          <div class="rule-item" id="rule4">
-            <strong>☕ Cocoa Stands &amp; 75 Baubles</strong>
-            Pass <b>Cocoa &amp; Pine Care</b> stalls to restore +15% tree fullness, and collect all <b>75 baubles</b> (15 per biome) at 100% fullness for the Golden Star!
-          </div>
-          <div class="rule-item" id="rule5">
-            <strong>🗺 Five Snowy Biomes</strong>
-            Market crowds, passing trams, the metro dig, winter storms and the homecoming hill each play differently — stall awnings and tram roofs are one-way platforms to hop onto, and the backgrounds blend together at the borders.
-          </div>
-          <div class="rule-item" id="rule6">
-            <strong>🛡 Shield Stars &amp; Bauble Streaks</strong>
-            Pick up glowing shield stars to block one hit each. Collect baubles within five seconds of each other to build a streak and earn bonus points!
-          </div>
-          <div class="rule-item" id="rule7">
-            <strong>🎲 Random Street Events</strong>
-            Every 30–60s the street surprises you — Santa's sleigh, blizzards, carollers, runaway sledges and more — each with a warning first. The same seed replays the same events.
-          </div>
-          <div class="rule-item" id="rule8">
-            <strong>🏁 Five-Level Delivery</strong>
-            Clear each glowing gate to move on. Your tree, collected baubles, shields, and score carry through the whole campaign.
-          </div>
-          <div class="rule-item" id="rule9">
-            <strong>🧥 Wardrobe of Unlocks</strong>
-            Every bauble you collect is banked when a run ends. Spend the jar on cosmetic carrier outfits, tree varieties, and companion pals — pure style, never stats. Your black and white dog follows you from the start. Unlocks save on this device.
-          </div>
-        </div>
-        <div class="start-actions">
+        <div class="start-actions start-primary">
           <button id="startBtn" class="btn btn-green" type="button">▶ Start 5-Level Campaign</button>
           <button id="dailyChallengeBtn" class="btn daily-challenge-btn" type="button">📅 Daily Challenge</button>
+        </div>
+        <ul class="start-goals">
+          <li id="startGoalTree">🎄 Get the tree home before it loses all its needles.</li>
+          <li id="startGoalRest">😮‍💨 You must rest every 10 seconds, so don’t get caught mid-jump.</li>
+          <li id="startGoalCross">🚦 Cross on green, and never jump on a crossing.</li>
+        </ul>
+        <div class="start-actions start-secondary">
+          <button id="howToPlayBtn" class="btn settings-btn" type="button">❓ How to Play</button>
           <button id="wardrobeBtn" class="btn wardrobe-btn" type="button">🧥 Wardrobe · 🔮 0</button>
           <button id="settingsBtn" class="btn settings-btn" type="button">⚙️ Settings</button>
           <button id="languageBtn" class="btn language-btn" type="button" aria-label="Switch language to French">🇫🇷 Français</button>
           <button id="installAppBtn" class="btn install-btn hidden" type="button">⬇ Install Tinsel Timber</button>
         </div>
-        <p class="daily-hint" id="dailyChallengeHint">One shared route per UTC day, resetting at 00:00 UTC.</p>
+        <p class="subtitle start-best" id="startBestScore" aria-live="polite">Personal best: 0</p>
+        <div class="level-roadmap" aria-label="The five campaign biomes">
+          <div class="level-roadmap-item"><span id="roadmapLevel1">Level 1</span><strong id="roadmapName1">Market Mile</strong><small id="roadmapDesc1">Market stalls &amp; moving crowds</small></div>
+          <div class="level-roadmap-item"><span id="roadmapLevel2">Level 2</span><strong id="roadmapName2">Old Town Crossings</strong><small id="roadmapDesc2">Passing trams &amp; narrow passages</small></div>
+          <div class="level-roadmap-item"><span id="roadmapLevel3">Level 3</span><strong id="roadmapName3">Metro Dig</strong><small id="roadmapDesc3">Moving platforms &amp; timed machinery</small></div>
+          <div class="level-roadmap-item"><span id="roadmapLevel4">Level 4</span><strong id="roadmapName4">Frostbite Boulevard</strong><small id="roadmapDesc4">Slippery ice, snowdrifts &amp; gusts</small></div>
+          <div class="level-roadmap-item"><span id="roadmapLevel5">Level 5</span><strong id="roadmapName5">Home Stretch</strong><small id="roadmapDesc5">Neighbours, celebrations &amp; the final hill</small></div>
+        </div>
+        <p class="daily-hint" id="dailyChallengeHint">📅 Daily Challenge: one shared route per UTC day, resetting at 00:00 UTC.</p>
         <div class="seeded-level-picker">
           <label for="levelSeedInput" id="seededLabel">Or generate a new seeded level</label>
           <div class="seed-input-row">
             <input id="levelSeedInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Enter a seed, or leave blank for random" aria-describedby="seedHint" />
             <button id="generateLevelBtn" class="btn" type="button">🎲 Generate Level</button>
           </div>
-          <p class="seed-hint" id="seedHint">The same seed always creates the same obstacle layout — and the same random street events. Seeded routes stitch together all five biomes (each stretch at least 6,000px long, backgrounds blending at the borders, Home Stretch always last). Blank seeds are randomized and shown when the level starts.</p>
+          <p class="seed-hint" id="seedHint">The same seed always gives the same route and street events.</p>
         </div>
       </div>
     </div>
@@ -462,9 +433,96 @@
         <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
           <button id="resumeBtn" class="btn btn-green" type="button">▶ Resume</button>
           <button id="restartPausedBtn" class="btn" type="button">↻ Restart Run</button>
+          <button id="pauseHowToPlayBtn" class="btn settings-btn" type="button">❓ How to Play</button>
           <button id="pauseSettingsBtn" class="btn settings-btn" type="button">⚙️ Settings</button>
           <button id="backToMenuBtn" class="btn" type="button">⌂ Back to Main Menu</button>
           <button id="pauseLanguageBtn" class="btn language-btn" type="button" aria-label="Switch language to French">🇫🇷 Français</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- How to Play: opens over the main menu or the pause screen; text comes from i18n.js -->
+    <div id="howToPlayOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="howToPlayTitle">
+      <div class="card how-to-card-panel" id="howToPlayCard">
+        <h1 class="title" id="howToPlayTitle" tabindex="-1">HOW TO PLAY</h1>
+        <h2 class="wardrobe-section-title" id="howToControlsTitle"></h2>
+        <dl class="how-to-controls">
+          <div><dt id="howToControl-move"></dt><dd id="howToKeys-move"></dd><dd id="howToTouch-move"></dd></div>
+          <div><dt id="howToControl-jump"></dt><dd id="howToKeys-jump"></dd><dd id="howToTouch-jump"></dd></div>
+          <div><dt id="howToControl-pause"></dt><dd id="howToKeys-pause"></dd><dd id="howToTouch-pause"></dd></div>
+          <div><dt id="howToControl-sound"></dt><dd id="howToKeys-sound"></dd><dd id="howToTouch-sound"></dd></div>
+        </dl>
+        <h2 class="wardrobe-section-title" id="howToDangersTitle"></h2>
+        <div class="how-to-grid">
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-rest" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-rest"></strong><p id="howToText-rest"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-crossing" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-crossing"></strong><p id="howToText-crossing"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-trench" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-trench"></strong><p id="howToText-trench"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-dog" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-dog"></strong><p id="howToText-dog"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-tram" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-tram"></strong><p id="howToText-tram"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-machinery" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-machinery"></strong><p id="howToText-machinery"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-ice" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-ice"></strong><p id="howToText-ice"></p></div>
+          </div>
+        </div>
+        <h2 class="wardrobe-section-title" id="howToPickupsTitle"></h2>
+        <div class="how-to-grid">
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-bauble" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-bauble"></strong><p id="howToText-bauble"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-cocoa" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-cocoa"></strong><p id="howToText-cocoa"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-shield" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-shield"></strong><p id="howToText-shield"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-cane" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-cane"></strong><p id="howToText-cane"></p></div>
+          </div>
+        </div>
+        <h2 class="wardrobe-section-title" id="howToExtrasTitle"></h2>
+        <div class="how-to-grid">
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-gate" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-gate"></strong><p id="howToText-gate"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-event" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-event"></strong><p id="howToText-event"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-wardrobe" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-wardrobe"></strong><p id="howToText-wardrobe"></p></div>
+          </div>
+          <div class="how-to-card">
+            <canvas class="how-to-icon" id="howToIcon-seeds" width="256" height="208" aria-hidden="true"></canvas>
+            <div><strong id="howToTitle-seeds"></strong><p id="howToText-seeds"></p></div>
+          </div>
+        </div>
+        <div class="start-actions how-to-close">
+          <button id="howToPlayCloseBtn" class="btn btn-green" type="button">✓ Got it</button>
         </div>
       </div>
     </div>
@@ -621,6 +679,8 @@
   <script src="js/animation/victory-sequence.js"></script>
   <script src="js/rendering/share-score.js"></script>
   <script src="js/core/wardrobe.js"></script>
+  <script src="js/core/tutorial.js"></script>
+  <script src="js/core/how-to-play.js"></script>
   <script src="js/core/boot.js"></script>
   <script src="js/core/pwa.js"></script>
 

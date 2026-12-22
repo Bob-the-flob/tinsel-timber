@@ -119,6 +119,12 @@
 
     window.addEventListener('keydown', (e) => {
       if (e.target === document.getElementById('levelSeedInput')) return;
+      // The How to Play panel scrolls, so leave the arrow keys and Space to the
+      // browser while it is open. Escape and P close it; M still toggles sound.
+      if (isHowToPlayOpen() && e.code !== 'KeyM') {
+        if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) closeHowToPlay();
+        return;
+      }
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' ', 'Escape'].includes(e.key) || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
         e.preventDefault();
       }

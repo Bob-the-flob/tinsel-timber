@@ -63,6 +63,8 @@
         if (sf.x > viewWidth + 20) sf.x -= viewWidth + 40;
       }
 
+      updateTutorial(dt);
+
       if (gameState !== 'PLAYING') {
         keys.jumpJustPressed = false;
         return;

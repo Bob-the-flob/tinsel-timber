@@ -75,6 +75,7 @@
       document.getElementById('victoryOverlay').classList.add('hidden');
       document.getElementById('pauseBtn').classList.remove('hidden');
       gameState = 'PLAYING';
+      startTutorialForRun();
       canvas.focus();
     }
 
