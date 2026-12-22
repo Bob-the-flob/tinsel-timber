@@ -32,7 +32,25 @@ const I18N_STRINGS = Object.freeze({
     'touch.right': 'Move Right',
     'touch.jump': 'Jump',
     'start.title': 'TINSEL TIMBER',
-    'start.subtitle': 'Carry your freshly bought Christmas tree across five increasingly tricky snowy-city biome levels — Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard and Home Stretch — from the Festive Market to your cozy house.',
+    'start.subtitle': 'Carry your Christmas tree home through five snowy city levels.',
+    'start.goalTree': '🎄 Get the tree home before it loses all its needles.',
+    'start.goalRest': '😮‍💨 You must rest every 10 seconds, so don’t get caught mid-jump.',
+    'start.goalCross': '🚦 Cross on green, and never jump on a crossing.',
+    'howTo.btn': '❓ How to Play',
+    'howTo.title': 'HOW TO PLAY',
+    'howTo.controls': '🎮 Controls',
+    'howTo.dangers': '⚠️ Dangers',
+    'howTo.pickups': '🔮 Pickups',
+    'howTo.extras': '✨ Extras',
+    'howTo.closeBtn': '✓ Got it',
+    'tutorial.move': '← → to move. Home is to the right!',
+    'tutorial.move.touch': 'Hold ▶ to move towards home',
+    'tutorial.jump': 'Space to jump over the pit',
+    'tutorial.jump.touch': 'Tap ▲ to jump over the pit',
+    'tutorial.rest': 'Rest coming: get on solid ground!',
+    'tutorial.crossing': 'Wait for green, then walk. Don’t jump!',
+    'tutorial.cane': 'Candy cane! Jump again in mid-air to use it',
+    'tutorial.hit': 'Tree at 0% = run over. Cocoa stands restore it',
     'start.bestScore': 'Personal best: {score}',
     'difficulty.label': 'Challenge',
     'difficulty.easy': 'Easy — gentler damage',
@@ -50,9 +68,9 @@ const I18N_STRINGS = Object.freeze({
     'start.seedPlaceholder': 'Enter a seed, or leave blank for random',
     'start.dailyBtn': '📅 Daily Challenge · {date}',
     'start.dailyBtnDone': '✅ Daily Challenge · {date} done',
-    'start.dailyHint': 'One shared route per UTC day, resetting at 00:00 UTC. First clear of the day adds {bonus} baubles to the wardrobe jar — no exclusive rewards.',
+    'start.dailyHint': '📅 Daily Challenge: one shared route per UTC day, resetting at 00:00 UTC. First clear of the day adds {bonus} baubles to the wardrobe jar — no exclusive rewards.',
     'start.generateBtn': '🎲 Generate Level',
-    'start.seedHint': 'The same seed always creates the same obstacle layout — and the same random street events. Seeded routes stitch together all five biomes (each stretch at least 6,000px long, backgrounds blending at the borders, Home Stretch always last). Blank seeds are randomized and shown when the level starts.',
+    'start.seedHint': 'The same seed always gives the same route and street events.',
     'wardrobe.title': 'WARDROBE',
     'wardrobe.bankOne': '🔮 1 bauble in your jar',
     'wardrobe.bankMany': '🔮 {bank} baubles in your jar',
@@ -268,7 +286,25 @@ const I18N_STRINGS = Object.freeze({
     'touch.right': 'Aller à droite',
     'touch.jump': 'Sauter',
     'start.title': 'TINSEL TIMBER',
-    'start.subtitle': 'Portez votre sapin de Noël fraîchement acheté à travers cinq niveaux de biomes urbains enneigés de plus en plus difficiles — Market Mile, Old Town Crossings, Metro Dig, Frostbite Boulevard et Home Stretch — du Marché Festif jusqu’à votre douillette maison.',
+    'start.subtitle': 'Ramenez votre sapin de Noël à la maison à travers cinq niveaux enneigés.',
+    'start.goalTree': '🎄 Rapportez le sapin avant qu’il ne perde toutes ses aiguilles.',
+    'start.goalRest': '😮‍💨 Repos obligatoire toutes les 10 secondes : ne soyez pas en plein saut.',
+    'start.goalCross': '🚦 Traversez au vert, et ne sautez jamais sur un passage piéton.',
+    'howTo.btn': '❓ Comment jouer',
+    'howTo.title': 'COMMENT JOUER',
+    'howTo.controls': '🎮 Commandes',
+    'howTo.dangers': '⚠️ Dangers',
+    'howTo.pickups': '🔮 Objets à ramasser',
+    'howTo.extras': '✨ Et aussi',
+    'howTo.closeBtn': '✓ Compris',
+    'tutorial.move': '← → pour bouger. La maison est à droite !',
+    'tutorial.move.touch': 'Maintenez ▶ pour avancer vers la maison',
+    'tutorial.jump': 'Espace pour sauter par-dessus la tranchée',
+    'tutorial.jump.touch': 'Touchez ▲ pour sauter par-dessus la tranchée',
+    'tutorial.rest': 'Repos imminent : restez sur la terre ferme !',
+    'tutorial.crossing': 'Attendez le vert, puis marchez. Ne sautez pas !',
+    'tutorial.cane': 'Sucre d’orge ! Sautez à nouveau en l’air pour l’utiliser',
+    'tutorial.hit': 'Arbre à 0 % = partie perdue. Le cacao le regarnit',
     'start.bestScore': 'Record personnel : {score}',
     'difficulty.label': 'Défi',
     'difficulty.easy': 'Facile — dégâts réduits',
@@ -286,9 +322,9 @@ const I18N_STRINGS = Object.freeze({
     'start.seedPlaceholder': 'Entrez une graine, ou laissez vide pour aléatoire',
     'start.dailyBtn': '📅 Défi du jour · {date}',
     'start.dailyBtnDone': '✅ Défi du jour · {date} réussi',
-    'start.dailyHint': 'Un parcours commun par jour UTC, remis à zéro à 00:00 UTC. La première réussite du jour ajoute {bonus} boules au bocal — aucun bonus exclusif.',
+    'start.dailyHint': '📅 Défi du jour : un parcours commun par jour UTC, remis à zéro à 00:00 UTC. La première réussite du jour ajoute {bonus} boules au bocal — aucun bonus exclusif.',
     'start.generateBtn': '🎲 Générer le niveau',
-    'start.seedHint': 'La même graine crée toujours la même disposition des obstacles — et les mêmes événements de rue aléatoires. Les parcours à graine enchaînent les cinq biomes (chaque tronçon fait au moins 6 000 px de long, les arrière-plans se fondent aux frontières, Home Stretch toujours en dernier). Les graines vides sont aléatoires et affichées au démarrage du niveau.',
+    'start.seedHint': 'La même graine donne toujours le même parcours et les mêmes événements de rue.',
     'wardrobe.title': 'GARDE-ROBE',
     'wardrobe.bankOne': '🔮 1 boule dans votre bocal',
     'wardrobe.bankMany': '🔮 {bank} boules dans votre bocal',
@@ -487,30 +523,59 @@ const I18N_STRINGS = Object.freeze({
   })
 });
 
-// Rule cards keep their <strong>/<b> markup, so they are stored as HTML.
-const I18N_RULES = Object.freeze({
-  en: Object.freeze([
-    '<strong>🎮 Move &amp; Mandatory 10s Rest</strong>Use <b>A/D</b>, <b>Arrows</b>, or <b>Touch Buttons</b> to move &amp; jump. Every 10s, the duo sets the tree down to rest for 1.5s—watch out for nearby dogs!',
-    '<strong>🚦 2.5D Crossings &amp; Traffic Warden</strong>Wait for Green lights so oncoming cars stop! <b>Never jump in a crosswalk</b> or a High-Viz Traffic Warden will blow his whistle and chase you!',
-    '<strong>🚧 Big Construction Trenches</strong>Leap cleanly over wide construction pits, avoid falling debris, and watch your footing on slippery icy patches.',
-    '<strong>☕ Cocoa Stands &amp; 75 Baubles</strong>Pass <b>Cocoa &amp; Pine Care</b> stalls to restore +15% tree fullness, and collect all <b>75 baubles</b> (15 per biome) at 100% fullness for the Golden Star!',
-    '<strong>🗺 Five Snowy Biomes</strong>Market crowds, passing trams, the metro dig, winter storms and the homecoming hill each play differently — stall awnings and tram roofs are one-way platforms to hop onto, and the backgrounds blend together at the borders.',
-    '<strong>🛡 Shield Stars &amp; Bauble Streaks</strong>Pick up glowing shield stars to block one hit each. Collect baubles within five seconds of each other to build a streak and earn bonus points!',
-    '<strong>🎲 Random Street Events</strong>Every 30–60s the street surprises you — Santa\'s sleigh, blizzards, carollers, runaway sledges and more — each with a warning first. The same seed replays the same events.',
-    '<strong>🏁 Five-Level Delivery</strong>Clear each glowing gate to move on. Your tree, collected baubles, shields, and score carry through the whole campaign.',
-    '<strong>🧥 Wardrobe of Unlocks</strong>Every bauble you collect is banked when a run ends. Spend the jar on cosmetic carrier outfits, tree varieties, and companion pals — pure style, never stats. Your black and white dog follows you from the start. Unlocks save on this device.'
-  ]),
-  fr: Object.freeze([
-    '<strong>🎮 Bouger et repos obligatoire de 10 s</strong>Utilisez <b>A/D</b>, les <b>flèches</b> ou les <b>boutons tactiles</b> pour bouger et sauter. Toutes les 10 s, le duo pose le sapin pour se reposer 1,5 s — attention aux chiens à proximité !',
-    '<strong>🚦 Passages 2,5D et agent de circulation</strong>Attendez le feu vert pour que les voitures s’arrêtent ! <b>Ne sautez jamais sur un passage piéton</b> ou un agent en gilet haute visibilité sifflera et vous poursuivra !',
-    '<strong>🚧 Grandes tranchées de chantier</strong>Enjambez proprement les larges fosses de chantier, évitez les débris qui tombent et surveillez vos appuis sur les plaques de glace glissantes.',
-    '<strong>☕ Stands de cacao et 75 boules</strong>Passez devant les stands <b>Cacao &amp; Pin</b> pour restaurer +15 % de pleinitude, et collectez les <b>75 boules</b> (15 par biome) à 100 % de pleinitude pour l’Étoile d’or !',
-    '<strong>🗺 Cinq biomes enneigés</strong>Foules du marché, trams qui passent, fouille du métro, tempêtes hivernales et colline du retour : chacun joue différemment — les auvents d’étals et les toits de tram sont des plateformes à sens unique, et les arrière-plans se fondent aux frontières.',
-    '<strong>🛡 Étoiles boucliers et séries de boules</strong>Ramassez des étoiles boucliers lumineuses pour bloquer un coup chacune. Collectez des boules à moins de cinq secondes d’intervalle pour créer une série et gagner des points bonus !',
-    '<strong>🎲 Événements de rue aléatoires</strong>Toutes les 30–60 s, la rue vous surprend — traîneau du Père Noël, blizzards, chanteurs, luges emballées et plus — chacun avec un avertissement d’abord. La même graine rejoue les mêmes événements.',
-    '<strong>🏁 Livraison en cinq niveaux</strong> Franchissez chaque portail lumineux pour continuer. Votre arbre, vos boules collectées, vos boucliers et votre score vous suivent dans toute la campagne.',
-    '<strong>🧥 Garde-robe de déblocages</strong>Chaque boule collectée est mise de côté à la fin d’une partie. Dépensez le bocal pour des tenues, des sapins et des petits compagnons — du style, jamais de statistiques. Un chien noir et blanc vous suit dès le début. Les déblocages sont conservés sur cet appareil.'
-  ])
+// How to Play panel: [name, keyboard, touch] per control (HTML, for the <kbd>
+// keycaps) and [title, text] per card (plain text).
+const I18N_HOW_TO = Object.freeze({
+  en: Object.freeze({
+    controls: Object.freeze({
+      move: ['Move', '<kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>', 'Hold <kbd>◀</kbd> <kbd>▶</kbd>'],
+      jump: ['Jump', '<kbd>Space</kbd>, <kbd>↑</kbd> or <kbd>W</kbd>', 'Tap <kbd>▲</kbd> or swipe up'],
+      pause: ['Pause', '<kbd>P</kbd> or <kbd>Esc</kbd>', 'Tap ⏸ Pause'],
+      sound: ['Sound', '<kbd>M</kbd>', 'Tap 🔊']
+    }),
+    cards: Object.freeze({
+      rest: ['Rest every 10 seconds', 'The carriers stop for 1.5 seconds wherever they are. Caught mid-jump, they drop straight down, so don’t be over a pit.'],
+      crossing: ['Road crossings', 'Cars stop while the light is green. Never jump on a crossing, even on green, or a traffic warden will chase you.'],
+      trench: ['Pits', 'Jump over them. Falling in strips part of your tree and puts you back at the edge.'],
+      dog: ['Dogs and shoppers', 'Dogs run at you when you get close, even while you rest. Jump over them, and over people in your way.'],
+      tram: ['Trams', 'Don’t walk into one in Old Town Crossings. Jump onto its roof and ride it instead.'],
+      machinery: ['Machinery', 'In Metro Dig, watch for rolling barriers, falling debris and presses that slam down on a timer.'],
+      ice: ['Ice, snow and wind', 'On Frostbite Boulevard, ice makes you slide, snowdrifts slow you down and gusts push you around.'],
+      bauble: ['Baubles', 'Collect them within 5 seconds of each other for a streak bonus. All 75 with a 100% tree earns the Golden Star.'],
+      cocoa: ['Cocoa stands', 'Walk past one to restore 15% of your tree. Each stand works once.'],
+      shield: ['Shield stars', 'Each one blocks a hit.'],
+      cane: ['Candy canes', 'Each one gives you an extra jump in mid-air. They stack.'],
+      gate: ['Five levels', 'Reach the glowing gate to finish a level. Your tree, pickups and score carry over.'],
+      event: ['Street events', 'Every 30 to 60 seconds the street surprises you, from Santa’s sleigh to a blizzard. A warning always comes first.'],
+      wardrobe: ['Wardrobe', 'Your baubles are banked when a run ends, win or lose. Spend them on new looks, which never affect play.'],
+      seeds: ['Seeded and daily routes', 'One long route through all five areas, ending at home. The same seed always gives the same route.']
+    })
+  }),
+  fr: Object.freeze({
+    controls: Object.freeze({
+      move: ['Bouger', '<kbd>←</kbd> <kbd>→</kbd> ou <kbd>A</kbd> <kbd>D</kbd>', 'Maintenez <kbd>◀</kbd> <kbd>▶</kbd>'],
+      jump: ['Sauter', '<kbd>Espace</kbd>, <kbd>↑</kbd> ou <kbd>W</kbd>', 'Touchez <kbd>▲</kbd> ou glissez vers le haut'],
+      pause: ['Pause', '<kbd>P</kbd> ou <kbd>Échap</kbd>', 'Touchez ⏸ Pause'],
+      sound: ['Son', '<kbd>M</kbd>', 'Touchez 🔊']
+    }),
+    cards: Object.freeze({
+      rest: ['Repos toutes les 10 secondes', 'Les porteurs s’arrêtent 1,5 seconde, où qu’ils soient. En plein saut, ils tombent tout droit : ne soyez pas au-dessus d’une tranchée.'],
+      crossing: ['Passages piétons', 'Les voitures s’arrêtent quand le feu est vert. Ne sautez jamais sur un passage, même au vert, sinon un agent vous poursuivra.'],
+      trench: ['Tranchées', 'Sautez par-dessus. Y tomber dégarnit votre sapin et vous ramène au bord.'],
+      dog: ['Chiens et passants', 'Les chiens foncent sur vous quand vous approchez, même pendant le repos. Sautez par-dessus, comme par-dessus les passants.'],
+      tram: ['Trams', 'À Old Town Crossings, ne foncez pas dedans. Sautez plutôt sur leur toit pour voyager avec eux.'],
+      machinery: ['Machines', 'À Metro Dig, gare aux barrières roulantes, aux débris qui tombent et aux presses qui s’abattent à intervalles réguliers.'],
+      ice: ['Glace, neige et vent', 'Sur Frostbite Boulevard, la glace fait glisser, les congères ralentissent et les rafales vous poussent.'],
+      bauble: ['Boules', 'Ramassez-les à moins de 5 secondes d’intervalle pour un bonus de série. Les 75 avec un arbre à 100 % donnent l’Étoile d’or.'],
+      cocoa: ['Stands de cacao', 'Passez devant pour regagner 15 % d’arbre. Chaque stand ne sert qu’une fois.'],
+      shield: ['Étoiles boucliers', 'Chacune bloque un coup.'],
+      cane: ['Sucres d’orge', 'Chacun offre un saut supplémentaire en l’air. Ils se cumulent.'],
+      gate: ['Cinq niveaux', 'Atteignez le portail lumineux pour finir un niveau. Votre arbre, vos objets et votre score vous suivent.'],
+      event: ['Événements de rue', 'Toutes les 30 à 60 secondes, la rue vous surprend, du traîneau du Père Noël au blizzard. Un avertissement vient toujours d’abord.'],
+      wardrobe: ['Garde-robe', 'Vos boules sont mises de côté à la fin de chaque partie, gagnée ou perdue. Échangez-les contre de nouveaux looks, sans effet sur le jeu.'],
+      seeds: ['Parcours à graine et du jour', 'Un seul long parcours à travers les cinq quartiers, jusqu’à la maison. La même graine donne toujours le même parcours.']
+    })
+  })
 });
 
 // Cosmetic names/blurbs are keyed by catalogue id; the catalogue itself
@@ -934,6 +999,17 @@ function i18nSetAttr(id, attr, value) {
 const I18N_STATIC_TEXT = Object.freeze([
   ['startSubtitle', 'start.subtitle'],
   ['startBtn', 'start.startBtn'],
+  ['startGoalTree', 'start.goalTree'],
+  ['startGoalRest', 'start.goalRest'],
+  ['startGoalCross', 'start.goalCross'],
+  ['howToPlayBtn', 'howTo.btn'],
+  ['pauseHowToPlayBtn', 'howTo.btn'],
+  ['howToPlayTitle', 'howTo.title'],
+  ['howToControlsTitle', 'howTo.controls'],
+  ['howToDangersTitle', 'howTo.dangers'],
+  ['howToPickupsTitle', 'howTo.pickups'],
+  ['howToExtrasTitle', 'howTo.extras'],
+  ['howToPlayCloseBtn', 'howTo.closeBtn'],
   ['installAppBtn', 'start.installBtn'],
   ['difficultyLabelText', 'difficulty.label'],
   ['difficultyEasy', 'difficulty.easy'],
@@ -1036,9 +1112,17 @@ function applyTranslations() {
     i18nSetText(`roadmapDesc${index + 1}`, tr(descKey));
   });
 
-  // Rule cards (HTML so the <strong>/<b> markup survives).
-  const rules = I18N_RULES[currentLanguage] || I18N_RULES.en;
-  rules.forEach((html, index) => i18nSetHtml(`rule${index + 1}`, html));
+  // How to Play panel (the controls are HTML so their <kbd> keycaps survive).
+  const howTo = I18N_HOW_TO[currentLanguage] || I18N_HOW_TO.en;
+  for (const [id, [name, keyboard, touch]] of Object.entries(howTo.controls)) {
+    i18nSetText(`howToControl-${id}`, name);
+    i18nSetHtml(`howToKeys-${id}`, keyboard);
+    i18nSetHtml(`howToTouch-${id}`, touch);
+  }
+  for (const [id, [title, text]] of Object.entries(howTo.cards)) {
+    i18nSetText(`howToTitle-${id}`, title);
+    i18nSetText(`howToText-${id}`, text);
+  }
 
   // Attributes.
   i18nSetAttr('gameCanvas', 'aria-label', tr('canvas.ariaLabel'));
