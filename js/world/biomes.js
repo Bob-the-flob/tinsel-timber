@@ -6,6 +6,7 @@
     const SEEDED_BIOME_EXTRA_LENGTH = 2800;
     const BIOME_BLEND = 520; // width of the background blend zone around each border
     const HILL_TOP_OFFSET = 220; // height of the Home Stretch final hill plateau
+    const SKYLINE_PARALLAX = 0.35; // share of the camera's movement the background buildings keep up with
 
     const BIOMES = Object.freeze([
       Object.freeze({

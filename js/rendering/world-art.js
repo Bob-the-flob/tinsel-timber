@@ -53,17 +53,22 @@
     // --- Warm lit windows that notice you passing ---------------------------
     // A few apartment windows in the parallax skyline hold tiny, quiet stories:
     // someone wrapping presents, a cat on the sill, curtains parting to watch
-    // you go by, a kid spotting the tree and waving. These are pure background
-    // life — the pose is a pure function of the story's seeded phase, the
-    // global clock and the carriers' distance from the window, so there is no
-    // per-window state to update, no hitbox, no collectible and no popup. The
-    // window notices you by distance alone: as it approaches on screen its
-    // resident looks up / opens the curtains / starts waving, peaks as you
-    // pass beneath, then settles back to ordinary life behind you.
+    // you go by, a kid spotting the tree and waving, a heart drawn in the frost,
+    // a dog at the glass, a tree being decorated, a couple slow-dancing, a tray
+    // of gingerbread coming out of the oven. These are pure background life —
+    // the pose is a pure function of the story's seeded phase, the global clock
+    // and the carriers' distance from the window, so there is no per-window
+    // state to update, no hitbox, no collectible and no popup. The window
+    // notices you by distance alone: as it approaches on screen its resident
+    // looks up / opens the curtains / starts waving, peaks as you pass beneath,
+    // then settles back to ordinary life behind you.
     const WINDOW_STORY_NOTICE_FAR = 430;
     const WINDOW_STORY_NOTICE_NEAR = 180;
     const WINDOW_STORY_EXCITED_FAR = 280;
     const WINDOW_STORY_EXCITED_NEAR = 90;
+    const WINDOW_STORY_APPROACH_FAR = 560;
+    // How fast a window slides by at a full walk, in pixels a second.
+    const WINDOW_STORY_PACE = MOVE_SPEED * (1 - SKYLINE_PARALLAX);
 
     // Smoothed 0..1 envelope that rises as |distance| falls from far to near.
     function windowStoryFalloff(distance, far, near) {
@@ -76,6 +81,248 @@
       return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u) };
     }
 
+    // Where a repeating routine has got to: `u` runs 0..1 and `loop` counts how
+    // often it has come round. Every routine below finishes a loop in the pose
+    // it started from, so the join never shows.
+    function windowStoryCycle(t, offset, period) {
+      const total = (t + offset) / period;
+      const loop = Math.floor(total);
+      return { u: total - loop, loop };
+    }
+
+    // The two paths a hand follows on the frosted pane, in pane pixels (the
+    // window is 21×29): a widening spiral that rubs a round patch clear, and
+    // the heart, traced from its dip round the right lobe to the tip and back.
+    function windowWipePoint(q) {
+      const angle = -Math.PI / 2 + q * Math.PI * 4.4;
+      const radius = 4.6 * Math.min(1, 0.14 + q * 1.9);
+      return { x: 10.5 + Math.cos(angle) * radius, y: 19.8 + Math.sin(angle) * radius };
+    }
+
+    function windowHeartPoint(q) {
+      const a = q * Math.PI * 2;
+      return {
+        x: 10.5 + 4.96 * Math.sin(a) ** 3,
+        y: 7.5 - 0.29 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))
+      };
+    }
+
+    // One telling of the frost-heart story, read off any 0..1 clock: the hand
+    // comes up, rubs, moves across, draws, and ends up at `finish`. `beats` are
+    // the moments each of those five steps hands over to the next.
+    function windowHeartScript(clock, beats, start, finish) {
+      const [rub, lift, draw, close, done] = beats;
+      const wipe = band(clock, rub, lift);
+      const heart = band(clock, draw, close);
+      const crossed = smoothBand(clock, lift, draw);
+      const finished = smoothBand(clock, close, done);
+      let hand = windowStoryLerpPoint(start, windowWipePoint(wipe), smoothBand(clock, rub - 0.07, rub));
+      hand = windowStoryLerpPoint(hand, windowHeartPoint(heart), crossed);
+      hand = windowStoryLerpPoint(hand, finish, finished);
+      const rubbing = smoothBand(clock, rub - 0.03, rub + 0.02) - crossed;
+      return { wipe, heart, hand, rubbing, pointing: crossed - finished };
+    }
+
+    // Frost heart. Left alone, the story comes round on its own clock and the
+    // frost creeps back over it. As you walk up they breathe on the glass and
+    // tell it again just for you, a beat at a time with your approach, ending
+    // on a face in the cleared patch and a wave. Once you are past, the drawing
+    // stays put and frosts over behind you rather than un-drawing itself.
+    function poseHeartWindow(pose, story, t, d) {
+      const passed = d > 0;
+      const near = pose.approach;
+      const below = { x: 16.5, y: 33 };
+      pose.waveAngle = Math.sin(t * 8.5 + pose.phase) * 0.55;
+      const waving = { x: 15 + pose.waveAngle * 3.2, y: 17.4 + Math.abs(pose.waveAngle) * 1.2 };
+
+      const { u } = windowStoryCycle(t, pose.phase, story.period > 0 ? story.period : 10);
+      const alone = windowHeartScript(u, [0.1, 0.28, 0.33, 0.57, 0.64], below, below);
+      const peek = smoothBand(u, 0.6, 0.69) * (1 - smoothBand(u, 0.85, 0.94));
+      const refrost = smoothBand(u, 0.87, 0.98);
+
+      const forYou = passed
+        ? { wipe: 1, heart: 1, pointing: 0, rubbing: 0,
+          hand: windowStoryLerpPoint(below, waving, smoothBand(near, 0.45, 0.75)) }
+        : windowHeartScript(near, [0.12, 0.36, 0.44, 0.8, 0.92], below, waving);
+      const attention = smoothBand(near, 0, passed ? 0.5 : 0.12);
+      // Arriving, their own drawing mists over to make room for yours; leaving,
+      // yours frosts over and uncovers however far they have got without you.
+      const covered = passed ? smoothBand(near, 0.7, 0.95) : attention;
+      pose.marks = [
+        { wipe: alone.wipe, heart: alone.heart, clear: (1 - refrost) * (1 - covered) },
+        { wipe: forYou.wipe, heart: forYou.heart, clear: passed ? attention : 1 }
+      ];
+      pose.breath = pulse(u, 0, 0.05, 0.15) * (1 - attention)
+        + (passed ? 0 : pulse(near, 0, 0.08, 0.22));
+      // Small circles while rubbing and a wavering wrist while drawing, so the
+      // hand is never frozen to the glass if you stop to watch.
+      const rubbing = lerp(alone.rubbing, forYou.rubbing, attention);
+      const hand = windowStoryLerpPoint(alone.hand, forYou.hand, attention);
+      pose.hand = {
+        x: hand.x + Math.cos(t * 12 + pose.phase) * 0.8 * rubbing,
+        y: hand.y + Math.sin(t * 12 + pose.phase) * 0.8 * rubbing
+      };
+      pose.pointing = lerp(alone.pointing, forYou.pointing, attention);
+      pose.waver = Math.sin(t * 3.6 + pose.phase) * pose.pointing;
+      pose.face = passed
+        ? Math.max(peek, smoothBand(near, 0.15, 0.5))
+        : Math.max(peek * (1 - attention), smoothBand(near, 0.76, 0.97));
+      pose.wave = passed ? smoothBand(near, 0.45, 0.75) : smoothBand(near, 0.82, 0.93);
+      pose.nod = Math.sin(t * 1.9 + pose.phase);
+      const { u: blink } = windowStoryCycle(t, pose.phase * 1.3, 3.1);
+      pose.blink = pulse(blink, 0.92, 0.96, 1);
+    }
+
+    // Dog at the glass. Alone it sits and thumps its tail on the sill; then the
+    // ears go up, it starts barking, crouches and springs up to plant both paws
+    // on the pane with its tail going frantic. Walking on runs that backwards,
+    // which turns the crouch before the jump into the squash of the landing.
+    function poseDogWindow(pose, story, t) {
+      const near = pose.approach;
+      const keen = smoothBand(near, 0.42, 0.66);
+      // Each thump lifts slowly and smacks down fast: three, then a breather.
+      // The tip of the tail runs a moment behind the root, which gives the whip.
+      const { u: beat } = windowStoryCycle(t, pose.phase, 2.6);
+      const lift = at => pulse(at, 0.04, 0.13, 0.17) + pulse(at, 0.2, 0.29, 0.33) + pulse(at, 0.36, 0.45, 0.49);
+      pose.thump = lift(beat) * (1 - keen);
+      pose.thumpTip = lift(beat - 0.022) * (1 - keen);
+      pose.thud = (pulse(beat, 0.165, 0.19, 0.25) + pulse(beat, 0.325, 0.35, 0.41)
+        + pulse(beat, 0.485, 0.51, 0.57)) * (1 - keen);
+      pose.wag = Math.sin(t * 20 + pose.phase) * keen;
+      pose.wagTip = Math.sin(t * 20 + pose.phase - 0.8) * keen;
+      pose.ears = smoothBand(near, 0.03, 0.2);
+      // Woof-woof, breath, woof-woof.
+      const { u: bark } = windowStoryCycle(t, pose.phase * 0.7, 1.15);
+      pose.jaw = (pulse(bark, 0, 0.07, 0.21) + pulse(bark, 0.27, 0.34, 0.48)) * smoothBand(near, 0.14, 0.28);
+      pose.crouch = pulse(near, 0.4, 0.5, 0.6);
+      pose.rear = smoothBand(near, 0.5, 0.7) + 0.1 * pulse(near, 0.62, 0.74, 0.9);
+      pose.scrabble = Math.sin(t * 9 + pose.phase) * clamp01(pose.rear);
+      // Every so often a sitting dog tips its head at something in the street.
+      const { u: ponder } = windowStoryCycle(t, pose.phase * 1.9, 5.3);
+      pose.headTilt = pulse(ponder, 0.5, 0.6, 0.86) * 0.3 * (1 - keen) + pose.look * 0.08;
+      const { u: blink } = windowStoryCycle(t, pose.phase * 1.4, 3.7);
+      pose.blink = pulse(blink, 0.9, 0.95, 1);
+    }
+
+    // Where baubles hang on the tree being decorated and where its lights sit,
+    // in pane pixels. Every turn swaps the bauble on the next branch along for
+    // one in a new colour, so the tree is never finished and never fills up.
+    const WINDOW_TREE_SPOTS = [
+      { x: 10.4, y: 22.4 }, { x: 8.9, y: 13 }, { x: 4.6, y: 21.8 }, { x: 9.7, y: 17.5 }, { x: 5.6, y: 16.8 }
+    ];
+    const WINDOW_TREE_LIGHTS = [[6.4, 11.4], [8, 15.6], [5.2, 19.4], [7.2, 20.8], [11, 19.4], [3.4, 24.2], [7.4, 24.4]];
+    const WINDOW_TREE_BAUBLES = ['#ef4444', '#fbbf24', '#60a5fa', '#f472b6', '#f8fafc'];
+    function windowTreeBauble(turn) {
+      const count = WINDOW_TREE_BAUBLES.length;
+      return WINDOW_TREE_BAUBLES[(((turn + Math.floor(turn / count)) % count) + count) % count];
+    }
+
+    // Decorating the tree: fetch a bauble, step in and stretch up to hang it,
+    // fuss with the topper until it stops wobbling, then step back with hands on
+    // hips. The notice comes in two stages — they turn round and see your tree,
+    // then point it out to somebody who leans in for a look.
+    function poseTreeWindow(pose, story, t, d) {
+      const near = pose.approach;
+      const busy = 1 - smoothBand(near, 0.02, 0.2);
+      // The routine runs on a clock that waits for as long as you take to walk
+      // by, so no bauble gets hung while they are turned to you, and afterwards
+      // they go straight back to whatever they were in the middle of. (Stop and
+      // stare instead, and the most you can catch is one changing colour.)
+      const watching = lerp(WINDOW_STORY_APPROACH_FAR, WINDOW_STORY_EXCITED_NEAR, 0.2);
+      const waited = clamp01((d + watching) / (2 * watching)) * 2 * watching / WINDOW_STORY_PACE;
+      const { u, loop } = windowStoryCycle(t - waited, pose.phase, story.period > 0 ? story.period : 10);
+      const count = WINDOW_TREE_SPOTS.length;
+      pose.loop = loop;
+      pose.spot = ((loop % count) + count) % count;
+
+      pose.step = lerp(0.5, 1 - smoothBand(u, 0.09, 0.19) + smoothBand(u, 0.7, 0.8), busy);
+      pose.hop = (pulse(u, 0.09, 0.14, 0.19) + pulse(u, 0.7, 0.75, 0.8)) * busy;
+      const hip = { x: 13 + pose.step * 0.6, y: 20.6 };
+      let hand = windowStoryLerpPoint(hip, { x: 12.6, y: 25.6 }, smoothBand(u, 0.01, 0.08));
+      hand = windowStoryLerpPoint(hand, WINDOW_TREE_SPOTS[pose.spot], smoothBand(u, 0.12, 0.25));
+      hand = windowStoryLerpPoint(hand, { x: 11.8, y: 19 }, smoothBand(u, 0.33, 0.41));
+      hand = windowStoryLerpPoint(hand, { x: 8.8, y: 7.6 }, smoothBand(u, 0.43, 0.53));
+      hand = windowStoryLerpPoint(hand, hip, smoothBand(u, 0.67, 0.78));
+
+      pose.carrying = smoothBand(u, 0.07, 0.1) * (1 - smoothBand(u, 0.28, 0.3)) * busy;
+      pose.hung = smoothBand(u, 0.27, 0.3);
+      pose.settled = Math.max(smoothBand(u, 0.5, 0.7), 1 - busy);
+      pose.swing = Math.sin((u - 0.29) * 95) * 0.6 * pulse(u, 0.28, 0.31, 0.52) * busy;
+      pose.topperTilt = Math.sin((u - 0.51) * 88) * 0.45
+        * smoothBand(u, 0.51, 0.54) * (1 - smoothBand(u, 0.63, 0.82)) * busy;
+      pose.hips = (1 - smoothBand(u, 0, 0.07) + smoothBand(u, 0.72, 0.8)) * busy;
+      pose.stretch = (smoothBand(u, 0.13, 0.25) * (1 - smoothBand(u, 0.33, 0.41)) * 0.6
+        + smoothBand(u, 0.43, 0.53) * (1 - smoothBand(u, 0.65, 0.75))) * busy;
+      pose.stoop = pulse(u, 0.01, 0.08, 0.16) * busy;
+      // Admiring the tree or watching for yours, they rock from side to side.
+      pose.admire = Math.sin(t * 2.3 + pose.phase) * Math.max(pose.hips, 1 - busy);
+
+      // Stage one: turn to the window. Stage two: a glance across, a pointing
+      // arm that follows you along the street, and company at the other side.
+      // Once you are past, they step across and point after you with the other.
+      const glance = pulse(near, 0.42, 0.56, 0.76);
+      pose.point = smoothBand(near, 0.46, 0.68);
+      pose.pointAfter = pose.point * smoothBand(d, 15, 110);
+      pose.turn = lerp(-1.95, 0, smoothBand(near, 0.06, 0.32)) - glance * 0.95 + pose.pointAfter * 0.45;
+      pose.step -= pose.pointAfter * 1.1;
+      pose.jab = Math.sin(t * 7.5 + pose.phase) * pose.point;
+      pose.friend = smoothBand(near, 0.52, 0.76) + 0.12 * pulse(near, 0.66, 0.8, 0.96);
+      pose.friendBob = Math.abs(Math.sin(t * 4.2 + pose.phase)) * pose.point;
+      hand = windowStoryLerpPoint({ x: 12 + pose.step * 1.5, y: 20.4 }, hand, busy);
+      pose.hand = windowStoryLerpPoint(hand, {
+        x: 8.6 + pose.look * 5 + pose.jab * 0.5,
+        y: 21.8 - Math.abs(pose.look) * 0.8 + pose.jab * 0.4
+      }, pose.point - pose.pointAfter);
+    }
+
+    // Slow dance: a couple swaying in hold. As you pass, the joined hands sweep
+    // up and one of them twirls underneath. The spin is part your movement and
+    // part the clock, so it turns with you but never freezes if you stop.
+    function poseDancingWindow(pose, story, t, d) {
+      const near = pose.approach;
+      const beat = (t + pose.phase) * Math.PI * 3.2 / (story.period > 0 ? story.period : 6);
+      pose.sway = Math.sin(beat);
+      pose.raise = smoothBand(near, 0.24, 0.54);
+      pose.twirl = smoothBand(near, 0.44, 0.7);
+      pose.spin = (d / 330 + t / 3.1) * Math.PI * 2;
+      // In hold they face each other; blending the facing as a direction rather
+      // than an angle lets the twirl start and stop wherever the spin has got to.
+      pose.turn = Math.atan2(
+        lerp(-0.87, Math.sin(pose.spin), pose.twirl),
+        lerp(0.5, Math.cos(pose.spin), pose.twirl));
+    }
+
+    // Baking: a mitt pulls the oven open with a pulse of heat, a steaming tray
+    // comes out for a sniff and goes back in for a few more minutes. Spotting
+    // you, they fetch it out for good and hold the best gingerbread figure right
+    // up to the glass. Both routines run at once and whichever is further along
+    // wins, so a tray that is already out stays out.
+    function poseBakingWindow(pose, story, t) {
+      const near = pose.approach;
+      const { u } = windowStoryCycle(t, pose.phase, story.period > 0 ? story.period : 10);
+      const showing = smoothBand(near, 0.24, 0.32);
+      const open = smoothBand(u, 0.13, 0.2) * (1 - smoothBand(u, 0.82, 0.89));
+      const out = smoothBand(u, 0.27, 0.39) * (1 - smoothBand(u, 0.66, 0.76));
+      pose.door = Math.max(open, smoothBand(near, 0.11, 0.24));
+      pose.tray = Math.max(out, smoothBand(near, 0.32, 0.5));
+      pose.hold = Math.max(smoothBand(u, 0.2, 0.26) * (1 - smoothBand(u, 0.77, 0.81)), showing);
+      pose.grip = Math.max(
+        smoothBand(u, 0.06, 0.12) * (1 - smoothBand(u, 0.2, 0.25))
+          + smoothBand(u, 0.78, 0.82) * (1 - smoothBand(u, 0.89, 0.95)),
+        smoothBand(near, 0, 0.11) * (1 - open)) * (1 - showing);
+      pose.bend = Math.max(
+        smoothBand(u, 0.06, 0.13) * (1 - smoothBand(u, 0.3, 0.4))
+          + smoothBand(u, 0.65, 0.75) * (1 - smoothBand(u, 0.88, 0.96)),
+        smoothBand(near, 0, 0.13) * (1 - out)) * (1 - smoothBand(near, 0.36, 0.5));
+      const burst = Math.max(pulse(u, 0.13, 0.2, 0.36), pulse(near, 0.11, 0.23, 0.5) * (1 - open));
+      pose.glow = clamp01(pose.door * (0.62 + 0.06 * Math.sin(t * 9 + pose.phase)) + 0.45 * burst);
+      pose.sniff = pulse(u, 0.4, 0.5, 0.64) * (1 - smoothBand(near, 0.2, 0.4));
+      pose.offer = smoothBand(near, 0.53, 0.76) + 0.07 * pulse(near, 0.66, 0.81, 0.98);
+      pose.wiggle = Math.sin(t * 6.5 + pose.phase) * clamp01(pose.offer);
+      pose.bob = Math.sin(t * 2.8 + pose.phase) * (1 - pose.bend);
+      pose.turn = lerp(0.95, 0, smoothBand(near, 0.42, 0.62)) - pose.sniff * 0.3;
+    }
+
     function evaluateWindowStory(story, distance, time) {
       const t = Number.isFinite(time) ? time : globalTime;
       const d = Number.isFinite(distance) ? distance : 9999;
@@ -86,11 +333,17 @@
       // facing the room once they have passed out of noticing range.
       const signedLook = Math.max(-1, Math.min(1, d / 300)) * notice;
       const look = signedLook === 0 ? 0 : signedLook;
+      // An even 0..1 run-up to being underneath: the scenes that react in
+      // several beats time them off this, starting early enough (about two and a
+      // half seconds out at full pace) that no beat has to be rushed.
+      const approach = clamp01((WINDOW_STORY_APPROACH_FAR - Math.abs(d))
+        / (WINDOW_STORY_APPROACH_FAR - WINDOW_STORY_EXCITED_NEAR));
       const pose = {
         kind: story ? story.kind : null,
         phase,
         notice,
         excited,
+        approach,
         look,
         // wrapping
         cycle: 0, loop: 0, sheetIn: 1, flapL: 0, flapR: 0, tape: 0,
@@ -197,6 +450,11 @@
           pose.headDown = 1 - notice;
           break;
         }
+        case 'heart': poseHeartWindow(pose, story, t, d); break;
+        case 'dog': poseDogWindow(pose, story, t); break;
+        case 'tree': poseTreeWindow(pose, story, t, d); break;
+        case 'dancing': poseDancingWindow(pose, story, t, d); break;
+        case 'baking': poseBakingWindow(pose, story, t); break;
         default:
           break;
       }
@@ -777,6 +1035,715 @@
       c.restore();
     }
 
+    // --- Drawing kit for the busier windows. These scenes are laid out in pane
+    // pixels (21 wide, 29 tall) and scaled to whatever size they are drawn at.
+    function windowOval(c, x, y, rx, ry, color, rotation = 0) {
+      c.fillStyle = color;
+      c.beginPath();
+      c.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // A sleeve or a leg: one soft stroke that bows out by `bend` at the joint.
+    function windowLimb(c, a, b, bend, width, color) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const reach = Math.hypot(dx, dy) || 1;
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(a.x, a.y);
+      c.quadraticCurveTo(
+        (a.x + b.x) / 2 - (dy / reach) * bend * 2,
+        (a.y + b.y) / 2 + (dx / reach) * bend * 2,
+        b.x, b.y);
+      c.stroke();
+    }
+
+    // A hand held to the glass, centred on its palm — or, as `point` rises to 1,
+    // folded down to an index finger whose tip is at (x, y).
+    function windowHand(c, x, y, angle, point, skin) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+      const palm = { x: 0.8 * point, y: 2.6 * point };
+      windowOval(c, palm.x, palm.y, 1.6, 1.6, skin);
+      c.strokeStyle = skin;
+      c.lineCap = 'round';
+      c.lineWidth = 1.05;
+      c.beginPath();
+      c.moveTo(palm.x, palm.y);
+      c.lineTo(lerp(-0.5, 0, point), lerp(-2.9, 0, point));
+      for (const [spread, length] of [[-1.3, 2.4], [0.2, 2.8], [0.6, 2.5]]) {
+        c.moveTo(palm.x, palm.y);
+        c.lineTo(palm.x + Math.sin(spread) * length * (1 - point), palm.y - Math.cos(spread) * length * (1 - point));
+      }
+      c.stroke();
+      c.restore();
+    }
+
+    // A resident's head. `turn` is the way it faces in radians: 0 looks out of
+    // the window, ±1.57 is in profile and beyond that there is only hair to see.
+    function windowHead(c, x, y, r, { skin, hair, turn = 0, tilt = 0, gaze = 0, blink = 0, smile = 0, bun = false }) {
+      const facing = Math.cos(turn);
+      const side = Math.sin(turn);
+      c.save();
+      c.translate(x, y);
+      c.rotate(tilt);
+      if (bun) windowOval(c, -side * r * 0.85, -r * 0.95, r * 0.42, r * 0.42, hair);
+      windowOval(c, 0, 0, r, r, hair);
+      if (facing > -0.4) {
+        const faceX = side * r * lerp(1.5, 0.72, clamp01((facing + 0.4) / 0.6));
+        c.save();
+        c.beginPath();
+        c.arc(0, 0, r, 0, Math.PI * 2);
+        c.clip();
+        windowOval(c, faceX, r * 0.3, r * (0.42 + 0.44 * Math.max(0, facing)), r * 0.84, skin);
+        if (facing > 0.2) {
+          c.strokeStyle = '#2a1506';
+          c.fillStyle = '#2a1506';
+          c.lineWidth = r * 0.17;
+          c.lineCap = 'round';
+          for (const eye of [-1, 1]) {
+            const ex = faceX + eye * r * 0.36 * facing + gaze * r * 0.2;
+            c.beginPath();
+            if (blink > 0.5) {
+              c.moveTo(ex - r * 0.16, r * 0.14);
+              c.lineTo(ex + r * 0.16, r * 0.14);
+              c.stroke();
+            } else {
+              c.arc(ex, r * 0.12, r * 0.17, 0, Math.PI * 2);
+              c.fill();
+            }
+          }
+          if (smile > 0.05) {
+            c.globalAlpha = Math.min(1, smile);
+            c.beginPath();
+            c.arc(faceX + gaze * r * 0.16, r * 0.42, r * 0.3, 0.25, Math.PI - 0.25);
+            c.stroke();
+          }
+        }
+        c.restore();
+      }
+      c.restore();
+    }
+
+    function drawHeartWindow(c, w, h, pose, story) {
+      const v = (story && story.variant) || 0;
+      const jumper = ['#b91c1c', '#0f766e', '#7e22ce', '#1d4ed8', '#c2410c'][v % 5];
+      const hair = ['#33200f', '#1c1917', '#7c3a12', '#4a2c17', '#57534e'][v % 5];
+      const skin = ['#eec39b', '#8d5a34', '#f0c8a4', '#c68a56', '#e3b083'][v % 5];
+      c.save();
+      c.scale(w / 21, h / 29);
+
+      // The lamplit room goes down under a coat of frost, and again under
+      // however much frost is left wherever the glass has been rubbed.
+      const headX = 8.4 + pose.look * 1.1 + pose.nod * 0.5;
+      const headY = lerp(33, 20.4, pose.face);
+      const paintRoom = frost => {
+        const lamp = c.createRadialGradient(10.5, 18, 2, 10.5, 18, 15);
+        lamp.addColorStop(0, '#fff6cf');
+        lamp.addColorStop(1, '#fbbf24');
+        c.fillStyle = lamp;
+        c.fillRect(0, 0, 21, 29);
+        windowOval(c, headX + 0.3, headY + 7.6, 5.4, 4.8, jumper);
+        windowHead(c, headX, headY, 3.6, {
+          skin, hair, gaze: pose.look, smile: pose.face, blink: pose.blink, bun: v % 2 === 0,
+          tilt: pose.look * 0.12 + pose.nod * 0.1 + pose.waveAngle * pose.wave * 0.16
+        });
+        windowLimb(c, { x: 16.2, y: 31 }, pose.hand, 0.9 + pose.waver * 0.5, 2.4, jumper);
+        c.fillStyle = `rgba(176, 212, 238, ${(0.88 * frost).toFixed(3)})`;
+        c.fillRect(0, 0, 21, 29);
+      };
+      paintRoom(1);
+      // The clearest patch goes on last, so it wins wherever the two overlap.
+      const marks = pose.marks.slice().sort((a, b) => a.clear - b.clear);
+      for (const mark of marks) {
+        if (mark.clear < 0.01 || mark.wipe === 0) continue;
+        const palm = 2.8 * Math.min(1, mark.wipe * 8);
+        c.save();
+        c.beginPath();
+        for (let i = 0; i <= 28; i++) {
+          const dab = windowWipePoint(Math.min(mark.wipe, i / 28));
+          c.moveTo(dab.x + palm, dab.y);
+          c.arc(dab.x, dab.y, palm, 0, Math.PI * 2);
+          if (i / 28 >= mark.wipe) break;
+        }
+        c.clip();
+        paintRoom(1 - mark.clear);
+        c.restore();
+      }
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      for (const mark of marks) {
+        if (mark.clear < 0.01 || mark.heart === 0) continue;
+        c.globalAlpha = mark.clear;
+        c.beginPath();
+        for (let i = 0; i <= 36; i++) {
+          const p = windowHeartPoint(Math.min(mark.heart, i / 36));
+          if (i === 0) c.moveTo(p.x, p.y); else c.lineTo(p.x, p.y);
+          if (i / 36 >= mark.heart) break;
+        }
+        c.strokeStyle = '#f59e0b';
+        c.lineWidth = 2.2;
+        c.stroke();
+        c.strokeStyle = '#fff3c4';
+        c.lineWidth = 1.2;
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+
+      // A breath on the glass before the rubbing starts.
+      if (pose.breath > 0.01) {
+        const spread = 4 + pose.breath * 6;
+        const mist = c.createRadialGradient(10.5, 19, 0, 10.5, 19, spread);
+        mist.addColorStop(0, `rgba(255, 255, 255, ${(pose.breath * 0.8).toFixed(3)})`);
+        mist.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        c.fillStyle = mist;
+        c.fillRect(0, 0, 21, 29);
+      }
+
+      // The hand itself is up against the glass, so it stays crisp throughout.
+      windowHand(c, pose.hand.x, pose.hand.y,
+        0.1 + pose.waveAngle * pose.wave + pose.waver * 0.16, pose.pointing, skin);
+      c.restore();
+    }
+
+    function drawDogWindow(c, w, h, pose, story) {
+      const v = (story && story.variant) || 0;
+      const { coat, pale, ear, eye } = [
+        { coat: '#6b3a16', pale: '#dda15e', ear: '#43220b', eye: '#fde68a' },
+        { coat: '#b4652a', pale: '#f8dcae', ear: '#8a4516', eye: '#1c0f06' },
+        { coat: '#3f4552', pale: '#cbd5e1', ear: '#262a33', eye: '#fde68a' },
+        { coat: '#8a4b1c', pale: '#fff7ed', ear: '#3b1d0b', eye: '#1c0f06' },
+        { coat: '#2b211c', pale: '#c07a3a', ear: '#17110e', eye: '#fde68a' }
+      ][v % 5];
+      const up = clamp01(pose.rear);
+      const cx = lerp(9, 10.5, up);
+      c.save();
+      c.scale(w / 21, h / 29);
+
+      // A stocking hung in the corner, and a cushion along the sill.
+      c.fillStyle = '#b91c1c';
+      c.beginPath();
+      c.roundRect(16.4, 2.9, 2.2, 4.2, 0.7);
+      c.fill();
+      windowOval(c, 16.7, 7, 1.7, 1.1, '#b91c1c');
+      c.fillStyle = '#fff7ed';
+      c.fillRect(16, 2.2, 3, 1.3);
+      c.fillStyle = ['#134e4a', '#7f1d1d', '#581c87'][v % 3];
+      c.beginPath();
+      c.roundRect(0.8, 26, 19.4, 4, 1.6);
+      c.fill();
+
+      // Tail: out along the sill and thumping, or up and sweeping both sides.
+      const tail = { x: lerp(cx + 3, cx, up), y: lerp(25.4, 24.6, up) };
+      const rootAngle = lerp(0.05 - pose.thump * 0.75, -Math.PI / 2 + pose.wag * 1.1, up);
+      const tipAngle = lerp(0.02 - pose.thumpTip * 1.35, -Math.PI / 2 + pose.wagTip * 1.7, up);
+      const tailMid = { x: tail.x + Math.cos(rootAngle) * 4.2, y: tail.y + Math.sin(rootAngle) * 4.2 };
+      c.strokeStyle = coat;
+      c.lineWidth = 2.2;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(tail.x, tail.y);
+      c.quadraticCurveTo(tailMid.x, tailMid.y,
+        tailMid.x + Math.cos(tipAngle) * 3.6, tailMid.y + Math.sin(tipAngle) * 3.6);
+      c.stroke();
+      if (pose.thud > 0.02) {
+        c.globalAlpha = pose.thud;
+        c.strokeStyle = '#7c2d12';
+        c.lineWidth = 0.8;
+        c.beginPath();
+        for (const [mx, my] of [[-1.6, -3.4], [0.6, -4], [2.6, -3.2]]) {
+          c.moveTo(16.4 + mx * 0.8, 25 + my * 0.75);
+          c.lineTo(16.4 + mx * (1 + pose.thud * 0.35), 25 + my * (1 + pose.thud * 0.35));
+        }
+        c.stroke();
+        c.globalAlpha = 1;
+      }
+
+      // Haunches and body, dipping for the spring and stretching on the way up.
+      for (const side of [-1, 1]) {
+        windowOval(c, cx + side * lerp(4, 2.8, up), 25.2, lerp(2.9, 2.1, up), 2.6, coat);
+      }
+      const bodyY = lerp(20.8, 18.6, pose.rear) + pose.crouch * 1.5 + pose.thud * 0.25;
+      const bodyRy = lerp(6.3, 8.9, pose.rear) - pose.crouch * 1.3;
+      windowOval(c, cx, bodyY, 4.5 + pose.crouch * 0.8 - up * 0.3, bodyRy, coat);
+      windowOval(c, cx, bodyY - 0.6, 2.4, bodyRy * 0.72, pale);
+
+      // Forelegs: planted on the cushion, then swung up to scrabble at the pane.
+      const swing = Math.sin(up * Math.PI) * 1.3;
+      for (const side of [-1, 1]) {
+        const shoulder = { x: cx + side * 2.6, y: lerp(20, 15, pose.rear) + pose.crouch * 1.2 };
+        const paw = {
+          x: cx + side * (lerp(2.5, 6, up) + swing),
+          y: lerp(26.3, 12.6, pose.rear) + side * pose.scrabble * 1.2
+        };
+        windowLimb(c, shoulder, paw, side * -0.5 * up, 2.2, coat);
+        windowOval(c, paw.x, paw.y, lerp(1.5, 1.9, up), lerp(1.2, 1.9, up), pale);
+        if (up > 0.5) windowOval(c, paw.x, paw.y + 0.35, 0.8, 0.65, ear);
+      }
+
+      // Head, following you along the street and thrown back a little per bark.
+      c.save();
+      c.translate(
+        cx + pose.look * 1.7,
+        lerp(12.8, 8.6, pose.rear) - pose.ears * 0.6 + pose.crouch * 2.1 - pose.jaw * 1.1 + pose.thud * 0.3);
+      c.rotate(pose.headTilt);
+      const muzzleX = pose.look * 1.3;
+      windowOval(c, 0, 0, 3.9, 3.6, coat);
+      for (const side of [-1, 1]) {
+        c.save();
+        c.translate(side * 2.7, -2);
+        c.rotate(-side * lerp(0.25, 2.35, pose.ears) + side * pose.jaw * 0.35);
+        windowOval(c, 0, 2.2, 1.35, 2.7, ear);
+        c.restore();
+      }
+      windowOval(c, muzzleX * 0.4, -1.2, 0.8, 2.2, pale);
+      if (pose.jaw > 0.05) {
+        windowOval(c, muzzleX, 2.6 + pose.jaw * 1.1, 1.9, 0.5 + pose.jaw * 1.6, '#4a0f0f');
+        windowOval(c, muzzleX, 3.1 + pose.jaw * 1.5, 1.1, 0.3 + pose.jaw * 0.8, '#f87171');
+      }
+      windowOval(c, muzzleX, 1.7 - pose.jaw * 0.5, 2.4, 1.6, pale);
+      windowOval(c, muzzleX * 1.15, 0.9 - pose.jaw * 0.5, 1.05, 0.75, '#1c0f06');
+      for (const side of [-1, 1]) {
+        if (pose.blink > 0.5) {
+          c.fillStyle = eye;
+          c.fillRect(side * 1.7 + pose.look * 0.5 - 0.6, -0.8, 1.2, 0.4);
+        } else windowOval(c, side * 1.7 + pose.look * 0.5, -0.7, 0.6, 0.65, eye);
+      }
+      c.restore();
+      c.restore();
+    }
+
+    function drawTreeWindow(c, w, h, pose, story) {
+      const v = (story && story.variant) || 0;
+      const jumper = ['#b91c1c', '#1d4ed8', '#c2410c', '#6d28d9', '#be123c'][v % 5];
+      const trousers = ['#1f2937', '#3f2a1d', '#1e293b', '#292524', '#1f2937'][v % 5];
+      const hair = ['#33200f', '#1c1917', '#7c3a12', '#4a2c17', '#57534e'][v % 5];
+      const skin = ['#d99a68', '#7c4a2d', '#eec39b', '#b9794a', '#e3b083'][v % 5];
+      c.save();
+      c.scale(w / 21, h / 29);
+      c.fillStyle = 'rgba(120, 53, 15, 0.32)';
+      c.fillRect(0, 26, 21, 3);
+
+      // Whoever they call over leans in from behind the tree, bobble hat first.
+      const friendX = lerp(-5, 3.6, pose.friend);
+      const friendY = 12.4 - pose.friendBob * 0.9;
+      windowOval(c, friendX - 0.4, friendY + 6.8, 3.2, 4.8, '#0f766e');
+      windowHead(c, friendX, friendY, 2.6, {
+        skin, hair, gaze: pose.look, smile: pose.friend, tilt: (1 - pose.friend) * -0.5 + 0.08
+      });
+      c.fillStyle = '#dc2626';
+      c.beginPath();
+      c.moveTo(friendX - 2.8, friendY - 0.9);
+      c.quadraticCurveTo(friendX - 1.4, friendY - 5, friendX + 1.6, friendY - 4.4);
+      c.lineTo(friendX + 2.7, friendY - 0.9);
+      c.closePath();
+      c.fill();
+      windowOval(c, friendX + 1.9, friendY - 4.2, 0.9, 0.9, '#fff7ed');
+      c.fillStyle = '#fff7ed';
+      c.fillRect(friendX - 2.9, friendY - 1.7, 5.8, 1.1);
+
+      // The tree: three boughs on a red stand, with lights winking on it.
+      c.fillStyle = '#5b3413';
+      c.fillRect(6.4, 24, 1.6, 3);
+      c.fillStyle = '#991b1b';
+      c.fillRect(4.8, 26, 4.8, 1.8);
+      for (const [top, foot, spread, green] of [
+        [14.4, 25, 5.9, '#14532d'], [10.4, 19.6, 4.6, '#166534'], [7, 14, 3.2, '#15803d']
+      ]) {
+        c.fillStyle = green;
+        c.beginPath();
+        c.moveTo(7.2, top);
+        c.lineTo(7.2 + spread, foot);
+        c.quadraticCurveTo(7.2, foot + 1.5, 7.2 - spread, foot);
+        c.closePath();
+        c.fill();
+      }
+      WINDOW_TREE_LIGHTS.forEach(([lx, ly], i) => {
+        c.globalAlpha = 0.4 + 0.6 * Math.max(0, Math.sin(globalTime * 3 + i * 2.1));
+        windowOval(c, lx, ly, 0.55, 0.55, '#fef08a');
+      });
+      c.globalAlpha = 1;
+
+      // Baubles already up, plus the fresh one swinging where it was hung.
+      const hangBauble = (spot, r, color, swing) => {
+        c.save();
+        c.translate(spot.x, spot.y - 1.2);
+        c.rotate(swing);
+        windowOval(c, 0, 1.2, r, r, color);
+        c.restore();
+      };
+      const spots = WINDOW_TREE_SPOTS.length;
+      WINDOW_TREE_SPOTS.forEach((spot, i) => {
+        const fresh = i === pose.spot;
+        const turn = pose.loop - ((((pose.loop - i) % spots) + spots) % spots);
+        if (!fresh || pose.hung < 1) hangBauble(spot, 1.1, windowTreeBauble(fresh ? turn - spots : turn), 0);
+        if (fresh && pose.hung > 0) {
+          c.globalAlpha = pose.hung;
+          hangBauble(spot, lerp(1.45, 1.1, pose.settled), windowTreeBauble(turn), pose.swing);
+          c.globalAlpha = 1;
+        }
+      });
+      c.save();
+      c.translate(7.2, 7.6);
+      c.rotate(pose.topperTilt);
+      c.translate(0, -1.9);
+      c.fillStyle = '#f59e0b';
+      c.strokeStyle = '#9a3412';
+      c.lineWidth = 0.5;
+      c.beginPath();
+      traceBaubleStar(c, 2.6, 5, 0.46);
+      c.fill();
+      c.stroke();
+      c.restore();
+
+      // The decorator: sinking to fetch a bauble, up on tiptoe and leaning in to
+      // reach, then a step back to take it all in.
+      const footX = 14.4 + pose.step * 1.5;
+      const lean = pose.stretch * 1.8;
+      const lift = pose.stretch * 1.7 + pose.hop * 0.5 - pose.stoop * 3.4;
+      const bodyX = footX - lean * 0.5 + pose.admire * 0.25;
+      const shoulderY = 16.4 - lift;
+      const headX = footX - lean + pose.admire * 0.7;
+      for (const side of [-1, 1]) {
+        windowLimb(c, { x: bodyX + side * 1.1, y: 21.5 - lift * 0.6 },
+          { x: footX + side * (1.2 + pose.hips * 0.4), y: 27.6 - pose.hop * 0.7 }, pose.stoop * side * -1.4, 2, trousers);
+      }
+      c.fillStyle = jumper;
+      c.beginPath();
+      c.moveTo(headX - 2, shoulderY - 1);
+      c.quadraticCurveTo(headX, shoulderY - 2, headX + 2, shoulderY - 1);
+      c.lineTo(bodyX + 2.2, 22.6 - lift * 0.6);
+      c.lineTo(bodyX - 2.2, 22.6 - lift * 0.6);
+      c.closePath();
+      c.fill();
+      windowHead(c, headX - 0.2, shoulderY - 3.9, 2.7, {
+        skin, hair, turn: pose.turn, tilt: pose.admire * 0.16, gaze: pose.look, smile: pose.approach, bun: v % 2 === 1
+      });
+
+      // Far arm: at their side, on the hip with the elbow out, or pointing after
+      // you once you have gone past.
+      const farHand = windowStoryLerpPoint(
+        { x: bodyX + lerp(2.8, 1.7, pose.hips), y: lerp(22, 20.8, pose.hips) - lift * 0.6 },
+        { x: 18.2 + pose.jab * 0.4, y: 18.9 + pose.jab * 0.4 }, pose.pointAfter);
+      windowLimb(c, { x: headX + 1.9, y: shoulderY - 0.2 }, farHand,
+        -lerp(0.4, 2.6, pose.hips) * (1 - pose.pointAfter), 1.7, jumper);
+      windowOval(c, farHand.x, farHand.y, 0.95, 0.95, skin);
+      // Working arm: carries the bauble, steadies the star, points you out.
+      windowLimb(c, { x: headX - 1.8, y: shoulderY - 0.2 }, pose.hand, -lerp(0.4, 2.4, pose.hips), 1.7, jumper);
+      windowOval(c, pose.hand.x, pose.hand.y, 1.05, 1.05, skin);
+      // The bauble comes out of the hand, and the hand closes round it again if
+      // you turn up while they are still carrying it.
+      if (pose.carrying > 0.02) {
+        windowOval(c, pose.hand.x - 0.2, pose.hand.y + 0.8 * pose.carrying,
+          1.45 * pose.carrying, 1.45 * pose.carrying, windowTreeBauble(pose.loop));
+      }
+      c.restore();
+    }
+
+    function drawDancingWindow(c, w, h, pose, story) {
+      const v = (story && story.variant) || 0;
+      const suit = ['#1e1b4b', '#292524', '#3b0764', '#1c1917', '#172554'][v % 5];
+      const dress = ['#be123c', '#0f766e', '#c2410c', '#9d174d', '#6d28d9'][v % 5];
+      const fold = ['#7f0d28', '#0b4a45', '#7c2d12', '#5f0f33', '#431a8f'][v % 5];
+      const [leadHair, partnerHair] = [
+        ['#1c1917', '#5b2c0e'], ['#6b7280', '#33200f'], ['#33200f', '#1c1917'], ['#7c3a12', '#1c1917'], ['#1c1917', '#a16207']
+      ][v % 5];
+      const [leadSkin, partnerSkin] = [
+        ['#d99a68', '#eec39b'], ['#e3b083', '#c68a56'], ['#7c4a2d', '#8d5a34'], ['#eec39b', '#b9794a'], ['#8d5a34', '#e3b083']
+      ][v % 5];
+      const { raise, twirl, sway } = pose;
+      c.save();
+      c.scale(w / 21, h / 29);
+
+      // Lights turned low, one warm pool on the floor, a string of bulbs above.
+      c.fillStyle = 'rgba(124, 45, 18, 0.42)';
+      c.fillRect(0, 0, 21, 29);
+      const pool = c.createRadialGradient(10.5, 15, 1, 10.5, 15, 13);
+      pool.addColorStop(0, 'rgba(255, 236, 170, 0.95)');
+      pool.addColorStop(1, 'rgba(255, 214, 120, 0)');
+      c.fillStyle = pool;
+      c.fillRect(0, 0, 21, 29);
+      c.strokeStyle = '#7c2d12';
+      c.lineWidth = 0.5;
+      c.beginPath();
+      c.moveTo(0, 2.2);
+      c.quadraticCurveTo(5.2, 5.4, 10.5, 2.6);
+      c.quadraticCurveTo(15.8, 5.4, 21, 2.2);
+      c.stroke();
+      [[3, 3.6], [6.6, 3.9], [10.5, 2.8], [14.4, 3.9], [18, 3.6]].forEach(([lx, ly], i) => {
+        c.globalAlpha = 0.6 + 0.4 * Math.sin(globalTime * 1.8 + i * 1.7);
+        windowOval(c, lx, ly + 0.5, 0.75, 0.75, ['#fef9c3', '#fca5a5'][i % 2]);
+      });
+      c.globalAlpha = 1;
+      windowOval(c, 10.5 + sway, 27, 7.5, 1.3, 'rgba(69, 26, 3, 0.35)');
+
+      // Both of them hang off the same sway, so they move as one.
+      if (v % 2 === 1) {
+        c.translate(21, 0);
+        c.scale(-1, 1);
+      }
+      c.translate(10.5 + sway * (1.1 - twirl * 0.6) + twirl * 0.4, 28);
+      c.rotate(sway * (0.075 - twirl * 0.03));
+      c.translate(-10.5, -28 + (1 - Math.abs(sway)) * 0.6);
+      const lead = { x: lerp(7, 6, raise), y: 9.2 };
+      const partner = { x: lerp(11, 13.2, raise), y: lerp(11, 12.2, raise) };
+      // The joined hands swing on an arc round the partner's shoulder: held out
+      // to the side while they sway, straight overhead for the twirl.
+      const arc = lerp(0.08, 0.52, raise) * Math.PI;
+      const reach = lerp(4.6, 8.4, raise);
+      const joined = {
+        x: partner.x + 0.6 + Math.cos(arc) * reach,
+        y: partner.y + 2.8 - Math.sin(arc) * reach + sway * 0.35 * (1 - raise)
+      };
+
+      // Leader: legs shifting weight, jacket, and an arm out to those hands.
+      for (const side of [-1, 1]) {
+        windowLimb(c, { x: lead.x + side * 0.9, y: 20 },
+          { x: lead.x + side * 1.2 - sway * 0.4, y: 27.5 - Math.max(0, side * sway) * 0.9 }, 0, 1.8, suit);
+      }
+      windowLimb(c, { x: lead.x + 1.2, y: lead.y + 4 }, joined, lerp(0.4, 0.8, raise), 1.6, suit);
+      c.fillStyle = suit;
+      c.beginPath();
+      c.roundRect(lead.x - 2.5, lead.y + 2.6, 5, 9.4, 1.8);
+      c.fill();
+
+      // Partner: the free arm sweeps right round with the turn, passing behind
+      // the dress and then in front, with the skirt flaring and folds chasing.
+      const sweepAngle = pose.spin + 0.9;
+      const shoulderHand = { x: lead.x - 0.2, y: lead.y + 3.8 };
+      const freeHand = windowStoryLerpPoint(shoulderHand,
+        { x: partner.x + Math.sin(sweepAngle) * 4.6, y: partner.y + 5.4 }, twirl);
+      const freeArm = () => windowLimb(c, { x: partner.x + lerp(-0.6, Math.sin(sweepAngle), twirl), y: partner.y + 2.9 },
+        freeHand, 0.4, 1.3, partnerSkin);
+      const armBehind = smoothBand(twirl, 0.3, 0.7) * smoothBand(-Math.cos(sweepAngle), 0, 0.3);
+      if (armBehind > 0) freeArm();
+      const waist = lerp(1.7, 1.2 + 0.5 * Math.abs(Math.cos(pose.spin)), twirl);
+      const hem = 3 + twirl * 1.9;
+      const hemY = 26.4 - twirl * 1.2;
+      const drift = -sway * 0.5 * (1 - twirl) + Math.sin(pose.spin * 2) * 0.4 * twirl;
+      for (const side of [-0.65, 0.65]) {
+        windowLimb(c, { x: partner.x + side, y: 25 }, { x: partner.x + side * 1.1, y: 27.6 }, 0, 0.9, partnerSkin);
+      }
+      const traceDress = () => {
+        c.beginPath();
+        c.moveTo(partner.x - waist, partner.y + 2.4);
+        c.lineTo(partner.x - waist * 0.85, partner.y + 6.6);
+        c.quadraticCurveTo(partner.x - hem * 0.7 + drift, hemY - 3.6, partner.x - hem + drift, hemY);
+        c.quadraticCurveTo(partner.x + drift, hemY + 1.6, partner.x + hem + drift, hemY);
+        c.quadraticCurveTo(partner.x + hem * 0.7 + drift, hemY - 3.6, partner.x + waist * 0.85, partner.y + 6.6);
+        c.lineTo(partner.x + waist, partner.y + 2.4);
+        c.closePath();
+      };
+      traceDress();
+      c.fillStyle = dress;
+      c.fill();
+      c.save();
+      traceDress();
+      c.clip();
+      c.strokeStyle = fold;
+      c.lineWidth = 1.1;
+      for (let i = 0; i < 4; i++) {
+        const angle = pose.spin + i * Math.PI / 2;
+        const across = Math.sin(angle);
+        c.globalAlpha = clamp01(Math.cos(angle) * 3) * (0.3 + 0.6 * twirl);
+        c.beginPath();
+        c.moveTo(partner.x + across * waist * 0.7, partner.y + 6.6);
+        c.quadraticCurveTo(partner.x + across * hem * 0.6 + drift, hemY - 3, partner.x + across * hem + drift, hemY + 1.5);
+        c.stroke();
+      }
+      c.restore();
+
+      // Leader's other arm: round the waist in hold, hanging for the twirl.
+      windowLimb(c, { x: lead.x + lerp(1.2, -1.7, raise), y: lead.y + 4.2 },
+        { x: lerp(partner.x + 1, lead.x - 2.2, raise), y: lerp(partner.y + 6, lead.y + 10, raise) },
+        lerp(0.7, 0.5, raise), 1.6, suit);
+
+      windowHead(c, lead.x + 0.4, lead.y, 2.4, { skin: leadSkin, hair: leadHair, turn: 1.05, tilt: 0.12 });
+      // Long hair hangs down the back, then flies out behind the turn.
+      windowLimb(c, { x: partner.x, y: partner.y - 0.6 }, {
+        x: partner.x + lerp(1.7, Math.sin(pose.spin + 2.4) * 2.6, twirl),
+        y: partner.y + lerp(3.6, 1.8, twirl)
+      }, 0.4, 1.8, partnerHair);
+      windowHead(c, partner.x, partner.y, 2.2, { skin: partnerSkin, hair: partnerHair, turn: pose.turn });
+      c.globalAlpha = 1 - armBehind;
+      freeArm();
+      c.globalAlpha = 1;
+      windowLimb(c, { x: partner.x + waist * 0.5, y: partner.y + 2.9 }, joined, lerp(-0.3, 0, raise), 1.3, partnerSkin);
+      windowOval(c, joined.x, joined.y, 1, 1, leadSkin);
+      c.restore();
+    }
+
+    // A gingerbread figure iced round the edge, about ten pane pixels tall.
+    function drawWindowGingerbread(c) {
+      const limbs = [[-0.6, -0.9, -3, -1.9], [0.6, -0.9, 3, -1.9], [-0.7, 1.6, -1.9, 4.4], [0.7, 1.6, 1.9, 4.4]];
+      for (const [grow, color] of [[0.75, '#fff1d6'], [0, '#8a4513']]) {
+        windowOval(c, 0, -3.5, 2.2 + grow, 2.1 + grow, color);
+        windowOval(c, 0, 0.7, 1.8 + grow, 2.4 + grow, color);
+        c.lineCap = 'round';
+        c.strokeStyle = color;
+        c.lineWidth = 2 + grow * 2;
+        c.beginPath();
+        for (const [x0, y0, x1, y1] of limbs) {
+          c.moveTo(x0, y0);
+          c.lineTo(x1, y1);
+        }
+        c.stroke();
+      }
+      for (const [x, y] of [[-0.8, -3.9], [0.8, -3.9], [0, 0], [0, 1.7]]) windowOval(c, x, y, 0.42, 0.42, '#fff7ed');
+      c.strokeStyle = '#fff7ed';
+      c.lineWidth = 0.45;
+      c.beginPath();
+      c.arc(0, -3.2, 0.95, 0.3, Math.PI - 0.3);
+      c.stroke();
+    }
+
+    function drawBakingWindow(c, w, h, pose, story) {
+      const v = (story && story.variant) || 0;
+      const shirt = ['#1d4ed8', '#be123c', '#0f766e', '#7e22ce', '#b45309'][v % 5];
+      const hair = ['#4a2c17', '#1c1917', '#9ca3af', '#33200f', '#7c3a12'][v % 5];
+      const skin = ['#eec39b', '#8d5a34', '#e3b083', '#c68a56', '#d99a68'][v % 5];
+      const mitt = ['#dc2626', '#15803d', '#dc2626', '#d97706', '#15803d'][v % 5];
+      const { door, tray, glow, bend } = pose;
+      c.save();
+      c.scale(w / 21, h / 29);
+
+      // A dim kitchen that brightens whenever the oven is open.
+      c.fillStyle = `rgba(92, 38, 12, ${(0.5 - glow * 0.32).toFixed(3)})`;
+      c.fillRect(0, 0, 21, 29);
+      const spill = c.createRadialGradient(15.5, 21.5, 2, 15.5, 21.5, 16);
+      spill.addColorStop(0, `rgba(255, 190, 70, ${(0.9 * glow).toFixed(3)})`);
+      spill.addColorStop(1, 'rgba(255, 190, 70, 0)');
+      c.fillStyle = spill;
+      c.fillRect(0, 0, 21, 29);
+
+      // Oven: a glowing mouth, and a door hinged along the bottom to drop open.
+      c.fillStyle = '#334155';
+      c.fillRect(11, 14.6, 9, 13);
+      c.fillStyle = '#1e293b';
+      c.fillRect(10.6, 13.6, 10, 1.4);
+      for (let i = 0; i < 3; i++) windowOval(c, 13 + i * 2.2, 16.2, 0.5, 0.5, '#cbd5e1');
+      c.fillStyle = '#7c2d12';
+      c.fillRect(12, 17.6, 7.4, 8);
+      const heat = c.createRadialGradient(15.7, 21.5, 0.5, 15.7, 21.5, 6);
+      heat.addColorStop(0, '#fffbe6');
+      heat.addColorStop(0.45, '#fdba4d');
+      heat.addColorStop(1, '#ea580c');
+      c.globalAlpha = 0.3 + 0.7 * glow;
+      c.fillStyle = heat;
+      c.fillRect(12, 17.6, 7.4, 8);
+      c.globalAlpha = 1;
+
+      const trayX = lerp(15.7, 8.4, tray);
+      const trayY = lerp(22.8, 19.8, tray) - Math.sin(tray * Math.PI) * 0.9;
+      const trayHalf = lerp(2.9, 4, tray);
+      const drawTray = () => {
+        for (const i of [-1, 0, 1]) {
+          windowOval(c, trayX + i * trayHalf * 0.62, trayY - 0.9, trayHalf * 0.28, 1.1, '#8a4513');
+          windowOval(c, trayX + i * trayHalf * 0.62, trayY - 1.2, trayHalf * 0.1, 0.35, '#fff7ed');
+        }
+        c.fillStyle = '#64748b';
+        c.fillRect(trayX - trayHalf - 0.3, trayY, trayHalf * 2 + 0.6, 1.2);
+      };
+      if (tray < 0.12) drawTray();
+
+      const doorTop = lerp(17.2, 25.4, door);
+      const splay = door * 0.9;
+      c.fillStyle = '#475569';
+      c.fillRect(11.6 - splay, doorTop, 8.2 + splay * 2, lerp(26, 27.6, door) - doorTop);
+      if (door < 0.95) {
+        c.globalAlpha = 1 - door;
+        c.fillStyle = '#fb923c';
+        c.fillRect(13, doorTop + 2.2, 5.4, Math.max(0, 6.6 * (1 - door)));
+        c.globalAlpha = 1;
+      }
+      c.fillStyle = '#e2e8f0';
+      c.fillRect(12.8 - splay, doorTop + 0.4, 5.8 + splay * 2, 0.8);
+
+      // The baker: shirt and white apron, folding at the waist to the oven.
+      const offer = clamp01(pose.offer);
+      const lean = bend * 2.6;
+      const shoulderY = 15.4 + bend * 1.8 - offer * 0.5 + pose.bob * 0.15;
+      const headX = 6.1 + pose.turn * 0.8 + bend * 3.2;
+      const headY = shoulderY - 4 + pose.sniff * 2.1 + bend * 0.5 + pose.bob * 0.15;
+      c.fillStyle = shirt;
+      c.beginPath();
+      c.moveTo(2.4, 30);
+      c.quadraticCurveTo(2 + lean * 0.4, 20, 2.6 + lean, shoulderY);
+      c.quadraticCurveTo(6.2 + lean, shoulderY - 2.4, 9.8 + lean, shoulderY);
+      c.quadraticCurveTo(9.8 + lean * 0.6, 22, 9.8, 30);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#fff7ed';
+      c.beginPath();
+      c.moveTo(3.6, 30);
+      c.quadraticCurveTo(3.4 + lean * 0.4, 22, 4.2 + lean, shoulderY + 1.8);
+      c.lineTo(8.4 + lean, shoulderY + 1.8);
+      c.quadraticCurveTo(8.8 + lean * 0.5, 22, 8.6, 30);
+      c.closePath();
+      c.fill();
+      c.save();
+      c.translate(headX, headY);
+      c.rotate(bend * 0.3 + pose.sniff * 0.12 + pose.wiggle * 0.08);
+      windowHead(c, 0, 0, 2.8, {
+        skin, hair, turn: pose.turn, gaze: pose.look * offer, smile: 1, blink: pose.sniff
+      });
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = 'rgba(120, 53, 15, 0.55)';
+      c.lineWidth = 0.5;
+      c.beginPath();
+      c.moveTo(-2.2, -1.4);
+      c.lineTo(-2.2, -3.2);
+      c.arc(-1.7, -4.6, 1.7, Math.PI * 0.7, Math.PI * 1.6);
+      c.arc(0, -5.4, 1.7, Math.PI * 1.1, Math.PI * 1.9);
+      c.arc(1.7, -4.6, 1.7, Math.PI * 1.4, Math.PI * 0.3);
+      c.lineTo(2.2, -1.4);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+
+      if (tray >= 0.12) drawTray();
+      // Steam curling off the tray, drifting away from the baker's face.
+      const steam = smoothBand(tray, 0.35, 0.85) * (1 - offer * 0.35);
+      for (let i = 0; steam > 0.01 && i < 4; i++) {
+        const rise = (globalTime * 0.5 + i * 0.25 + pose.phase) % 1;
+        c.globalAlpha = Math.sin(rise * Math.PI) * 0.85 * steam;
+        windowOval(c, trayX + 0.4 + i * 1.2 + rise * 2.4 + Math.sin(rise * 7 + i * 2) * 0.8, trayY - 2.2 - rise * 9,
+          0.7 + rise * 0.9, 0.9 + rise * 0.9, '#ffffff');
+      }
+      c.globalAlpha = 1;
+
+      // Mitts: one on the oven door, then both on the tray, until one of them
+      // has something to show you.
+      const figure = {
+        x: lerp(trayX + 2.2, 14.6 + pose.wiggle * 0.5, pose.offer),
+        y: lerp(trayY - 1, 9, pose.offer)
+      };
+      const leftMitt = windowStoryLerpPoint({ x: 4.2 + lean * 0.8, y: 21.6 },
+        { x: trayX - trayHalf + 0.2, y: trayY + 0.5 }, pose.hold);
+      let rightMitt = windowStoryLerpPoint({ x: 9 + lean * 0.8, y: 21.6 }, { x: 13.6, y: doorTop + 0.7 }, pose.grip);
+      rightMitt = windowStoryLerpPoint(rightMitt, { x: trayX + trayHalf - 0.2, y: trayY + 0.5 }, pose.hold);
+      rightMitt = windowStoryLerpPoint(rightMitt, { x: figure.x - 1.6, y: figure.y + 5.2 }, offer);
+      windowLimb(c, { x: 3.4 + lean, y: shoulderY + 0.6 }, leftMitt, lerp(0.9, 0.3, bend), 1.9, shirt);
+      windowOval(c, leftMitt.x, leftMitt.y, 1.35, 1.35, mitt);
+      windowLimb(c, { x: 8.8 + lean, y: shoulderY + 0.6 }, rightMitt, lerp(-0.9, 1, offer), 1.9, shirt);
+      if (pose.offer > 0.02) {
+        c.save();
+        c.translate(figure.x, figure.y);
+        c.rotate(pose.wiggle * 0.2);
+        const size = lerp(0.25, 1, pose.offer);
+        c.scale(size, size);
+        drawWindowGingerbread(c);
+        c.restore();
+      }
+      windowOval(c, rightMitt.x, rightMitt.y, 1.35, 1.35, mitt);
+      c.restore();
+    }
+
     // Draw one story window at (x, y) sized w×h. `distance` is how far the
     // carriers are from the window centre in the same drawn coordinates
     // (negative while they are still approaching from the left).
@@ -802,6 +1769,11 @@
         case 'cat': drawCatWindow(c, w, h, pose, story); break;
         case 'curtains': drawCurtainsWindow(c, w, h, pose, story); break;
         case 'kid': drawKidWindow(c, w, h, pose, story); break;
+        case 'heart': drawHeartWindow(c, w, h, pose, story); break;
+        case 'dog': drawDogWindow(c, w, h, pose, story); break;
+        case 'tree': drawTreeWindow(c, w, h, pose, story); break;
+        case 'dancing': drawDancingWindow(c, w, h, pose, story); break;
+        case 'baking': drawBakingWindow(c, w, h, pose, story); break;
         case 'wrapping':
         default: drawWrappingWindow(c, w, h, pose, story); break;
       }

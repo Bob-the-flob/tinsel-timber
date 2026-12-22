@@ -39,7 +39,7 @@
 
       // 2. Parallax City Skyline
       for (const b of buildings) {
-        const bx = b.x + cameraX * 0.35;
+        const bx = b.x + cameraX * SKYLINE_PARALLAX;
         if (bx + b.w < cameraX - 100 || bx > cameraX + viewWidth + 100) continue;
 
         ctx.fillStyle = mixedWallColor(b.x + b.w * 0.5, b.colorIndex);
