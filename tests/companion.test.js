@@ -165,7 +165,7 @@ test('the companion jumper is clipped to each torso and uses a tailored cut', ()
   assert.equal(cuts.size, 7, 'only the two dogs with the same body share a cut');
 });
 
-test('every other accessory is anchored to the pal wearing it, not drawn at the default dog fit', () => {
+test('every other accessory is drawn to fit the pal wearing it, not at the default dog fit', () => {
   const { context, elements } = createContext('current');
   const canvas = elements.get('gameCanvas').getContext('2d');
 
@@ -197,26 +197,29 @@ test('every other accessory is anchored to the pal wearing it, not drawn at the 
     return events.slice();
   };
 
+  const straightStroke = e => e.path.length > 0 && e.path.every(step => step[0] === 'moveTo' || step[0] === 'lineTo');
   // The painted shapes that belong to one accessory, whatever pal wears it.
   const accessoryShapes = (painted, accessoryId) => {
     switch (accessoryId) {
       case 'pal-scarf':
-        return painted.filter(e => e.style === '#dc2626' && e.type !== 'stroke');
+        return painted.filter(e => e.type === 'fill' && e.style === '#dc2626');
       case 'jingly-collar':
-        return painted.filter(e => (e.type === 'stroke' && e.style === '#fde047') || (e.type === 'fill' && e.style === '#fef08a'));
+        // The red band plus the gold bell (bands are red for quad and penguin alike).
+        return painted.filter(e =>
+          (e.type === 'fill' && e.style === '#dc2626') ||
+          (e.type === 'fill' && e.style === '#fde047' && e.path[0]?.[0] === 'arc'));
       case 'pal-bow':
         return painted.filter(e =>
-          (e.type === 'fill' && e.style === '#ef4444' && e.path[0]?.[0] === 'ellipse') ||
-          (e.type === 'fill' && e.style === '#fde047' && e.path[0]?.[0] === 'arc'));
+          (e.type === 'fill' && e.style === '#ef4444' && e.path[0]?.[0] === 'moveTo') ||
+          (e.type === 'fill' && e.style === '#fde047' && e.path[0]?.[0] === 'roundRect'));
       case 'pal-earmuffs':
         return painted.filter(e =>
-          (e.type === 'stroke' && e.style === '#dc2626') ||
+          (e.type === 'stroke' && e.style === '#dc2626' && e.path[0]?.[0] === 'arc') ||
           (e.type === 'fill' && e.style === '#f8fafc' && e.path.length > 0 && e.path.every(step => step[0] === 'arc')));
       case 'pal-antlers':
-        // Straight segments only: the dachshund's curved tail happens to be
-        // stroked in the same brown as the accessory antlers.
-        return painted.filter(e => e.type === 'stroke' && e.style === '#92400e' &&
-          e.path.every(step => step[0] === 'moveTo' || step[0] === 'lineTo'));
+        // Both passes (dark outline + brown shaft), straight segments only:
+        // the dachshund's curved tail is stroked in the same brown.
+        return painted.filter(e => e.type === 'stroke' && (e.style === '#92400e' || e.style === '#5f3711') && straightStroke(e));
       case 'pal-cape':
         return painted.filter(e => e.type === 'fill' && e.style === '#7c3aed');
       default:
@@ -225,6 +228,30 @@ test('every other accessory is anchored to the pal wearing it, not drawn at the 
   };
   const ACCESSORIES = ['pal-scarf', 'jingly-collar', 'pal-bow', 'pal-earmuffs', 'pal-antlers', 'pal-cape'];
   const PAL_IDS = context.Cosmetics.COMPANIONS.map(pal => pal.id);
+
+  // Points a path actually passes through (curve end points, not controls).
+  const endPoints = shapes => shapes.flatMap(e => e.path.flatMap(step => {
+    if (step[0] === 'moveTo' || step[0] === 'lineTo') return [[step[1], step[2]]];
+    if (step[0] === 'quadraticCurveTo') return [[step[3], step[4]]];
+    return [];
+  }));
+  // Every coordinate pair in the paths, controls included (for cape extremes).
+  const allPoints = shapes => shapes.flatMap(e => e.path.flatMap(step => {
+    const pts = [];
+    for (let i = 1; i + 1 < step.length; i += 2) pts.push([step[i], step[i + 1]]);
+    return pts;
+  }));
+  const bbox = pts => ({
+    minX: Math.min(...pts.map(p => p[0])), maxX: Math.max(...pts.map(p => p[0])),
+    minY: Math.min(...pts.map(p => p[1])), maxY: Math.max(...pts.map(p => p[1]))
+  });
+  const hasPoint = (pts, x, y) => pts.some(([px, py]) => Math.abs(px - x) < 0.01 && Math.abs(py - y) < 0.01);
+  // Arc centres/radii of the earmuff cups (the outer puffs).
+  const cupCentres = shapes => shapes
+    .filter(e => e.type === 'fill' && e.style === '#f8fafc')
+    .map(e => e.path[0].slice(1, 4));
+  // The bow's gold knot rect, wherever the loops were anchored.
+  const bowKnot = shapes => shapes.find(e => e.style === '#fde047').path[0];
 
   // Every accessory shows up, with sane coordinates, on every single pal.
   for (const palId of PAL_IDS) {
@@ -241,85 +268,83 @@ test('every other accessory is anchored to the pal wearing it, not drawn at the 
     }
   }
 
-  // The default dog keeps the exact fit it has always had.
+  // The default dog: same mounting points as always, now properly drawn.
   const dog = id => accessoryShapes(paint('border-collie', id), id);
-  assert.deepEqual(dog('pal-scarf').map(e => e.path), [
-    [['roundRect', 5, -24, 15, 4, 2]],
-    [['fillRect', 16, -21, 4, 10]]
-  ]);
-  assert.deepEqual(dog('jingly-collar').map(e => e.path), [
-    [['ellipse', 14, -16, 8, 3, 0, 0, Math.PI * 2]],
-    [['arc', 20, -13, 2, 0, Math.PI * 2]]
-  ]);
-  assert.deepEqual(dog('pal-bow').map(e => e.path), [
-    [['ellipse', 10, -29, 4, 2.6, -0.5, 0, Math.PI * 2], ['ellipse', 16, -29, 4, 2.6, 0.5, 0, Math.PI * 2]],
-    [['arc', 13, -29, 1.8, 0, Math.PI * 2]]
-  ]);
-  assert.deepEqual(dog('pal-earmuffs').map(e => e.path), [
-    [['arc', 12, -28, 8, Math.PI, 0]],
-    [['arc', 4, -28, 4, 0, Math.PI * 2], ['arc', 20, -28, 4, 0, Math.PI * 2]]
-  ]);
-  assert.deepEqual(dog('pal-antlers')[0].path, [['moveTo', 6, -31], ['lineTo', 3, -39], ['lineTo', 0, -42]]);
-  assert.deepEqual(dog('pal-cape')[0].path, [
-    ['moveTo', -12, -21], ['lineTo', 9, -21], ['lineTo', 2, -7], ['lineTo', -9, -11], ['closePath']
-  ]);
+  const dogScarf = dog('pal-scarf');
+  assert.equal(dogScarf.length, 2, 'dog scarf paints a wrap and a tail');
+  assert.equal(dogScarf[0].path[0][0], 'moveTo');
+  assert.equal(dogScarf[0].path[0][1], 5);
+  assert.ok(Math.abs(dogScarf[0].path[0][2] - -22.4) < 0.01, 'dog scarf wrap starts at its neck');
+  assert.ok(hasPoint(endPoints([dogScarf[1]]), 18, -13.7), 'dog scarf tail ends in its fringe notch');
+  const dogCollar = dog('jingly-collar');
+  const dogBand = dogCollar.find(e => e.style === '#dc2626');
+  assert.ok(Math.abs(dogBand.path[0][3] - 12.48) < 0.01, 'dog collar band spans its neck (before the slant)');
+  assert.deepEqual(dogCollar.find(e => e.style === '#fde047').path, [['arc', 19, -11.2, 2.6, 0, Math.PI * 2]], 'dog bell hangs below its chin');
+  assert.deepEqual(bowKnot(dog('pal-bow')), ['roundRect', 11, -31, 4, 4, 1.3], 'dog bow knot sits on its head top');
+  assert.ok(hasPoint(endPoints(dog('pal-bow')), 5.1, -29), 'dog bow loops reach their tips');
+  assert.deepEqual(cupCentres(dog('pal-earmuffs')), [[7, -26, 3.6], [21, -26, 3.6]], 'dog earmuff cups sit on its head sides');
+  const dogAntlerPoints = endPoints(dog('pal-antlers'));
+  assert.ok(hasPoint(dogAntlerPoints, 6, -31) && hasPoint(dogAntlerPoints, 0, -42) && hasPoint(dogAntlerPoints, 23, -42), 'dog antlers sprout from its head top');
+  const dogCapeBox = bbox(allPoints(dog('pal-cape')));
+  assert.ok(Math.abs(dogCapeBox.minX - -14.2) < 0.01 && dogCapeBox.maxX === 9, 'dog cape drapes its back');
 
   // Pointed-ear pals: cups on the ear bases, bow and antlers between the ears.
   for (const palId of ['ginger-cat', 'red-fox']) {
-    const cups = accessoryShapes(paint(palId, 'pal-earmuffs'), 'pal-earmuffs');
-    assert.deepEqual(cups.at(-1).path, [['arc', 9, -27, 3.5, 0, Math.PI * 2], ['arc', 21, -27, 3.5, 0, Math.PI * 2]], `${palId} earmuffs sit on its ear bases`);
-    const bowKnot = accessoryShapes(paint(palId, 'pal-bow'), 'pal-bow').at(-1).path;
-    assert.deepEqual(bowKnot, [['arc', 15, -29, 1.8, 0, Math.PI * 2]], `${palId} bow sits between its ears`);
-    const antlers = accessoryShapes(paint(palId, 'pal-antlers'), 'pal-antlers');
-    assert.deepEqual(antlers[0].path[0], ['moveTo', 11, -29], `${palId} antlers sprout between its ears`);
-    assert.deepEqual(antlers[2].path[0], ['moveTo', 19, -29], `${palId} antlers sprout between its ears`);
+    assert.deepEqual(cupCentres(accessoryShapes(paint(palId, 'pal-earmuffs'), 'pal-earmuffs')),
+      [[9, -27, 3.5], [21, -27, 3.5]], `${palId} earmuffs sit on its ear bases`);
+    assert.deepEqual(bowKnot(accessoryShapes(paint(palId, 'pal-bow'), 'pal-bow')),
+      ['roundRect', 13, -31, 4, 4, 1.3], `${palId} bow sits between its ears`);
+    const antlerPoints = endPoints(accessoryShapes(paint(palId, 'pal-antlers'), 'pal-antlers'));
+    assert.ok(hasPoint(antlerPoints, 11, -29) && hasPoint(antlerPoints, 19, -29), `${palId} antlers sprout between its ears`);
   }
 
-  // The rabbit tucks everything between its long ears instead of over them.
-  const rabbitCups = accessoryShapes(paint('snow-rabbit', 'pal-earmuffs'), 'pal-earmuffs').at(-1).path;
-  assert.deepEqual(rabbitCups, [['arc', 9, -26, 3.5, 0, Math.PI * 2], ['arc', 17, -26, 3.5, 0, Math.PI * 2]], 'rabbit earmuffs sit at its ear bases');
-  assert.deepEqual(accessoryShapes(paint('snow-rabbit', 'pal-bow'), 'pal-bow').at(-1).path,
-    [['arc', 13, -28, 1.8, 0, Math.PI * 2]], 'rabbit bow sits between its ears');
-  const rabbitAntlers = accessoryShapes(paint('snow-rabbit', 'pal-antlers'), 'pal-antlers');
-  assert.equal(rabbitAntlers[2].path[0][1] - rabbitAntlers[0].path[0][1], 5, 'rabbit antlers are a narrow pair between its ears');
+  // The rabbit grips its long ears with the earmuff cups (at their bases
+  // they'd cover its eye), and tucks bow/antlers between them.
+  assert.deepEqual(cupCentres(accessoryShapes(paint('snow-rabbit', 'pal-earmuffs'), 'pal-earmuffs')),
+    [[8, -33, 3], [18, -33, 3]], 'rabbit earmuffs grip its ears partway up');
+  assert.deepEqual(bowKnot(accessoryShapes(paint('snow-rabbit', 'pal-bow'), 'pal-bow')),
+    ['roundRect', 11, -30, 4, 4, 1.3], 'rabbit bow sits between its ears');
+  const rabbitAntlerPoints = endPoints(accessoryShapes(paint('snow-rabbit', 'pal-antlers'), 'pal-antlers'));
+  assert.ok(hasPoint(rabbitAntlerPoints, 11, -29) && hasPoint(rabbitAntlerPoints, 16, -29), 'rabbit antlers are a narrow pair between its ears');
 
   // The calf's accessory antlers grow out of its real antler bases and reach
   // past the natural tips, rather than floating at the dog's head top.
-  const calfAntlers = accessoryShapes(paint('reindeer-calf', 'pal-antlers'), 'pal-antlers');
-  assert.deepEqual(calfAntlers[0].path, [['moveTo', 10, -25], ['lineTo', 6, -38], ['lineTo', 3, -41], ['lineTo', 1, -45]]);
-  const calfTipY = Math.min(...calfAntlers.flatMap(e => e.path.map(step => step[2])));
-  assert.ok(calfTipY < -42, 'calf accessory antlers extend beyond its natural tips');
-  assert.deepEqual(accessoryShapes(paint('reindeer-calf', 'pal-bow'), 'pal-bow').at(-1).path,
-    [['arc', 14.5, -28, 1.8, 0, Math.PI * 2]], 'calf bow sits between its antlers');
+  const calfPoints = endPoints(accessoryShapes(paint('reindeer-calf', 'pal-antlers'), 'pal-antlers'));
+  assert.ok(hasPoint(calfPoints, 10, -25) && hasPoint(calfPoints, 1, -45) && hasPoint(calfPoints, 11, -46), 'calf antlers grow from its real antler bases past the tips');
+  assert.deepEqual(bowKnot(accessoryShapes(paint('reindeer-calf', 'pal-bow'), 'pal-bow')),
+    ['roundRect', 12.5, -30, 4, 4, 1.3], 'calf bow sits between its antlers');
 
   // The dachshund's head gear matches the dog's (same head), but its cape
   // stretches the length of its longer back.
-  assert.deepEqual(accessoryShapes(paint('dachshund', 'pal-bow'), 'pal-bow').at(-1).path,
-    [['arc', 13, -29, 1.8, 0, Math.PI * 2]], 'dachshund bow sits on its (dog-shaped) head');
-  const longCape = accessoryShapes(paint('dachshund', 'pal-cape'), 'pal-cape')[0].path;
-  assert.equal(longCape[0][1], -17, 'dachshund cape starts further back on its long torso');
-  assert.ok(longCape[0][1] < dog('pal-cape')[0].path[0][1], 'dachshund cape covers more back than the dog cape');
+  assert.deepEqual(bowKnot(accessoryShapes(paint('dachshund', 'pal-bow'), 'pal-bow')),
+    ['roundRect', 11, -31, 4, 4, 1.3], 'dachshund bow sits on its (dog-shaped) head');
+  const longCapeBox = bbox(allPoints(accessoryShapes(paint('dachshund', 'pal-cape'), 'pal-cape')));
+  assert.ok(Math.abs(longCapeBox.minX - -19.2) < 0.01, 'dachshund cape starts further back on its long torso');
+  assert.ok(longCapeBox.minX < dogCapeBox.minX - 3, 'dachshund cape covers more back than the dog cape');
 
   // The penguin has no ears or neck: accessories ring/top its upright body,
   // and its cape hangs behind the body instead of across the belly.
-  const penguinScarf = accessoryShapes(paint('penguin-pal', 'pal-scarf'), 'pal-scarf');
-  assert.deepEqual(penguinScarf[0].path, [['roundRect', -11, -18, 22, 4, 2]], 'penguin scarf rings its body');
-  assert.equal(penguinScarf[0].path[0][1] + penguinScarf[0].path[0][3] / 2, 0, 'penguin scarf is centred on its body');
-  assert.deepEqual(accessoryShapes(paint('penguin-pal', 'jingly-collar'), 'jingly-collar')[0].path,
-    [['ellipse', 0, -17, 10, 3, 0, 0, Math.PI * 2]], 'penguin collar rings its body');
-  assert.deepEqual(accessoryShapes(paint('penguin-pal', 'pal-bow'), 'pal-bow').at(-1).path,
-    [['arc', 0, -31, 1.8, 0, Math.PI * 2]], 'penguin bow sits on top of its body');
-  const penguinCups = accessoryShapes(paint('penguin-pal', 'pal-earmuffs'), 'pal-earmuffs');
-  assert.deepEqual(penguinCups.at(-1).path, [['arc', -9.5, -26, 3.5, 0, Math.PI * 2], ['arc', 9.5, -26, 3.5, 0, Math.PI * 2]], 'penguin earmuffs sit on its upper body sides');
-  assert.deepEqual(accessoryShapes(paint('penguin-pal', 'pal-antlers'), 'pal-antlers')[0].path[0],
-    ['moveTo', -6, -31], 'penguin antlers sprout from the top of its body curve');
+  const penguinScarfBox = bbox(endPoints(accessoryShapes(paint('penguin-pal', 'pal-scarf'), 'pal-scarf').slice(0, 1)));
+  assert.equal(penguinScarfBox.minX, -11);
+  assert.equal(penguinScarfBox.maxX, 11);
+  assert.equal(penguinScarfBox.minX + penguinScarfBox.maxX, 0, 'penguin scarf is centred on its body');
+  const penguinCollar = accessoryShapes(paint('penguin-pal', 'jingly-collar'), 'jingly-collar');
+  assert.equal(penguinCollar[0].path[0][0], 'moveTo');
+  assert.equal(penguinCollar[0].path[0][1], -10);
+  assert.ok(Math.abs(penguinCollar[0].path[0][2] - -17.8) < 0.01, 'penguin collar rings its body');
+  assert.deepEqual(penguinCollar.find(e => e.style === '#fde047').path, [['arc', 1, -12.2, 2.6, 0, Math.PI * 2]], 'penguin bell hangs at its collar centre');
+  assert.deepEqual(bowKnot(accessoryShapes(paint('penguin-pal', 'pal-bow'), 'pal-bow')),
+    ['roundRect', -2, -33, 4, 4, 1.3], 'penguin bow sits on top of its body');
+  assert.deepEqual(cupCentres(accessoryShapes(paint('penguin-pal', 'pal-earmuffs'), 'pal-earmuffs')),
+    [[-9.5, -26, 3.5], [9.5, -26, 3.5]], 'penguin earmuffs sit on its upper body sides');
+  assert.ok(hasPoint(endPoints(accessoryShapes(paint('penguin-pal', 'pal-antlers'), 'pal-antlers')), -6, -31), 'penguin antlers sprout from the top of its body curve');
 
   const penguinPainted = paint('penguin-pal', 'pal-cape');
   const capeIndex = penguinPainted.findIndex(e => e.type === 'fill' && e.style === '#7c3aed');
   const bodyIndex = penguinPainted.findIndex(e => e.type === 'fill' && e.style === '#1e293b');
   assert.ok(capeIndex > -1 && bodyIndex > -1 && capeIndex < bodyIndex, 'penguin cape is painted behind its body');
-  const penguinCapeXs = penguinPainted[capeIndex].path.filter(step => step[0] === 'moveTo' || step[0] === 'lineTo').map(step => step[1]);
-  assert.ok(Math.min(...penguinCapeXs) <= -15 && Math.max(...penguinCapeXs) >= 15, 'penguin cape flares out past its body (rx 12.5)');
+  const penguinCapeBox = bbox(endPoints([penguinPainted[capeIndex]]));
+  assert.ok(penguinCapeBox.minX <= -15 && penguinCapeBox.maxX >= 15, 'penguin cape flares out past its body (rx 12.5)');
 
   // No non-dog pal still wears the plain default-dog coordinates for a head
   // accessory. Dog-species pals legitimately match: their heads are drawn at

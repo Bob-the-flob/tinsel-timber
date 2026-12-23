@@ -2703,9 +2703,9 @@
     }
 
     // Where each accessory mounts on each pal, in local (pre-scale) units:
-    // scarf band + hanging tail, collar ellipse + bell, bow knot + loop
+    // scarf band + hanging tail, collar band centre + bell, bow knot + loop
     // spread, earmuff cup centres, and antler bases. The default dog's
-    // anchors are the original fixed drawing, unchanged. Every other pal
+    // anchors are the original mounting points, unchanged. Every other pal
     // re-anchors to its own anatomy instead of inheriting the dog's: pointed
     // or long ears take the earmuff cups, bow and antlers at/between their
     // bases, the calf's accessory antlers grow out of its real antler bases,
@@ -2716,15 +2716,15 @@
     const companionAccessoryFits = {
       dog: {
         scarf: { x: 5, y: -24, w: 15, h: 4, tailX: 16, tailY: -21, tailW: 4, tailH: 10 },
-        collar: { x: 14, y: -16, rx: 8, ry: 3, bellX: 20, bellY: -13 },
+        collar: { x: 14, y: -16, rx: 8, ry: 3, bellX: 19, bellY: -11.2 },
         bow: { x: 13, y: -29, dx: 3 },
-        earCups: { left: [4, -28], right: [20, -28], r: 4 },
+        earCups: { left: [7, -26], right: [21, -26], r: 3.6 },
         antlerBases: [[6, -31], [17, -31]]
       },
       // Pointed-ear pals: cups sit on the ear bases, bow/antlers between them.
       cat: {
         scarf: { x: 6, y: -24, w: 13, h: 4, tailX: 15, tailY: -21, tailW: 4, tailH: 10 },
-        collar: { x: 13, y: -16, rx: 7, ry: 2.8, bellX: 18, bellY: -13 },
+        collar: { x: 13, y: -16, rx: 7, ry: 2.8, bellX: 17, bellY: -11.2 },
         bow: { x: 15, y: -29, dx: 5 },
         earCups: { left: [9, -27], right: [21, -27], r: 3.5 },
         antlerBases: [[11, -29], [19, -29]]
@@ -2732,9 +2732,11 @@
       // Long ears rise from (9,-27) and (17,-27): everything tucks between them.
       rabbit: {
         scarf: { x: 6, y: -24, w: 14, h: 4, tailX: 15, tailY: -21, tailW: 4, tailH: 9 },
-        collar: { x: 14, y: -16, rx: 7, ry: 2.8, bellX: 19, bellY: -13 },
+        collar: { x: 14, y: -16, rx: 7, ry: 2.8, bellX: 18, bellY: -11.2 },
         bow: { x: 13, y: -28, dx: 4.5 },
-        earCups: { left: [9, -26], right: [17, -26], r: 3.5 },
+        // Cups grip the long ears partway up: at their bases they'd sit at
+        // forehead height and cover the rabbit's eye.
+        earCups: { left: [8, -33], right: [18, -33], r: 3 },
         antlerBases: [[11, -29], [16, -29]]
       },
       // The calf's own antlers rise from (10,-25) and (19,-25). The accessory
@@ -2742,7 +2744,7 @@
       // so it reads as a bigger, darker set rather than a doubled one.
       reindeer: {
         scarf: { x: 6, y: -24, w: 14, h: 4, tailX: 15, tailY: -21, tailW: 4, tailH: 10 },
-        collar: { x: 13, y: -16, rx: 7, ry: 3, bellX: 18, bellY: -13 },
+        collar: { x: 13, y: -16, rx: 7, ry: 3, bellX: 17, bellY: -11.2 },
         bow: { x: 14.5, y: -28, dx: 5 },
         earCups: { left: [6, -22], right: [22, -22], r: 3.5 },
         antlerPath: {
@@ -2756,12 +2758,12 @@
       // cups on the upper body sides, bow/antlers on top of the body curve.
       penguin: {
         scarf: { x: -11, y: -18, w: 22, h: 4, tailX: 3, tailY: -14, tailW: 4, tailH: 10 },
-        collar: { x: 0, y: -17, rx: 10, ry: 3, bellX: 1, bellY: -14 },
+        collar: { x: 0, y: -17, rx: 10, ry: 3, bellX: 1, bellY: -12.2 },
         bow: { x: 0, y: -31, dx: 5 },
         earCups: { left: [-9.5, -26], right: [9.5, -26], r: 3.5 },
         antlerBases: [[-6, -31], [6, -31]],
         capeBehind: [[-7, -27], [7, -27], [15, -2], [5, -5], [-5, -5], [-15, -2]],
-        clasp: { x: 1, y: -22 }
+        clasp: { x: 1, y: -21 }
       }
     };
     // The dachshund's head and neck are drawn exactly like the dog's (only
@@ -2771,80 +2773,266 @@
     companionAccessoryFits.longDog = companionAccessoryFits.dog;
     companionAccessoryFits.fox = companionAccessoryFits.cat;
 
+    // Accessories are drawn with the same ink-and-flat-colour language as the
+    // pals themselves: a dark outline, one darker shade for seams/folds, and
+    // no gradients — so they sit *on* the pal instead of floating over it.
+    const ACCESSORY_OUTLINE = '#172033';
+
+    // A little bell with a slit and clapper dot, hanging at (x, y).
+    function drawAccessoryBell(c, x, y, r = 2.6) {
+      c.save();
+      c.fillStyle = '#fde047';
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1; c.stroke();
+      c.strokeStyle = '#b45309'; c.lineWidth = 1.1;
+      c.beginPath(); c.arc(x, y + 0.3, r * 0.62, Math.PI * 0.18, Math.PI * 0.82); c.stroke();
+      c.fillStyle = '#b45309';
+      c.beginPath(); c.arc(x, y + 0.3 + r * 0.62, 0.55, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    // Round gold cape clasp with a catch-light.
+    function drawCapeClasp(c, x, y) {
+      c.save();
+      c.fillStyle = '#fde047';
+      c.beginPath(); c.arc(x, y, 2.1, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1; c.stroke();
+      c.fillStyle = '#fef9c3';
+      c.beginPath(); c.arc(x - 0.6, y - 0.7, 0.7, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+
+    // The loose end of a scarf: nearly straight sides, a fringe notch cut
+    // into the bottom corner-to-corner, and a darker stripe above the fringe.
+    function drawScarfTail(c, x, y, w, h) {
+      c.save();
+      c.beginPath();
+      c.moveTo(x + 0.3, y);
+      c.lineTo(x + w - 0.3, y + 0.7);
+      c.lineTo(x + w - 0.15, y + h - 1.4);
+      c.lineTo(x + w / 2, y + h - 2.7);
+      c.lineTo(x + 0.15, y + h - 1.4);
+      c.closePath();
+      c.fillStyle = '#dc2626'; c.fill();
+      c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1; c.stroke();
+      c.strokeStyle = '#991b1b'; c.lineWidth = 1.1;
+      c.beginPath(); c.moveTo(x + 0.9, y + h - 3.6); c.lineTo(x + w - 0.9, y + h - 3.1); c.stroke();
+      c.restore();
+    }
+
+    // One tapered antler: a dark under-stroke a touch wider than the brown
+    // shaft, drawn segment by segment so each piece narrows to the tip.
+    function drawAntler(c, points, widths) {
+      c.save();
+      c.lineCap = 'round';
+      for (let pass = 0; pass < 2; pass++) {
+        c.strokeStyle = pass ? '#92400e' : '#5f3711';
+        for (let i = 0; i + 1 < points.length; i++) {
+          c.lineWidth = widths[i] + (pass ? 0 : 1.3);
+          c.beginPath();
+          c.moveTo(points[i][0], points[i][1]);
+          c.lineTo(points[i + 1][0], points[i + 1][1]);
+          c.stroke();
+        }
+      }
+      c.restore();
+    }
+
     function drawCompanionAccessory(c, accessory, fit) {
       if (accessory === 'none' || accessory === 'jumper') return;
       c.save();
       if (accessory === 'scarf') {
         const s = fit.scarf;
-        c.fillStyle = '#dc2626'; c.beginPath(); c.roundRect(s.x, s.y, s.w, s.h, 2); c.fill();
-        c.fillRect(s.tailX, s.tailY, s.tailW, s.tailH);
+        // The wrap: top and bottom edges bow together so the band hugs the
+        // neck (or, on the penguin, smiles around its body) instead of
+        // sitting there as a straight bar.
+        c.beginPath();
+        c.moveTo(s.x, s.y + 1.6);
+        c.quadraticCurveTo(s.x + s.w / 2, s.y - 1.4, s.x + s.w, s.y + 1.2);
+        c.lineTo(s.x + s.w, s.y + s.h - 0.6);
+        c.quadraticCurveTo(s.x + s.w / 2, s.y + s.h + 1.6, s.x, s.y + s.h - 0.4);
+        c.closePath();
+        c.fillStyle = '#dc2626'; c.fill();
+        c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1.1; c.stroke();
+        // A shaded stripe tucked along the wrap's lower edge.
+        c.strokeStyle = '#991b1b'; c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(s.x + 1.6, s.y + s.h - 1.2);
+        c.quadraticCurveTo(s.x + s.w / 2, s.y + s.h + 0.6, s.x + s.w - 1.6, s.y + s.h - 1.4);
+        c.stroke();
+        drawScarfTail(c, s.tailX, s.tailY, s.tailW, s.tailH);
+        // Knot where the tail leaves the wrap.
+        c.fillStyle = '#b91c1c';
+        c.beginPath(); c.arc(s.tailX + s.tailW / 2, s.tailY + 0.8, 2.1, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1; c.stroke();
       } else if (accessory === 'earmuffs') {
         const cups = fit.earCups;
         const midX = (cups.left[0] + cups.right[0]) / 2;
         const bandR = Math.abs(cups.right[0] - cups.left[0]) / 2;
-        c.strokeStyle = '#dc2626'; c.lineWidth = 3; c.beginPath(); c.arc(midX, cups.left[1], bandR, Math.PI, 0); c.stroke();
-        c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(cups.left[0], cups.left[1], cups.r, 0, Math.PI * 2); c.arc(cups.right[0], cups.right[1], cups.r, 0, Math.PI * 2); c.fill();
+        // Strap first (dark outline pass under a narrower red pass), cups last.
+        c.lineCap = 'round';
+        c.beginPath(); c.arc(midX, cups.left[1], bandR, Math.PI, 0);
+        c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 4.6; c.stroke();
+        c.beginPath(); c.arc(midX, cups.left[1], bandR, Math.PI, 0);
+        c.strokeStyle = '#dc2626'; c.lineWidth = 2.8; c.stroke();
+        // Fluffy cups: a white puff with a shaded inner puff, outlined.
+        for (const [cx, cy] of [cups.left, cups.right]) {
+          c.fillStyle = '#f8fafc';
+          c.beginPath(); c.arc(cx, cy, cups.r, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1.1; c.stroke();
+          c.fillStyle = '#e2e8f0';
+          c.beginPath(); c.arc(cx, cy + cups.r * 0.3, cups.r * 0.52, 0, Math.PI * 2); c.fill();
+        }
       } else if (accessory === 'antlers') {
-        c.strokeStyle = '#92400e'; c.lineWidth = 2.5;
-        const trace = points => {
-          c.beginPath();
-          points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-          c.stroke();
-        };
         if (fit.antlerPath) {
-          trace(fit.antlerPath.left);
-          trace(fit.antlerPath.leftTwig);
-          trace(fit.antlerPath.right);
-          trace(fit.antlerPath.rightTwig);
+          drawAntler(c, fit.antlerPath.left, [3.2, 2.5, 1.7]);
+          drawAntler(c, fit.antlerPath.leftTwig, [2.2, 1.5]);
+          drawAntler(c, fit.antlerPath.right, [3.2, 2.5, 1.7]);
+          drawAntler(c, fit.antlerPath.rightTwig, [2.2, 1.5]);
         } else {
           // Each shaft leans out from its base, with one inward twig — the
           // shape the default dog has always worn, now anchored per pal.
           const [left, right] = fit.antlerBases;
-          trace([[left[0], left[1]], [left[0] - 3, left[1] - 8], [left[0] - 6, left[1] - 11]]);
-          trace([[left[0] - 3, left[1] - 8], [left[0] + 1, left[1] - 11]]);
-          trace([[right[0], right[1]], [right[0] + 3, right[1] - 8], [right[0] + 6, right[1] - 11]]);
-          trace([[right[0] + 3, right[1] - 8], [right[0] - 1, right[1] - 11]]);
+          drawAntler(c, [[left[0], left[1]], [left[0] - 3, left[1] - 8], [left[0] - 6, left[1] - 11]], [3.1, 1.9]);
+          drawAntler(c, [[left[0] - 3, left[1] - 8], [left[0] + 1, left[1] - 11]], [1.8]);
+          drawAntler(c, [[right[0], right[1]], [right[0] + 3, right[1] - 8], [right[0] + 6, right[1] - 11]], [3.1, 1.9]);
+          drawAntler(c, [[right[0] + 3, right[1] - 8], [right[0] - 1, right[1] - 11]], [1.8]);
         }
       } else if (accessory === 'cape') {
         if (fit.capeBehind) {
           // Penguin: the cloth hangs behind the body (drawCompanionCapeBehind
-          // paints it before the body); only the clasp at its throat shows here.
-          c.fillStyle = '#fde047'; c.beginPath(); c.arc(fit.clasp.x, fit.clasp.y, 2, 0, Math.PI * 2); c.fill();
+          // paints it before the body); only its gold throat button shows on
+          // the front, pinned at the top of the white bib under the beak. (A
+          // chain arc-ing between the shoulders would slice across its face.)
+          drawCapeClasp(c, fit.clasp.x, fit.clasp.y);
         } else {
-          // Drape the cape over this pal's own back: the top edge follows the
-          // torso ellipse it was drawn with, so longer torsos get longer capes.
+          // Drape the cape over this pal's own back: the shoulder follows the
+          // torso ellipse it was drawn with (so longer torsos get longer
+          // capes), the hem scallops, and folds fall to the corners.
           const { x: torsoX, y: torsoY, rx: torsoRx } = fit.torso;
           const backX = torsoX - torsoRx / 2;
           const frontX = torsoX + (torsoRx * 2) / 3;
-          c.fillStyle = '#7c3aed'; c.beginPath();
-          c.moveTo(backX, torsoY - 6);
-          c.lineTo(frontX, torsoY - 6);
-          c.lineTo(torsoX + (torsoRx * 5) / 18, torsoY + 8);
-          c.lineTo(torsoX - torsoRx / 3, torsoY + 4);
-          c.closePath(); c.fill();
-          c.fillStyle = '#fde047'; c.beginPath(); c.arc(frontX, torsoY - 5, 2, 0, Math.PI * 2); c.fill();
+          const tipX = torsoX + (torsoRx * 5) / 18;
+          const tipY = torsoY + 8;
+          const backBottomX = torsoX - torsoRx / 3;
+          const backBottomY = torsoY + 4;
+          const shoulderY = torsoY - 6;
+          c.beginPath();
+          c.moveTo(frontX, shoulderY);
+          c.quadraticCurveTo(torsoX + torsoRx * 0.12, torsoY - 10.5, backX + 1.5, shoulderY + 1.2);
+          c.quadraticCurveTo(backX - 2.2, torsoY + 1.5, backBottomX - 0.8, backBottomY);
+          c.quadraticCurveTo(torsoX - torsoRx * 0.16, backBottomY + 3.4, torsoX + torsoRx * 0.02, torsoY + 7.6);
+          c.quadraticCurveTo(tipX + 1.2, tipY + 1.6, tipX, tipY);
+          c.quadraticCurveTo(frontX - 1.2, torsoY + 1.5, frontX, shoulderY);
+          c.closePath();
+          c.fillStyle = '#7c3aed'; c.fill();
+          c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1.2; c.stroke();
+          // Folds falling from the shoulder space to the hem.
+          c.strokeStyle = '#5b21b6'; c.lineWidth = 1.2; c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(torsoX + torsoRx * 0.3, shoulderY + 1.6);
+          c.quadraticCurveTo(torsoX + torsoRx * 0.34, torsoY + 3, tipX + 2.4, tipY - 1.4);
+          c.moveTo(backX + 3.4, shoulderY + 2.6);
+          c.quadraticCurveTo(backX + 2.6, torsoY + 2, backBottomX + 1.6, backBottomY - 0.8);
+          c.stroke();
+          // A short chain from the shoulder to the clasp at the throat.
+          c.strokeStyle = '#b45309'; c.lineWidth = 1.4;
+          c.beginPath();
+          c.moveTo(frontX - 4.6, shoulderY + 1.8);
+          c.quadraticCurveTo(frontX - 2.2, shoulderY + 4.4, frontX - 0.4, shoulderY + 1.6);
+          c.stroke();
+          drawCapeClasp(c, frontX, shoulderY + 1);
         }
       } else if (accessory === 'collar') {
         const col = fit.collar;
-        c.strokeStyle = '#fde047'; c.lineWidth = 2.6; c.beginPath(); c.ellipse(col.x, col.y, col.rx, col.ry, 0, 0, Math.PI * 2); c.stroke();
-        c.fillStyle = '#fef08a'; c.beginPath(); c.arc(col.bellX, col.bellY, 2, 0, Math.PI * 2); c.fill();
+        if (fit.capeBehind) {
+          // Penguin, front-on: a curved band hugging the body under the beak,
+          // with the bell hanging from its centre.
+          c.beginPath();
+          c.moveTo(col.x - col.rx, col.y - 0.8);
+          c.quadraticCurveTo(col.x, col.y + 3.4, col.x + col.rx, col.y - 0.8);
+          c.lineTo(col.x + col.rx, col.y + 2);
+          c.quadraticCurveTo(col.x, col.y + 5.8, col.x - col.rx, col.y + 2);
+          c.closePath();
+          c.fillStyle = '#dc2626'; c.fill();
+          c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1.1; c.stroke();
+          c.strokeStyle = '#991b1b'; c.lineWidth = 1.1;
+          c.beginPath();
+          c.moveTo(col.x - col.rx + 1.6, col.y + 1.2);
+          c.quadraticCurveTo(col.x, col.y + 4.6, col.x + col.rx - 1.6, col.y + 1.2);
+          c.stroke();
+        } else {
+          // Four-legged, side-on: a slanted band across the neck — front edge
+          // dropped — instead of an oval hovering over the back.
+          const halfLen = col.rx * 0.78;
+          c.save();
+          c.translate(col.x, col.y);
+          c.rotate(0.38);
+          c.beginPath(); c.roundRect(-halfLen, -1.9, halfLen * 2, 3.8, 1.9);
+          c.fillStyle = '#dc2626'; c.fill();
+          c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1.1; c.stroke();
+          c.strokeStyle = '#991b1b'; c.lineWidth = 1.1;
+          c.beginPath(); c.moveTo(-halfLen + 1.6, 1.1); c.lineTo(halfLen - 1.6, 1.1); c.stroke();
+          c.restore();
+          // A little loop from the band's front underside to the bell.
+          c.strokeStyle = '#b45309'; c.lineWidth = 1.3; c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(col.bellX - 2.3, col.bellY - 2);
+          c.quadraticCurveTo(col.bellX - 0.4, col.bellY - 3.4, col.bellX + 0.3, col.bellY - 2.2);
+          c.stroke();
+        }
+        drawAccessoryBell(c, col.bellX, col.bellY);
       } else {
         const bow = fit.bow;
-        c.fillStyle = '#ef4444'; c.beginPath(); c.ellipse(bow.x - bow.dx, bow.y, 4, 2.6, -0.5, 0, Math.PI * 2); c.ellipse(bow.x + bow.dx, bow.y, 4, 2.6, 0.5, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#fde047'; c.beginPath(); c.arc(bow.x, bow.y, 1.8, 0, Math.PI * 2); c.fill();
+        // Two pinched loops, not ellipses: each lobe sweeps from the knot out
+        // to a soft point and back, with a fold line along its middle.
+        c.lineJoin = 'round';
+        for (const dir of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(bow.x + dir * 1.2, bow.y - 0.7);
+          c.quadraticCurveTo(bow.x + dir * (bow.dx + 2.7), bow.y - 4.1, bow.x + dir * (bow.dx + 4.9), bow.y);
+          c.quadraticCurveTo(bow.x + dir * (bow.dx + 2.7), bow.y + 4.1, bow.x + dir * 1.2, bow.y + 0.7);
+          c.closePath();
+          c.fillStyle = '#ef4444'; c.fill();
+          c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1.1; c.stroke();
+          c.strokeStyle = '#991b1b'; c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(bow.x + dir * 2, bow.y);
+          c.quadraticCurveTo(bow.x + dir * (bow.dx + 2.8), bow.y - 0.5, bow.x + dir * (bow.dx + 4), bow.y);
+          c.stroke();
+        }
+        // The gold knot hugging the middle.
+        c.beginPath(); c.roundRect(bow.x - 2, bow.y - 2, 4, 4, 1.3);
+        c.fillStyle = '#fde047'; c.fill();
+        c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1.1; c.stroke();
       }
       c.restore();
     }
 
     // The penguin faces the viewer, so its cape hangs behind the body and
-    // flares out past the flippers instead of draping across the belly.
+    // flares out past the flippers instead of draping across the belly. Its
+    // shoulders sit at the fit's top corners, the sides bow outward to the
+    // bottom corners, and the hem dips in the middle like dragged cloth.
     function drawCompanionCapeBehind(c, fit) {
+      const pts = fit.capeBehind; // [shoulderL, shoulderR, cornerR, hemR, hemL, cornerL]
       c.save();
-      c.fillStyle = '#7c3aed';
       c.beginPath();
-      fit.capeBehind.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.moveTo(pts[0][0], pts[0][1]);
+      c.quadraticCurveTo(0, pts[0][1] - 3, pts[1][0], pts[1][1]);
+      c.quadraticCurveTo(13.5, -14, pts[2][0], pts[2][1]);
+      c.quadraticCurveTo(10, -3.4, pts[3][0], pts[3][1]);
+      c.quadraticCurveTo(0, -2.6, pts[4][0], pts[4][1]);
+      c.quadraticCurveTo(-10, -3.4, pts[5][0], pts[5][1]);
+      c.quadraticCurveTo(-13.5, -14, pts[0][0], pts[0][1]);
       c.closePath();
-      c.fill();
+      c.fillStyle = '#7c3aed'; c.fill();
+      c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1.2; c.stroke();
+      // Folds running down the flares that peek out past the body.
+      c.strokeStyle = '#5b21b6'; c.lineWidth = 1.2; c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(8.5, -22); c.quadraticCurveTo(12.5, -12, 13.6, -4);
+      c.moveTo(-8.5, -22); c.quadraticCurveTo(-12.5, -12, -13.6, -4);
+      c.stroke();
       c.restore();
     }
 
