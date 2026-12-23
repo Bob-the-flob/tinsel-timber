@@ -3265,14 +3265,15 @@
     }
 
     /**
-     * Game over picture: both carriers slumped around the bare trunk, in their own
-     * outfits and with this run's baubles still hanging on, needles all over the snow.
+     * Menu picture of the carriers, tree and companion as they look right now. The
+     * game over, level clear, title and wardrobe screens all use it. `defeated` is
+     * the game over version: slumped carriers and needles all over the snow.
      */
-    function drawGameOverScene(sceneCanvas) {
+    function drawCarrierScene(sceneCanvas, { treeFullness, collectedBaubles = [], defeated = false, walkTime = 0 }) {
       const c = sceneCanvas && sceneCanvas.getContext('2d');
       if (!c) return;
-      const w = 198; // logical size; the bitmap is 3x for sharp edges
-      const h = 66;
+      const h = 66; // logical size; the bitmap is about 3x for sharp edges
+      const w = h * sceneCanvas.width / sceneCanvas.height;
       const groundY = 56;
       c.save();
       c.scale(sceneCanvas.width / w, sceneCanvas.height / h);
@@ -3284,25 +3285,31 @@
       c.fillStyle = '#e2e8f0';
       c.fillRect(0, groundY, w, h - groundY);
 
-      // Fixed pseudo-random scatter, so a language switch redraws the same picture.
+      // Fixed pseudo-random scatter, so a redraw always gives the same picture.
+      // While walking, the snow drifts back and down.
       const scatter = createSeededRandom(hashLevelSeed('game-over-scene'));
+      const wrap = (value, size) => ((value % size) + size) % size;
       c.fillStyle = 'rgba(255, 255, 255, 0.75)';
       for (let i = 0; i < 26; i++) {
+        const flakeX = wrap(scatter() * w - walkTime * 14, w);
+        const flakeY = wrap(scatter() * (groundY - 4) + walkTime * 6, groundY - 4);
         c.beginPath();
-        c.arc(scatter() * w, scatter() * (groundY - 4), 0.6 + scatter() * 0.9, 0, Math.PI * 2);
+        c.arc(flakeX, flakeY, 0.6 + scatter() * 0.9, 0, Math.PI * 2);
         c.fill();
       }
-      c.lineWidth = 1.3;
-      c.lineCap = 'round';
-      for (let i = 0; i < 70; i++) {
-        const nx = w / 2 + (scatter() + scatter() - 1) * 92;
-        const ny = groundY + 1 + scatter() * 8;
-        const angle = scatter() * Math.PI;
-        c.strokeStyle = i % 3 ? '#15803d' : '#166534';
-        c.beginPath();
-        c.moveTo(nx, ny);
-        c.lineTo(nx + Math.cos(angle) * 4, ny + Math.sin(angle) * 1.6);
-        c.stroke();
+      if (defeated) {
+        c.lineWidth = 1.3;
+        c.lineCap = 'round';
+        for (let i = 0; i < 70; i++) {
+          const nx = w / 2 + (scatter() + scatter() - 1) * 92;
+          const ny = groundY + 1 + scatter() * 8;
+          const angle = scatter() * Math.PI;
+          c.strokeStyle = i % 3 ? '#15803d' : '#166534';
+          c.beginPath();
+          c.moveTo(nx, ny);
+          c.lineTo(nx + Math.cos(angle) * 4, ny + Math.sin(angle) * 1.6);
+          c.stroke();
+        }
       }
 
       const sad = index => ({
@@ -3315,21 +3322,27 @@
         headTilt: 0.12,
         expression: 'sigh'
       });
-      drawCompanion(c, { x: 27, y: groundY, dir: 1, step: 0, time: 0, moving: false }, getCompanionSkin().render);
+      const happy = index => ({ ...makeWalkPose({ ...player, facing: 1 }, index), expression: 'happy' });
+      const pose = defeated ? sad : happy;
+      const walking = walkTime > 0;
+      drawCompanion(c, {
+        x: w / 2 - 72, y: groundY, dir: 1, step: walkTime * 9, time: walkTime, moving: walking
+      }, getCompanionSkin().render);
       drawPlayerAndTree(c, {
         ...player,
         x: w / 2 - player.w / 2,
         y: groundY - player.h,
         facing: 1,
         onGround: true,
-        walkCycle: 0,
-        treeFullness: 0,
+        walkCycle: walkTime * 8,
+        treeFullness,
+        collectedBaubles,
         invulnTimer: 0,
         shieldCharges: 0,
         candyCaneFlickTimer: 0,
         isResting: false,
         workTimer: 0,
-        poses: [sad(0), sad(1)]
+        poses: [pose(0), pose(1)]
       });
       c.restore();
     }

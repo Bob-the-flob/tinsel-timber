@@ -118,15 +118,19 @@
         tipEl.textContent = tip ? tr('gameOver.tip', { tip }) : '';
         tipEl.classList.toggle('hidden', !tip);
       }
-      drawGameOverScene(document.getElementById('gameOverScene'));
+      drawCarrierScene(document.getElementById('gameOverScene'), {
+        treeFullness: 0,
+        collectedBaubles: player.collectedBaubles,
+        defeated: true
+      });
       const bankEl = document.getElementById('gameOverBankSummary');
       if (bankEl) {
         bankEl.textContent = bankSummaryText(lastBankedBaubles, lastBankedTotal);
       }
     }
 
-    function renderVictoryScreen() {
-      const score = gameLogic.calculateScore({
+    function calculateRunScore() {
+      return gameLogic.calculateScore({
         treeFullness: player.treeFullness,
         collectedBaubleCount: player.collectedBaubles.length,
         totalBaubleCount: baubles.length,
@@ -134,6 +138,10 @@
         bonusPoints: player.bonusPoints,
         comboPoints: player.baubleComboPoints
       });
+    }
+
+    function renderVictoryScreen() {
+      const score = calculateRunScore();
       const fullnessPts = score.fullnessPoints;
       const baublesPts = score.baublePoints;
       const timePts = score.timePoints;
@@ -149,8 +157,9 @@
         : runMode === 'seeded'
           ? tr('victory.subtitleSeeded', { seed: activeSeed })
           : tr('victory.subtitleCampaign');
-      document.getElementById('startBestScore').textContent = tr('start.bestScore', { score: formatScore(bestScore) });
-      document.getElementById('statBestScore').textContent = formatScore(bestScore);
+      const scoreMode = currentScoreMode();
+      document.getElementById('statBestLabel').textContent = tr(`victory.statBest.${scoreMode}`);
+      document.getElementById('statBestScore').textContent = formatScore(bestScores[scoreMode]);
       document.getElementById('newRecordNotice').classList.toggle('hidden', !lastVictoryRecord);
 
       const victoryBankEl = document.getElementById('victoryBankSummary');
@@ -222,6 +231,19 @@
         total: baubles.length,
         shields: player.shieldCharges
       });
+      drawCarrierScene(document.getElementById('levelScene'), {
+        treeFullness: player.treeFullness,
+        collectedBaubles: player.collectedBaubles
+      });
+      for (let stop = 0; stop < activeLevels.length; stop++) {
+        const stopEl = document.getElementById(`routeStop${stop + 1}`);
+        stopEl.classList.toggle('is-done', stop <= levelIndex);
+        stopEl.classList.toggle('is-next', stop === levelIndex + 1);
+        document.getElementById(`routeName${stop + 1}`).textContent = getBiomeName(activeLevels[stop]);
+      }
+      document.getElementById('levelNextDanger').textContent = nextLevel
+        ? tr('levelComplete.danger', { danger: tr(`danger.${nextLevel.biomeId}`) })
+        : '';
       if (nextLevel) {
         document.getElementById('continueLevelBtn').textContent = tr('levelComplete.continueBtn', {
           next: levelIndex + 2,
@@ -268,23 +290,9 @@
       gameState = 'VICTORY';
       clearInputState();
       document.getElementById('pauseBtn').classList.add('hidden');
-      const projectedScore = gameLogic.calculateScore({
-        treeFullness: player.treeFullness,
-        collectedBaubleCount: player.collectedBaubles.length,
-        totalBaubleCount: baubles.length,
-        timeBonus: player.timeBonus,
-        bonusPoints: player.bonusPoints,
-        comboPoints: player.baubleComboPoints
-      });
-      lastVictoryRecord = projectedScore.total > bestScore;
-      if (lastVictoryRecord) {
-        bestScore = projectedScore.total;
-        try {
-          window.localStorage.setItem('firHomeBestScore', String(bestScore));
-        } catch (error) {
-          // Keep the session's best score even if persistent storage is blocked.
-        }
-      }
+      lastVictoryRecord = recordScore(currentScoreMode(), calculateRunScore().total);
+      recordCampaignLevelCleared(activeLevels.length);
+      renderBestScores();
 
       // Bank this run's baubles toward cosmetic wardrobe unlocks.
       const banked = player.collectedBaubles.length;
@@ -328,6 +336,7 @@
       const nextLevel = activeLevels[levelIndex + 1];
       gameState = 'LEVEL_COMPLETE';
       clearInputState();
+      recordCampaignLevelCleared(levelIndex + 1);
       player.x = level.endX - player.w;
       player.vx = 0;
       document.getElementById('pauseBtn').classList.add('hidden');

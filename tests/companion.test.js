@@ -55,6 +55,7 @@ test('the follower stays behind, mirrors turns, hops with the carriers and reset
 
   elements.get('pauseBtn').dispatch('click');
   elements.get('backToMenuBtn').dispatch('click');
+  elements.get('runExitConfirmBtn').dispatch('click');
   assert.equal(pet.x, 120, 'a new run resets the companion pose');
   assert.equal(pet.y, player.y + player.h);
   assert.equal(pet.step, 0);

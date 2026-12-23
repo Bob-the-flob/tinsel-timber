@@ -20,7 +20,7 @@ function boot(saved = {}) {
     run: code => run(game.context, code),
     hint: () => (hintEl.classList.contains('is-visible') ? hintEl.textContent : ''),
     step(dt = 0.01) { game.context.__testUpdate(dt); return this.hint(); },
-    toMenu() { this.click('pauseBtn'); this.click('backToMenuBtn'); }
+    toMenu() { this.click('pauseBtn'); this.click('backToMenuBtn'); this.click('runExitConfirmBtn'); }
   };
 }
 
@@ -36,6 +36,7 @@ test('hints show in the first campaign run only, including for existing players'
 
   game.click('pauseBtn');
   game.click('restartPausedBtn');
+  game.click('runExitConfirmBtn');
   assert.equal(game.step(), '', 'a restart is a new run, so it has no hints');
 
   const later = boot(Object.fromEntries(game.stored));

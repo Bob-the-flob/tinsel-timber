@@ -3,7 +3,7 @@
     class SoundEngine {
       constructor() {
         this.ctx = null;
-        this.muted = false;
+        this.muted = localStorage.getItem('tinsel-muted') === 'on';
         this.volume = Number(localStorage.getItem('tinsel-volume') ?? 0.7);
         this.sfxVolume = Number(localStorage.getItem('tinsel-sfx-volume') ?? 0.8);
         this.musicVolume = Number(localStorage.getItem('tinsel-music-volume') ?? 1);
@@ -51,6 +51,7 @@
 
       toggleMute() {
         this.muted = !this.muted;
+        localStorage.setItem('tinsel-muted', this.muted ? 'on' : 'off');
         if (this.muted) this.stopGameOver();
         return this.muted;
       }
@@ -376,13 +377,5 @@
       gameLogic.calculateScore = fallbackGameLogic.calculateScore;
     }
     let currentDifficulty = gameLogic.getDifficulty('normal');
-    let bestScore = 0;
-    try {
-      const storedBest = Number(window.localStorage.getItem('firHomeBestScore'));
-      if (Number.isFinite(storedBest) && storedBest > 0) bestScore = storedBest;
-    } catch (error) {
-      // Storage can be unavailable in private or restricted browsing contexts.
-    }
-    document.getElementById('startBestScore').textContent = tr('start.bestScore', { score: formatScore(bestScore) });
 
     // ----------------------------------------------------------------------------

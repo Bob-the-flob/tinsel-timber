@@ -18,7 +18,9 @@ const gameScripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)]
   }).filter(script => script.trim());
 const helperScript = fs.readFileSync(path.join(root, 'game-logic.js'), 'utf8');
 
-function createContext(helperMode) {
+// `saved` is a plain object of localStorage values present before the game loads.
+function createContext(helperMode, saved = {}) {
+  const stored = new Map(Object.entries(saved));
   const windowHandlers = new Map();
   const documentHandlers = new Map();
   const frameQueue = [];
@@ -93,7 +95,10 @@ function createContext(helperMode) {
     innerHeight: 720,
     devicePixelRatio: 1,
     visualViewport: { addEventListener() {} },
-    localStorage: { getItem() { return null; }, setItem() {} },
+    localStorage: {
+      getItem: key => (stored.has(key) ? stored.get(key) : null),
+      setItem: (key, value) => { stored.set(key, String(value)); }
+    },
     requestAnimationFrame: handler => frameQueue.push(handler),
     addEventListener(type, handler) {
       if (!windowHandlers.has(type)) windowHandlers.set(type, []);

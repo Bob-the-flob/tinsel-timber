@@ -76,9 +76,7 @@ function startVictorySequence({ fullness, collectedBaubles, hasGoldenStar, resul
     sceneCanvas.height = VICTORY_SCENE.height;
   }
 
-  const reducedMotion = typeof window.matchMedia === 'function'
-    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reducedMotion) {
+  if (prefersReducedMotion()) {
     revealVictoryResults();
   } else {
     victorySequence.lastFrame = null;
@@ -118,10 +116,60 @@ function revealVictoryResults() {
     console.warn('Tinsel Timber could not draw the final tree illustration:', error);
   }
 
+  startScoreCountUp();
+
   const skipButton = document.getElementById('skipFinaleBtn');
   if (skipButton && document.activeElement === skipButton) {
     document.getElementById('playAgainBtn')?.focus();
   }
+}
+
+// The results count up one line at a time, with the final score climbing alongside.
+const SCORE_COUNT_ROW_SECONDS = 0.45;
+let scoreCountUp = null;
+
+function startScoreCountUp() {
+  scoreCountUp = null;
+  if (prefersReducedMotion()) return; // the finished numbers are already on screen
+  const score = calculateRunScore();
+  scoreCountUp = {
+    startedAt: null,
+    rows: [
+      ['statFullnessPts', score.fullnessPoints],
+      ['statBaublesPts', score.baublePoints],
+      ['statTimePts', score.timePoints],
+      ['statExtraPts', score.extraPoints],
+      ['statComboPts', score.comboPoints],
+      ['statStarPts', score.starPoints]
+    ].filter(([, points]) => points > 0)
+  };
+  drawScoreCountUp(0);
+  requestAnimationFrame(runScoreCountUpFrame);
+}
+
+function drawScoreCountUp(seconds) {
+  let total = 0;
+  scoreCountUp.rows.forEach(([id, points], index) => {
+    const progress = victoryClamp(seconds / SCORE_COUNT_ROW_SECONDS - index);
+    const shown = Math.round(points * progress);
+    total += shown;
+    document.getElementById(id).textContent = `+${formatScore(shown)}`;
+  });
+  document.getElementById('statTotalScore').textContent = formatScore(total);
+}
+
+function runScoreCountUpFrame(timestamp) {
+  const counting = scoreCountUp;
+  if (!counting) return;
+  if (gameState !== 'VICTORY') {
+    scoreCountUp = null;
+    return;
+  }
+  if (counting.startedAt === null) counting.startedAt = timestamp;
+  const seconds = Math.max(0, (timestamp - counting.startedAt) / 1000);
+  drawScoreCountUp(seconds);
+  if (seconds >= counting.rows.length * SCORE_COUNT_ROW_SECONDS) scoreCountUp = null;
+  else requestAnimationFrame(runScoreCountUpFrame);
 }
 
 function updateVictorySequence(dt) {

@@ -125,12 +125,19 @@
         if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) closeHowToPlay();
         return;
       }
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' ', 'Escape'].includes(e.key) || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)) {
+      // Menus keep the browser's own keys: arrows move a slider or scroll a panel,
+      // and Space presses the focused button or switch.
+      if (e.key === 'Escape' || (gameState === 'PLAYING'
+        && (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', ' '].includes(e.key) || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space'].includes(e.code)))) {
         e.preventDefault();
       }
       sfx.unlock();
 
       if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (isRunExitPromptOpen()) {
+          if (!e.repeat) closeRunExitPrompt();
+          return;
+        }
         // Escape first backs out of the settings panel, which can sit on top
         // of either the main menu or the pause screen.
         if (!document.getElementById('settingsOverlay').classList.contains('hidden')) {
@@ -141,6 +148,11 @@
         else if (!e.repeat && gameState === 'PAUSED') resumeGame();
         return;
       }
+      if (e.code === 'KeyM') {
+        sfx.toggleMute();
+        refreshMuteUi();
+      }
+      if (gameState !== 'PLAYING') return;
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
       if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') {
@@ -148,10 +160,6 @@
           keys.jumpJustPressed = true;
         }
         keys.up = true;
-      }
-      if (e.code === 'KeyM') {
-        const muted = sfx.toggleMute();
-        document.getElementById('muteBtn').textContent = muted ? tr('mute.off') : tr('mute.on');
       }
     }, { passive: false });
 
@@ -284,7 +292,20 @@
     const musicVolumeSlider = document.getElementById('musicVolumeSlider');
     const settingsOverlay = document.getElementById('settingsOverlay');
 
-    function syncSettingsSliders() {
+    const muteToggle = document.getElementById('muteToggle');
+    const reduceShakeToggle = document.getElementById('reduceShakeToggle');
+    const hideCampaignToggle = document.getElementById('hideCampaignToggle');
+
+    // The corner button, the M key and the Settings switch all show one state.
+    function refreshMuteUi() {
+      document.getElementById('muteBtn').textContent = sfx.muted ? tr('mute.off') : tr('mute.on');
+      muteToggle.checked = sfx.muted;
+    }
+
+    function syncSettingsControls() {
+      refreshMuteUi();
+      reduceShakeToggle.checked = preferences.reduceShake;
+      hideCampaignToggle.checked = preferences.hideCampaign;
       mainVolumeSlider.value = sfx.volume;
       sfxVolumeSlider.value = sfx.sfxVolume;
       musicVolumeSlider.value = sfx.musicVolume;
@@ -294,11 +315,18 @@
     sfxVolumeSlider.addEventListener('input', () => sfx.setSfxVolume(sfxVolumeSlider.value));
     musicVolumeSlider.addEventListener('input', () => sfx.setMusicVolume(musicVolumeSlider.value));
 
+    muteToggle.addEventListener('change', () => {
+      if (muteToggle.checked !== sfx.muted) sfx.toggleMute();
+      refreshMuteUi();
+    });
+    reduceShakeToggle.addEventListener('change', () => setPreference('reduceShake', reduceShakeToggle.checked));
+    hideCampaignToggle.addEventListener('change', () => setPreference('hideCampaign', hideCampaignToggle.checked));
+
     // The settings panel opens over whichever menu launched it (main menu or
     // pause screen) and simply returns there when it closes.
     function openSettings() {
       sfx.unlock();
-      syncSettingsSliders();
+      syncSettingsControls();
       settingsOverlay.classList.remove('hidden');
       document.getElementById('settingsTitle').focus();
     }
@@ -318,9 +346,10 @@
 
     document.getElementById('muteBtn').addEventListener('click', () => {
       sfx.unlock();
-      const muted = sfx.toggleMute();
-      document.getElementById('muteBtn').textContent = muted ? tr('mute.off') : tr('mute.on');
+      sfx.toggleMute();
+      refreshMuteUi();
     });
+    refreshMuteUi();
 
     // ----------------------------------------------------------------------------
     // 4. GAME STATE & ENTITIES

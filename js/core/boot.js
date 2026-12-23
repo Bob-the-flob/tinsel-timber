@@ -14,6 +14,14 @@
         levelSummary,
         difficulty: getDifficultyName(currentDifficulty)
       });
+      document.getElementById('pauseTree').textContent = `${player.treeFullness}%`;
+      document.getElementById('pauseBaubles').textContent = `${player.collectedBaubles.length}/${baubles.length}`;
+      document.getElementById('pauseTime').textContent = formatRunTime(player.elapsedTime);
+    }
+
+    function formatRunTime(seconds) {
+      const whole = Math.max(0, Math.floor(seconds));
+      return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
     }
 
     function pauseGame() {
@@ -32,6 +40,42 @@
       document.getElementById('pauseOverlay').classList.add('hidden');
       document.getElementById('pauseBtn').classList.remove('hidden');
       canvas.focus();
+    }
+
+    // --- Leaving a run that is still going: ask first, and keep its baubles ---
+    // Game over and victory have already banked theirs, so only an unfinished run
+    // (paused, or waiting at the level gate) gets here.
+    let runExit = null; // { restart, openerId } while the question is on screen
+
+    function isRunExitPromptOpen() {
+      return !document.getElementById('runExitOverlay').classList.contains('hidden');
+    }
+
+    function askToLeaveRun(openerId, restart) {
+      if (gameState !== 'PAUSED' && gameState !== 'LEVEL_COMPLETE') return;
+      runExit = { restart, openerId };
+      const count = player.collectedBaubles.length;
+      const textKey = count === 0 ? 'runExit.textNone' : count === 1 ? 'runExit.textOne' : 'runExit.textMany';
+      document.getElementById('runExitTitle').textContent = tr(restart ? 'runExit.restartTitle' : 'runExit.endTitle');
+      document.getElementById('runExitText').textContent = tr(textKey, { count });
+      document.getElementById('runExitConfirmBtn').textContent = tr(restart ? 'pause.restartBtn' : 'runExit.endBtn');
+      document.getElementById('runExitOverlay').classList.remove('hidden');
+      document.getElementById('runExitCancelBtn').focus();
+    }
+
+    function closeRunExitPrompt() {
+      document.getElementById('runExitOverlay').classList.add('hidden');
+      if (runExit) document.getElementById(runExit.openerId).focus();
+      runExit = null;
+    }
+
+    function confirmRunExit() {
+      if (!runExit) return;
+      const { restart } = runExit;
+      closeRunExitPrompt();
+      cosmeticsStore.credit(player.collectedBaubles.length);
+      if (restart) restartCurrentRun();
+      else returnToMainMenu();
     }
 
     // Home again: pause, the level-clear gate, game over and the victory screen
@@ -124,11 +168,16 @@
     });
     document.getElementById('pauseBtn').addEventListener('click', pauseGame);
     document.getElementById('resumeBtn').addEventListener('click', resumeGame);
-    for (const menuButtonId of ['backToMenuBtn', 'levelCompleteMenuBtn', 'gameOverMenuBtn', 'victoryMenuBtn', 'victoryMenuBtnFinale']) {
+    for (const menuButtonId of ['backToMenuBtn', 'levelCompleteMenuBtn']) {
+      document.getElementById(menuButtonId).addEventListener('click', () => askToLeaveRun(menuButtonId, false));
+    }
+    document.getElementById('restartPausedBtn').addEventListener('click', () => askToLeaveRun('restartPausedBtn', true));
+    document.getElementById('runExitCancelBtn').addEventListener('click', closeRunExitPrompt);
+    document.getElementById('runExitConfirmBtn').addEventListener('click', confirmRunExit);
+    for (const menuButtonId of ['gameOverMenuBtn', 'victoryMenuBtn', 'victoryMenuBtnFinale']) {
       document.getElementById(menuButtonId).addEventListener('click', returnToMainMenu);
     }
     document.getElementById('continueLevelBtn').addEventListener('click', continueToNextLevel);
-    document.getElementById('restartPausedBtn').addEventListener('click', restartCurrentRun);
     document.getElementById('retryBtn').addEventListener('click', restartCurrentRun);
     document.getElementById('playAgainBtn').addEventListener('click', restartCurrentRun);
     document.getElementById('newSeededLevelBtn').addEventListener('click', () => startSeededRun(''));
@@ -144,6 +193,7 @@
       update(dt);
       biomeMusic.update(dt);
       render();
+      renderMenuScene(dt);
       requestAnimationFrame(gameLoop);
     }
 
