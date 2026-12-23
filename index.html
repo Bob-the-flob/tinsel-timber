@@ -48,6 +48,7 @@
             <option id="difficultyNormal" value="normal" selected>Normal — balanced</option>
             <option id="difficultyHard" value="hard">Hard — more damage</option>
             <option id="difficultyNightmare" value="nightmare">Nightmare — 1.6× damage, half the cocoa &amp; shields</option>
+            <option id="difficultyHelpless" value="helpless">Helpless — no help, Hard damage, 2× if you finish</option>
           </select>
         </label>
         <div class="start-actions start-primary">
@@ -736,6 +737,10 @@
               <div class="stat-row" id="starBonusRow" style="display: none; color: #fde047;">
                 <span id="statStarLabel">⭐ Perfect Tree Star Bonus</span>
                 <strong id="statStarPts">+1,500</strong>
+              </div>
+              <div class="stat-row" id="finishBonusRow" style="display: none;">
+                <span id="statFinishLabel">💪 Helpless Finish Bonus (×2)</span>
+                <strong id="statFinishPts">+0</strong>
               </div>
               <div class="stat-row">
                 <span id="statBestLabel">🏆 Personal Best</span>

@@ -336,9 +336,7 @@
       for (const stand of cocoaStands) {
         if (!stand.used && Math.abs((player.x + player.w * 0.5) - (stand.x + 32)) < 58) {
           stand.used = true;
-          const before = player.treeFullness;
-          player.treeFullness = Math.min(100, player.treeFullness + 15);
-          const healed = player.treeFullness - before;
+          const healed = restoreTree(15);
           player.bonusPoints += 100;
           sfx.sfxCocoaHeal();
           spawnParticles(stand.x + 32, gy - 45, 16, '#4ade80', 150, false);
@@ -608,9 +606,7 @@
         if (helper.used) continue;
         if (Math.abs((player.x + player.w * 0.5) - (helper.x + 18)) < 64) {
           helper.used = true;
-          const before = player.treeFullness;
-          player.treeFullness = Math.min(100, player.treeFullness + 8);
-          const healed = player.treeFullness - before;
+          const healed = restoreTree(8);
           player.bonusPoints += 50;
           sfx.sfxCocoaHeal();
           spawnParticles(helper.x + 18, gy - 60 - helper.yOffset, 14, '#fde047', 150, false);

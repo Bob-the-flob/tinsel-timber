@@ -114,7 +114,7 @@
         // Separate random stream keeps existing seeded terrain and collectibles unchanged.
         const caneRng = createSeededRandom(hashLevelSeed(`${seedBase}:candy-cane:${i}`));
         const nightmare = currentDifficulty && currentDifficulty.name === 'Nightmare';
-        const count = (nightmare ? 1 : 2) + Math.floor(caneRng() * 2);
+        const count = isHelplessRun() ? 0 : (nightmare ? 1 : 2) + Math.floor(caneRng() * 2);
         const start = seg.startX + 340;
         const end = seg.biomeId === 'home' ? Math.min(seg.endX - 300, HOME_X - 1720) : seg.endX - 300;
         for (let j = 0; j < count; j++) {
@@ -556,7 +556,7 @@
       // Easy/Normal/Hard place the baseline 4 stands and 6 stars per stretch.
       // Nightmare places half of each (2 and 3) so recovery is scarcer and
       // mistakes are harder to absorb, while still leaving occasional
-      // recovery/protection. The full baseline set is always generated first
+      // recovery/protection; Helpless keeps none. The full baseline set is always generated first
       // (consuming the seeded RNG exactly as before) and Nightmare then keeps
       // a deterministic every-other subset of those same spots. That keeps
       // seeded/daily layouts reproducible for a given seed+difficulty, keeps
@@ -630,9 +630,9 @@
         helpers.push({ x: HOME_X - 1290, yOffset: 55, used: false, phase: 0.8 });
         helpers.push({ x: HOME_X - 320, yOffset: 165, used: false, phase: 2.2 });
         helpers.push({ x: HOME_X + 150, yOffset: HILL_TOP_OFFSET, used: false, phase: 4 });
-        // The finale hill shield is a one-off on every difficulty (including
-        // Nightmare), so the last climb always has one shield to find.
-        shieldPickups.push({ x: HOME_X + 90, yOffset: HILL_TOP_OFFSET + 44, r: 14, collected: false, bobPhase: 1.4 });
+        // The finale hill shield is a one-off on every difficulty except
+        // Helpless, so the last climb always has one shield to find.
+        if (!isHelplessRun()) shieldPickups.push({ x: HOME_X + 90, yOffset: HILL_TOP_OFFSET + 44, r: 14, collected: false, bobPhase: 1.4 });
       }
     }
 

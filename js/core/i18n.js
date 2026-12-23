@@ -59,6 +59,7 @@ const I18N_STRINGS = Object.freeze({
     'tutorial.crossing': 'Wait for green, then walk. Don’t jump!',
     'tutorial.cane': 'Candy cane! Jump again in mid-air to use it',
     'tutorial.hit': 'Tree at 0% = run over. Cocoa stands restore it',
+    'tutorial.hit.helpless': 'Tree at 0% = run over. Nothing restores it in Helpless mode',
     'start.bestScores': 'Best scores: {list}',
     'start.best.campaign': 'Campaign {score}',
     'start.best.daily': 'Daily {score}',
@@ -69,6 +70,7 @@ const I18N_STRINGS = Object.freeze({
     'difficulty.normal': 'Normal — balanced',
     'difficulty.hard': 'Hard — more damage',
     'difficulty.nightmare': 'Nightmare — 1.6× damage, half the cocoa & shields',
+    'difficulty.helpless': 'Helpless — no help, Hard damage, 2× if you finish',
     'start.startBtn': '▶ Start 5-Level Campaign',
     'start.wardrobeBtn': '🧥 Wardrobe · 🔮 {bank}',
     'start.installBtn': '⬇ Install Tinsel Timber',
@@ -173,6 +175,8 @@ const I18N_STRINGS = Object.freeze({
     'victory.statExtra': '☕ Cocoa & Pine Bonus',
     'victory.statCombo': '✨ Bauble Streak Bonus',
     'victory.statStar': '⭐ Perfect Tree Star Bonus',
+    'victory.statFinish': '💪 Helpless Finish Bonus (×{multiplier})',
+    'victory.bankedMultiplied': '💪 Helpless finish: {collected} × {multiplier} = {banked} baubles banked for the wardrobe · jar: {total}',
     'victory.statBest.campaign': '🏆 Best Campaign Score',
     'victory.statBest.daily': '🏆 Best Daily Score',
     'victory.statBest.seeded': '🏆 Best Seeded Score',
@@ -310,7 +314,8 @@ const I18N_STRINGS = Object.freeze({
     'difficultyName.Easy': 'Easy',
     'difficultyName.Normal': 'Normal',
     'difficultyName.Hard': 'Hard',
-    'difficultyName.Nightmare': 'Nightmare'
+    'difficultyName.Nightmare': 'Nightmare',
+    'difficultyName.Helpless': 'Helpless'
   }),
   fr: Object.freeze({
     'document.title': 'Tinsel Timber — Plateforme des Fêtes',
@@ -358,6 +363,7 @@ const I18N_STRINGS = Object.freeze({
     'tutorial.crossing': 'Attendez le vert, puis marchez. Ne sautez pas !',
     'tutorial.cane': 'Sucre d’orge ! Sautez à nouveau en l’air pour l’utiliser',
     'tutorial.hit': 'Arbre à 0 % = partie perdue. Le cacao le regarnit',
+    'tutorial.hit.helpless': 'Arbre à 0 % = partie perdue. Rien ne le regarnit en mode Sans défense',
     'start.bestScores': 'Records : {list}',
     'start.best.campaign': 'Campagne {score}',
     'start.best.daily': 'Défi du jour {score}',
@@ -368,6 +374,7 @@ const I18N_STRINGS = Object.freeze({
     'difficulty.normal': 'Normal — équilibré',
     'difficulty.hard': 'Difficile — dégâts augmentés',
     'difficulty.nightmare': 'Cauchemar — dégâts ×1,6, cacao et boucliers divisés par deux',
+    'difficulty.helpless': 'Sans défense — aucune aide, dégâts du mode Difficile, ×2 à l’arrivée',
     'start.startBtn': '▶ Démarrer la campagne (5 niveaux)',
     'start.wardrobeBtn': '🧥 Garde-robe · 🔮 {bank}',
     'start.installBtn': '⬇ Installer Tinsel Timber',
@@ -472,6 +479,8 @@ const I18N_STRINGS = Object.freeze({
     'victory.statExtra': '☕ Bonus Cacao & Pin',
     'victory.statCombo': '✨ Bonus de série de boules',
     'victory.statStar': '⭐ Bonus étoile d’arbre parfait',
+    'victory.statFinish': '💪 Bonus d’arrivée Sans défense (×{multiplier})',
+    'victory.bankedMultiplied': '💪 Arrivée Sans défense : {collected} × {multiplier} = {banked} boules mises à la garde-robe · bocal : {total}',
     'victory.statBest.campaign': '🏆 Record en campagne',
     'victory.statBest.daily': '🏆 Record du défi du jour',
     'victory.statBest.seeded': '🏆 Record à graine',
@@ -609,7 +618,8 @@ const I18N_STRINGS = Object.freeze({
     'difficultyName.Easy': 'Facile',
     'difficultyName.Normal': 'Normal',
     'difficultyName.Hard': 'Difficile',
-    'difficultyName.Nightmare': 'Cauchemar'
+    'difficultyName.Nightmare': 'Cauchemar',
+    'difficultyName.Helpless': 'Sans défense'
   })
 });
 
@@ -1150,6 +1160,7 @@ const I18N_STATIC_TEXT = Object.freeze([
   ['difficultyNormal', 'difficulty.normal'],
   ['difficultyHard', 'difficulty.hard'],
   ['difficultyNightmare', 'difficulty.nightmare'],
+  ['difficultyHelpless', 'difficulty.helpless'],
   ['seededLabel', 'start.seededLabel'],
   ['generateLevelBtn', 'start.generateBtn'],
   ['seedHint', 'start.seedHint'],

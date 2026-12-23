@@ -1,14 +1,7 @@
 // Victory score sharing: a copyable challenge plus a downloadable/native-shareable
 // card rendered from the same equipped cosmetics and final run data as the results.
 function getVictoryShareData() {
-  const score = gameLogic.calculateScore({
-    treeFullness: player.treeFullness,
-    collectedBaubleCount: player.collectedBaubles.length,
-    totalBaubleCount: baubles.length,
-    timeBonus: player.timeBonus,
-    bonusPoints: player.bonusPoints,
-    comboPoints: player.baubleComboPoints
-  });
+  const score = calculateRunScore();
   const isSeeded = runMode === 'seeded';
   const isDaily = isSeeded && Boolean(activeDailyDate);
   // The daily challenge shares as "20/12/2026 daily challenge" so the card

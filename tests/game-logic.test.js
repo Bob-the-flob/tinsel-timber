@@ -70,6 +70,7 @@ test('score breakdown includes every awarded bonus and sums to the total', () =>
     starPoints: 0,
     extraPoints: 300,
     comboPoints: 350,
+    finishBonus: 0,
     isPerfect: false,
     total: 5385
   });
