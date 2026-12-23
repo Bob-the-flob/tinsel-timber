@@ -155,7 +155,7 @@
         ? tr('victory.titleDaily')
         : runMode === 'seeded' ? tr('victory.titleSeeded') : tr('victory.titleCampaign');
       document.getElementById('victorySubtitle').textContent = isDaily
-        ? tr('victory.subtitleDaily', { date: activeDailyDate })
+        ? tr(activeDailyPast ? 'victory.subtitlePastDaily' : 'victory.subtitleDaily', { date: activeDailyDate })
         : runMode === 'seeded'
           ? tr('victory.subtitleSeeded', { seed: activeSeed })
           : tr('victory.subtitleCampaign');
@@ -183,7 +183,7 @@
         if (isDaily && lastDailyBonus > 0) {
           dailyNoticeEl.textContent = tr('victory.dailyBonus', { bonus: formatScore(lastDailyBonus) });
           dailyNoticeEl.classList.remove('hidden');
-        } else if (isDaily) {
+        } else if (isDaily && !activeDailyPast) {
           dailyNoticeEl.textContent = tr('victory.dailyBonusClaimed', { date: activeDailyDate });
           dailyNoticeEl.classList.remove('hidden');
         } else {
@@ -316,7 +316,7 @@
       // jar bonus. Replays finish the same route again without the bonus, so
       // there is no exclusive reward pushing players to log in.
       lastDailyBonus = 0;
-      if (runMode === 'seeded' && activeDailyDate) {
+      if (runMode === 'seeded' && activeDailyDate && !activeDailyPast) {
         if (!isDailyChallengeCompleted(activeDailyDate)) {
           cosmeticsStore.credit(DAILY_CHALLENGE_BONUS);
           lastDailyBonus = DAILY_CHALLENGE_BONUS;
