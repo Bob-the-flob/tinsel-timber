@@ -384,7 +384,7 @@
     .install-btn:hover {
       box-shadow: 0 12px 26px rgba(37, 99, 235, 0.5);
     }
-    /* Language switch: same footprint everywhere it appears (menu, pause, wardrobe, victory) */
+    /* Language switch button in the Settings dialog */
     .language-btn {
       padding: 11px 22px;
       font-size: 0.94rem;
