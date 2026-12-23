@@ -1251,3 +1251,160 @@
         max-width: 300px;
       }
     }
+
+    /* Difficulty mood: Nightmare turns every menu orange, Helpless purple.
+       One set of rules, coloured by the palette of whichever mode is on.
+       Canvas artwork (scenes, previews, icons) keeps its own colours. */
+    #game-container.theme-nightmare {
+      --mood-text: #fff7ed;
+      --mood-soft: #fed7aa;
+      --mood-muted: #fdba74;
+      --mood-bright: #fb923c;
+      --mood-strong: #ea580c;
+      --mood-deep: #9a3412;
+      --mood-panel: #431a07;
+      --mood-card: #2a1005;
+      --mood-base: #170802;
+      --mood-rgb: 249, 115, 22;
+    }
+    #game-container.theme-helpless {
+      --mood-text: #faf5ff;
+      --mood-soft: #e9d5ff;
+      --mood-muted: #d8b4fe;
+      --mood-bright: #c084fc;
+      --mood-strong: #9333ea;
+      --mood-deep: #6b21a8;
+      --mood-panel: #3b0764;
+      --mood-card: #240542;
+      --mood-base: #12021f;
+      --mood-rgb: 168, 85, 247;
+    }
+
+    /* Screens, panels and headings */
+    :is(.theme-nightmare, .theme-helpless) .overlay {
+      background: rgba(var(--mood-rgb), 0.3) linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.7));
+    }
+    :is(.theme-nightmare, .theme-helpless) .card {
+      background: linear-gradient(160deg, var(--mood-panel) 0%, var(--mood-base) 100%);
+      border-color: rgba(var(--mood-rgb), 0.7);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 36px rgba(var(--mood-rgb), 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      scrollbar-color: var(--mood-strong) transparent;
+    }
+    :is(.theme-nightmare, .theme-helpless) h1.title {
+      background: linear-gradient(90deg, var(--mood-soft), var(--mood-bright), var(--mood-muted)) !important; /* game over sets its own inline */
+      -webkit-background-clip: text !important;
+      text-shadow: none;
+    }
+    :is(.theme-nightmare, .theme-helpless) :is(.subtitle, .start-goals, .how-to-controls, .how-to-card p, .wardrobe-trial, .wardrobe-item strong, .difficulty-picker, .seeded-level-picker > label, .level-roadmap-item strong, .finale-caption) {
+      color: var(--mood-text);
+    }
+    :is(.theme-nightmare, .theme-helpless) :is(.seed-hint, .daily-hint, .wardrobe-hint, .wardrobe-companion-hint, .wardrobe-item small, .settings-toggle small, .run-stats dt, .route-map li) {
+      color: var(--mood-muted);
+    }
+    :is(.theme-nightmare, .theme-helpless) :is(.level-roadmap-item span, .how-to-controls dt, .how-to-card strong, .settings-heading, .wardrobe-bank, .wardrobe-meta, .wardrobe-msg, .run-stats dd, .share-score-status, #victoryBankSummary, #gameOverBankSummary, #starBonusRow) {
+      color: var(--mood-bright) !important;
+    }
+
+    /* Inner boxes */
+    :is(.theme-nightmare, .theme-helpless) :is(.level-roadmap-item, .how-to-controls > div, .how-to-card, .run-stats > div, .stats-box, .wardrobe-item, .seeded-level-picker.is-featured) {
+      background: rgba(var(--mood-rgb), 0.13);
+      border-color: rgba(var(--mood-rgb), 0.35);
+    }
+    :is(.theme-nightmare, .theme-helpless) :is(.level-roadmap-item.is-cleared, .level-roadmap-item.is-furthest, .wardrobe-item.is-equipped) {
+      border-color: var(--mood-bright);
+      box-shadow: 0 0 12px rgba(var(--mood-rgb), 0.35);
+    }
+    :is(.theme-nightmare, .theme-helpless) :is(.seeded-level-picker, .stat-row) {
+      border-top-color: rgba(var(--mood-rgb), 0.35);
+      border-bottom-color: rgba(var(--mood-rgb), 0.25);
+    }
+    :is(.theme-nightmare, .theme-helpless) .stat-row:last-child {
+      color: var(--mood-bright);
+    }
+    :is(.theme-nightmare, .theme-helpless) :is(.game-over-tip, .daily-challenge-notice, .badge-perfect) {
+      background: rgba(var(--mood-rgb), 0.2);
+      border-color: var(--mood-strong);
+      color: var(--mood-soft);
+    }
+    :is(.theme-nightmare, .theme-helpless) :is(.how-to-icon, #treeShowcaseCanvas, #finaleCanvas) {
+      background: linear-gradient(180deg, var(--mood-panel), var(--mood-deep));
+      border-color: rgba(var(--mood-rgb), 0.6);
+    }
+
+    /* Buttons: the main action is the brightest, the rest sit back */
+    :is(.theme-nightmare, .theme-helpless) .btn {
+      background: linear-gradient(180deg, var(--mood-deep) 0%, var(--mood-panel) 100%);
+      border-color: var(--mood-bright);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(var(--mood-rgb), 0.3);
+    }
+    :is(.theme-nightmare, .theme-helpless) :is(.btn-green, .wardrobe-action.is-equipped, .wardrobe-action.is-buyable, .wardrobe-action.is-ready) {
+      background: linear-gradient(180deg, var(--mood-strong) 0%, var(--mood-deep) 100%);
+      border-color: var(--mood-muted);
+    }
+    :is(.theme-nightmare, .theme-helpless) .wardrobe-action.is-locked {
+      background: var(--mood-card);
+      border-color: rgba(var(--mood-rgb), 0.35);
+      color: var(--mood-muted);
+    }
+
+    /* Form controls, tabs and the route map */
+    :is(.theme-nightmare, .theme-helpless) :is(.difficulty-picker select, .difficulty-picker option, .seed-input-row input, .wardrobe-tab, .wardrobe-try, .wardrobe-try-text) {
+      background-color: var(--mood-card);
+      border-color: rgba(var(--mood-rgb), 0.65);
+      color: var(--mood-text);
+    }
+    :is(.theme-nightmare, .theme-helpless) :is(select, input, button):focus-visible {
+      outline: 3px solid var(--mood-bright);
+      outline-offset: 2px;
+    }
+    :is(.theme-nightmare, .theme-helpless) #levelSeedInput:focus {
+      border-color: var(--mood-bright);
+      box-shadow: 0 0 0 3px rgba(var(--mood-rgb), 0.3);
+    }
+    :is(.theme-nightmare, .theme-helpless) .wardrobe-top {
+      background: var(--mood-card);
+    }
+    :is(.theme-nightmare, .theme-helpless) :is(.wardrobe-tab.is-selected, .wardrobe-try.is-trying .wardrobe-try-text) {
+      background-color: var(--mood-strong);
+      border-color: var(--mood-muted);
+      color: #fff;
+    }
+    :is(.theme-nightmare, .theme-helpless) .wardrobe-try.is-trying {
+      border-color: var(--mood-bright);
+    }
+    :is(.theme-nightmare, .theme-helpless) .settings-toggle input {
+      background: var(--mood-card);
+      border-color: var(--mood-deep);
+    }
+    :is(.theme-nightmare, .theme-helpless) .settings-toggle input:checked {
+      background: var(--mood-strong);
+      border-color: var(--mood-muted);
+    }
+    :is(.theme-nightmare, .theme-helpless) .settings-slider input {
+      accent-color: var(--mood-bright);
+    }
+    :is(.theme-nightmare, .theme-helpless) .route-dot,
+    :is(.theme-nightmare, .theme-helpless) .route-map li + li::before {
+      border-color: var(--mood-deep);
+      background: var(--mood-card);
+    }
+    :is(.theme-nightmare, .theme-helpless) .route-map li.is-next {
+      color: var(--mood-bright);
+    }
+    :is(.theme-nightmare, .theme-helpless) .is-done .route-dot,
+    :is(.theme-nightmare, .theme-helpless) .route-map li.is-next::before {
+      border-color: var(--mood-strong);
+      background: var(--mood-strong);
+    }
+    :is(.theme-nightmare, .theme-helpless) .is-next .route-dot {
+      border-color: var(--mood-bright);
+      box-shadow: 0 0 0 4px rgba(var(--mood-rgb), 0.3);
+    }
+
+    /* Corner buttons and the first-run hint */
+    :is(.theme-nightmare, .theme-helpless) :is(#audioControls, #muteBtn, #pauseBtn, .tutorial-hint) {
+      background: var(--mood-card);
+      border-color: rgba(var(--mood-rgb), 0.7);
+      color: var(--mood-text);
+    }

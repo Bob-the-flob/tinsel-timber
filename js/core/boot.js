@@ -19,6 +19,14 @@
       document.getElementById('pauseTime').textContent = formatRunTime(player.elapsedTime);
     }
 
+    // Every menu turns orange for Nightmare and purple for Helpless (css/game.css).
+    function refreshDifficultyTheme() {
+      const mood = difficultyMood();
+      const container = document.getElementById('game-container');
+      container.classList.toggle('theme-nightmare', mood === 'nightmare');
+      container.classList.toggle('theme-helpless', mood === 'helpless');
+    }
+
     function formatRunTime(seconds) {
       const whole = Math.max(0, Math.floor(seconds));
       return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
@@ -84,6 +92,7 @@
       const returnableStates = ['PAUSED', 'LEVEL_COMPLETE', 'GAMEOVER', 'VICTORY'];
       if (!returnableStates.includes(gameState)) return;
       gameState = 'START';
+      refreshDifficultyTheme();
       clearInputState();
       clearStreetEventEntities();
       streetEvents.phase = 'idle';
@@ -119,6 +128,7 @@
       document.getElementById('victoryOverlay').classList.add('hidden');
       document.getElementById('pauseBtn').classList.remove('hidden');
       gameState = 'PLAYING';
+      refreshDifficultyTheme();
       startTutorialForRun();
       canvas.focus();
     }
@@ -157,6 +167,10 @@
       else startNewRun();
     }
 
+    document.getElementById('difficultySelect').addEventListener('change', () => {
+      sfx.unlock(); // picking a mode is a gesture, so its title theme can start at once
+      refreshDifficultyTheme();
+    });
     document.getElementById('startBtn').addEventListener('click', startNewRun);
     document.getElementById('dailyChallengeBtn').addEventListener('click', startDailyChallenge);
     document.getElementById('generateLevelBtn').addEventListener('click', () => startSeededRun());
@@ -199,4 +213,5 @@
 
     if (typeof refreshDailyChallengeButton === 'function') refreshDailyChallengeButton();
     resetGame();
+    refreshDifficultyTheme(); // a reload can restore the picked difficulty
     requestAnimationFrame(gameLoop);

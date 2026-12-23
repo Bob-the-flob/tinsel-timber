@@ -5,6 +5,8 @@
 //      js/world/biomes.js) the outgoing track fades out while the incoming one
 //      fades in, so the change is gradual as the carrier approaches the next biome.
 //      Music shares the sound-effects AudioContext and follows the M mute toggle.
+//      Nightmare and Helpless play their own version of all eight tracks: see
+//      MUSIC_VARIANTS. Easy, Normal and Hard play the tracks as written.
 // ----------------------------------------------------------------------------
 const biomeMusic = (() => {
   // Playback levels and timing. Fades are exponential approaches (time constants
@@ -26,8 +28,30 @@ const biomeMusic = (() => {
     home: 'homestretch'
   });
 
-  function midiToFreq(m) {
+  // Difficulty versions of the soundtracks: faster or slower, lower, with the
+  // major intervals bent darker, plus an extra layer on top (playVariantLayer).
+  const MUSIC_VARIANTS = Object.freeze({
+    // ~28% faster and a half-step down; E, A and B are flattened.
+    nightmare: Object.freeze({ tempoMult: 0.78, pitchShift: -1, flatten: Object.freeze([4, 9, 11]), wobble: 0 }),
+    // Dragging and four semitones down; G is flattened too, with a ghostly detune.
+    helpless: Object.freeze({ tempoMult: 2.15, pitchShift: -4, flatten: Object.freeze([4, 7, 9, 11]), wobble: 0.22 })
+  });
+  const MUSIC_MIN_STEP_MS = 75;
+
+  let noteTransform = null; // set only while a variant's base track is scheduled
+
+  function plainMidiToFreq(m) {
     return 440 * Math.pow(2, (m - 69) / 12);
+  }
+
+  function midiToFreq(m) {
+    return plainMidiToFreq(noteTransform ? noteTransform(m) : m);
+  }
+
+  function variantMidi(m, variant, step) {
+    const pitchClass = ((Math.round(m) % 12) + 12) % 12;
+    const flat = variant.flatten.includes(pitchClass) ? 1 : 0;
+    return m - flat + variant.pitchShift + Math.sin((step + 1) * 0.7) * variant.wobble;
   }
 
   let musicCtx = null;     // shared AudioContext (created by sfx.unlock on the first gesture)
@@ -471,13 +495,60 @@ const biomeMusic = (() => {
     };
 
 
+  // ---- Difficulty variants ----
+  // The extra layer each harder mode plays over every track, at its own pitch.
+  function playVariantLayer(mood, i, t) {
+    if (mood === 'nightmare') {
+      if (i % 2 === 0) playWoodblock(t, i % 4 === 0 ? 440 : 580, 0.09);
+      if (i % 4 === 0) {
+        const root = i % 16 === 0 ? 36 : i % 8 === 0 ? 37 : 42; // dark Phrygian/tritone pulse
+        playBass(plainMidiToFreq(root), t, 0.2, 0.16);
+      }
+      if (i % 16 === 0) playMetallicClank(t, 0.085);
+    } else if (mood === 'helpless') {
+      if (i % 8 === 0) {
+        playPadChord([36, 42, 43], t, 2.8, 0.065); // minor-second / tritone drone
+        playWindGust(t, 2.1, 0.065);
+      }
+      if (i % 12 === 0) playMetallicClank(t + 0.12, 0.055); // sparse hollow echo
+      if (i % 4 === 2) playWoodblock(t, 240, 0.045);
+      if (i % 16 === 4) playChime(plainMidiToFreq(85.35), t, 1.3, 0.055); // detuned music box
+    }
+  }
+
+  function playStep(track, mood, step, t) {
+    const variant = MUSIC_VARIANTS[mood];
+    if (!variant) {
+      track.tick(step, t);
+      return;
+    }
+    noteTransform = m => variantMidi(m, variant, step);
+    try {
+      track.tick(step, t);
+    } finally {
+      noteTransform = null;
+    }
+    playVariantLayer(mood, step % track.totalSteps, t);
+  }
+
+  function stepSecondsFor(track, mood) {
+    const variant = MUSIC_VARIANTS[mood];
+    if (!variant) return track.stepMs / 1000;
+    return Math.max(MUSIC_MIN_STEP_MS, Math.round(track.stepMs * variant.tempoMult)) / 1000;
+  }
+
+  // A layer is one track in one version, so changing the difficulty crossfades.
+  function layerKeyFor(trackKey, mood) {
+    return MUSIC_VARIANTS[mood] ? `${trackKey}:${mood}` : trackKey;
+  }
+
   // ---- Layer scheduling ----
   // Each active track plays on its own gain node, so crossfades are simply two
   // gains moving in opposite directions. Notes are scheduled slightly ahead of the
   // audio clock, which keeps the rhythm steady even when the frame rate drops.
   function scheduleLayer(layer) {
     const now = musicCtx.currentTime;
-    const stepSeconds = layer.track.stepMs / 1000;
+    const stepSeconds = stepSecondsFor(layer.track, layer.mood);
     if (layer.nextTime < now) layer.nextTime = now + 0.02; // resync after a stall or suspension
     const horizon = now + MUSIC_LOOKAHEAD;
     let guard = 0;
@@ -485,7 +556,7 @@ const biomeMusic = (() => {
       const previousOut = musicOut;
       musicOut = layer.gain;
       try {
-        layer.track.tick(layer.step, layer.nextTime);
+        playStep(layer.track, layer.mood, layer.step, layer.nextTime);
       } finally {
         musicOut = previousOut;
       }
@@ -495,12 +566,14 @@ const biomeMusic = (() => {
   }
 
   function startLayer(key) {
+    const [trackKey, mood = 'normal'] = key.split(':');
     const gain = musicCtx.createGain();
     gain.gain.value = 0;
     gain.connect(musicBus);
     const layer = {
       key,
-      track: MUSIC_TRACKS[key],
+      track: MUSIC_TRACKS[trackKey],
+      mood,
       gain,
       current: 0,
       step: 0,
@@ -548,7 +621,11 @@ const biomeMusic = (() => {
   function updateBiomeMusic(dt) {
     if (!musicEnsureContext()) return; // no audio context until the first user gesture
     const step = Math.max(0, dt);
-    const weights = musicWeightsForState();
+    const mood = difficultyMood();
+    const weights = {};
+    for (const [trackKey, weight] of Object.entries(musicWeightsForState())) {
+      weights[layerKeyFor(trackKey, mood)] = weight;
+    }
 
     for (const key of Object.keys(weights)) {
       if (weights[key] > 0 && !layers.has(key)) startLayer(key);
@@ -574,6 +651,7 @@ const biomeMusic = (() => {
   return Object.freeze({
     tracks: MUSIC_TRACKS,
     biomeTracks: MUSIC_BIOME_TRACKS,
+    variants: MUSIC_VARIANTS,
     weightsForState: musicWeightsForState,
     gainForWeight: musicGainForWeight,
     update: updateBiomeMusic,
