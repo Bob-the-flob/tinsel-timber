@@ -355,6 +355,16 @@
     // 4. GAME STATE & ENTITIES
     // ----------------------------------------------------------------------------
     let gameState = 'START';
+
+    // 'nightmare' or 'helpless' while that mode sets the mood (music and menu
+    // colours), otherwise 'normal'. On the title screen it follows the picker;
+    // afterwards it follows the run.
+    function difficultyMood() {
+      const picked = gameState === 'START'
+        ? document.getElementById('difficultySelect').value
+        : currentDifficulty.name.toLowerCase();
+      return picked === 'nightmare' || picked === 'helpless' ? picked : 'normal';
+    }
     let levelIndex = 0;
     let lastTimestamp = 0;
     let globalTime = 0;
