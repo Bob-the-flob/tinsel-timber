@@ -19,7 +19,7 @@
     // Each card shows the real thing, painted with the game's own drawing code.
     const WARDROBE_ART = Object.freeze({
       outfit(c) {
-        c.translate(80, 78);
+        c.translate(94, 78); // leaves the corner free for the "Try it" label
         c.scale(1.3, 1.3);
         [0, 1].forEach(index => {
           const style = getCarrierStyle(index);
