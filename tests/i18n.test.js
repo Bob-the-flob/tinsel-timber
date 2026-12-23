@@ -5,26 +5,31 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { createContext } = require('./helpers');
 
-test('the main menu can switch the game to French and back to English', () => {
+test('the language switch only appears in the settings menu and translates the game', () => {
   const { elements, context } = createContext('current');
 
   assert.equal(context.TinselI18n.getLanguage(), 'en', 'English is the default whenever the device is not French');
-  assert.match(elements.get('languageBtn').textContent, /Français/, 'the menu offers a French translation');
+  for (const removedId of ['languageBtn', 'wardrobeLanguageBtn', 'pauseLanguageBtn', 'victoryLanguageBtn']) {
+    assert.equal(elements.get(removedId), undefined, `${removedId} should be removed from its menu`);
+  }
+  assert.ok(elements.get('settingsLanguageBtn'), 'the language switch stays in the settings menu');
+  assert.match(elements.get('settingsLanguageBtn').textContent, /Français/, 'settings offers a French translation');
   assert.match(elements.get('startBtn').textContent, /Start 5-Level Campaign/);
 
-  elements.get('languageBtn').dispatch('click');
+  elements.get('settingsBtn').dispatch('click');
+  elements.get('settingsLanguageBtn').dispatch('click');
   assert.equal(context.TinselI18n.getLanguage(), 'fr');
   assert.equal(context.TinselI18n.tr('pause.title'), 'PAUSE');
   assert.match(elements.get('startBtn').textContent, /Démarrer la campagne/);
   assert.match(elements.get('startSubtitle').textContent, /sapin de Noël/);
   assert.match(elements.get('difficultyLabelText').textContent, /Défi/);
   assert.match(elements.get('backToMenuBtn').textContent, /menu principal/);
-  assert.match(elements.get('languageBtn').textContent, /English/, 'the toggle now offers the way back to English');
+  assert.match(elements.get('settingsLanguageBtn').textContent, /English/, 'the toggle now offers the way back to English');
 
-  elements.get('languageBtn').dispatch('click');
+  elements.get('settingsLanguageBtn').dispatch('click');
   assert.equal(context.TinselI18n.getLanguage(), 'en');
   assert.match(elements.get('startBtn').textContent, /Start 5-Level Campaign/);
-  assert.match(elements.get('languageBtn').textContent, /Français/);
+  assert.match(elements.get('settingsLanguageBtn').textContent, /Français/);
 });
 
 test('the language choice is remembered on the device and translated strings reach the canvas', () => {
@@ -33,7 +38,8 @@ test('the language choice is remembered on the device and translated strings rea
   context.localStorage.getItem = key => (stored.has(key) ? stored.get(key) : null);
   context.localStorage.setItem = (key, value) => stored.set(key, String(value));
 
-  elements.get('languageBtn').dispatch('click');
+  elements.get('settingsBtn').dispatch('click');
+  elements.get('settingsLanguageBtn').dispatch('click');
   assert.equal(stored.get('ttLanguage'), 'fr', 'the switch should persist like the wardrobe and best score do');
   assert.equal(context.TinselI18n.tr('hud.tree', { fullness: 73 }), '🎄 ARBRE : 73%');
   assert.equal(context.TinselI18n.tr('world.woof'), 'OUAF !');

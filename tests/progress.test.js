@@ -130,9 +130,9 @@ test('hiding the campaign removes it from the title screen and features the seed
 
   const later = boot({ ttHideCampaignV1: 'on' });
   assert.equal(later.hidden('startBtn'), true, 'the choice survives a reload');
-  later.click('languageBtn');
-  assert.equal(later.text('seededLabel'), 'Jouer un niveau aléatoire ou à graine', 'and a language switch');
   later.click('settingsBtn');
+  later.click('settingsLanguageBtn');
+  assert.equal(later.text('seededLabel'), 'Jouer un niveau aléatoire ou à graine', 'and a language switch');
   later.set('hideCampaignToggle', false);
   assert.equal(later.hidden('startBtn'), false);
   assert.equal(later.hidden('levelRoadmap'), false);

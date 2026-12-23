@@ -1227,11 +1227,7 @@ const I18N_STATIC_TEXT = Object.freeze([
 ]);
 
 const I18N_LANGUAGE_BUTTON_IDS = Object.freeze([
-  'languageBtn',
-  'pauseLanguageBtn',
-  'settingsLanguageBtn',
-  'wardrobeLanguageBtn',
-  'victoryLanguageBtn'
+  'settingsLanguageBtn'
 ]);
 
 const I18N_ROADMAP = Object.freeze([
