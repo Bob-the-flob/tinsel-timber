@@ -108,7 +108,9 @@
       if (!el) return;
       if (hint) {
         const variant = hint.touchText && tutorialUsesTouch() ? '.touch' : '';
-        const text = tr(`tutorial.${hint.id}${variant}`);
+        // Helpless has no cocoa to recommend.
+        const id = hint.id === 'hit' && isHelplessRun() ? 'hit.helpless' : hint.id;
+        const text = tr(`tutorial.${id}${variant}`);
         // Only write on a change, so screen readers announce each hint once.
         if (el.textContent !== text) el.textContent = text;
       }

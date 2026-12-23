@@ -129,6 +129,7 @@
       }
     }
 
+    // Only completed runs are scored, so the finish multiplier always applies here.
     function calculateRunScore() {
       return gameLogic.calculateScore({
         treeFullness: player.treeFullness,
@@ -136,7 +137,8 @@
         totalBaubleCount: baubles.length,
         timeBonus: player.timeBonus,
         bonusPoints: player.bonusPoints,
-        comboPoints: player.baubleComboPoints
+        comboPoints: player.baubleComboPoints,
+        finishMultiplier: getFinishMultiplier()
       });
     }
 
@@ -164,7 +166,14 @@
 
       const victoryBankEl = document.getElementById('victoryBankSummary');
       if (victoryBankEl) {
-        victoryBankEl.textContent = bankSummaryText(lastBankedBaubles, lastBankedTotal);
+        victoryBankEl.textContent = lastBankedBaubles > player.collectedBaubles.length
+          ? tr('victory.bankedMultiplied', {
+            collected: formatScore(player.collectedBaubles.length),
+            multiplier: getFinishMultiplier(),
+            banked: formatScore(lastBankedBaubles),
+            total: formatScore(lastBankedTotal)
+          })
+          : bankSummaryText(lastBankedBaubles, lastBankedTotal);
       }
 
       // Daily challenge: show the one-a-day jar bonus (or that it was already
@@ -193,6 +202,10 @@
       document.getElementById('extraBonusRow').style.display = score.extraPoints > 0 ? 'flex' : 'none';
       document.getElementById('statComboPts').textContent = `+${formatScore(score.comboPoints)}`;
       document.getElementById('comboBonusRow').style.display = score.comboPoints > 0 ? 'flex' : 'none';
+
+      document.getElementById('statFinishLabel').textContent = tr('victory.statFinish', { multiplier: getFinishMultiplier() });
+      document.getElementById('statFinishPts').textContent = `+${formatScore(score.finishBonus || 0)}`;
+      document.getElementById('finishBonusRow').style.display = score.finishBonus > 0 ? 'flex' : 'none';
 
       const starRow = document.getElementById('starBonusRow');
       const badge = document.getElementById('perfectBadge');
@@ -294,8 +307,9 @@
       recordCampaignLevelCleared(activeLevels.length);
       renderBestScores();
 
-      // Bank this run's baubles toward cosmetic wardrobe unlocks.
-      const banked = player.collectedBaubles.length;
+      // Bank this run's baubles toward cosmetic wardrobe unlocks. Finishing a
+      // Helpless run doubles them; quitting, restarting or losing never does.
+      const banked = player.collectedBaubles.length * getFinishMultiplier();
       if (banked > 0) cosmeticsStore.credit(banked);
 
       // Daily challenge: track completion locally and pay a modest one-a-day
@@ -714,9 +728,7 @@
       const near = Math.abs(pCenter - groupX) < 215;
 
       if (near && player.isResting && player.treeFullness < 100) {
-        const before = player.treeFullness;
-        player.treeFullness = Math.min(100, player.treeFullness + 8 * dt);
-        se.carolHealAcc += player.treeFullness - before;
+        se.carolHealAcc += restoreTree(8 * dt);
         se.carolTextTimer -= dt;
         if (se.carolTextTimer <= 0) {
           const healed = Math.floor(se.carolHealAcc);

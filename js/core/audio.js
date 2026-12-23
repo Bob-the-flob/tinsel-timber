@@ -335,13 +335,14 @@
       easy: { name: 'Easy', damageMultiplier: 0.7, cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 },
       normal: { name: 'Normal', damageMultiplier: 1, cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 },
       hard: { name: 'Hard', damageMultiplier: 1.35, cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 },
-      nightmare: { name: 'Nightmare', damageMultiplier: 1.6, cocoaStandsPerSegment: 2, shieldStarsPerSegment: 3 }
+      nightmare: { name: 'Nightmare', damageMultiplier: 1.6, cocoaStandsPerSegment: 2, shieldStarsPerSegment: 3 },
+      helpless: { name: 'Helpless', damageMultiplier: 1.35, cocoaStandsPerSegment: 0, shieldStarsPerSegment: 0, helpless: true, finishMultiplier: 2 }
     };
     const fallbackGameLogic = {
       canEndRun: state => state === 'PLAYING',
       getDifficulty: key => fallbackDifficulties[key] || fallbackDifficulties.normal,
       scaleDamage: (amount, difficulty) => Math.max(1, Math.round(amount * (difficulty && difficulty.damageMultiplier || 1))),
-      getRecoveryCounts: difficulty => ({
+      getRecoveryCounts: difficulty => (difficulty && difficulty.helpless ? { cocoaStandsPerSegment: 0, shieldStarsPerSegment: 0 } : {
         cocoaStandsPerSegment: Math.max(1, Math.min(4, difficulty && Number.isFinite(difficulty.cocoaStandsPerSegment) ? Math.round(difficulty.cocoaStandsPerSegment) : 4)),
         shieldStarsPerSegment: Math.max(1, Math.min(6, difficulty && Number.isFinite(difficulty.shieldStarsPerSegment) ? Math.round(difficulty.shieldStarsPerSegment) : 6))
       }),
@@ -352,12 +353,14 @@
       absorbShield: charges => charges > 0
         ? { absorbed: true, remainingCharges: charges - 1 }
         : { absorbed: false, remainingCharges: 0 },
-      calculateScore: ({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints, comboPoints = 0 }) => {
+      calculateScore: ({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints, comboPoints = 0, finishMultiplier = 1 }) => {
         const fullnessPoints = treeFullness * 20;
         const baublePoints = collectedBaubleCount * 150;
         const timePoints = Math.max(0, Math.round(timeBonus));
         const isPerfect = treeFullness >= 100 && collectedBaubleCount === totalBaubleCount;
         const starPoints = isPerfect ? 1500 : 0;
+        const subtotal = fullnessPoints + baublePoints + timePoints + starPoints + bonusPoints + comboPoints;
+        const finishBonus = subtotal * (finishMultiplier - 1);
         return {
           fullnessPoints,
           baublePoints,
@@ -365,8 +368,9 @@
           starPoints,
           extraPoints: bonusPoints,
           comboPoints,
+          finishBonus,
           isPerfect,
-          total: fullnessPoints + baublePoints + timePoints + starPoints + bonusPoints + comboPoints
+          total: subtotal + finishBonus
         };
       }
     };
@@ -377,5 +381,23 @@
       gameLogic.calculateScore = fallbackGameLogic.calculateScore;
     }
     let currentDifficulty = gameLogic.getDifficulty('normal');
+
+    // Helpless mode: no pickups and nothing that restores the tree.
+    function isHelplessRun() {
+      return Boolean(currentDifficulty.helpless);
+    }
+
+    // What a completed run multiplies its score and banked baubles by.
+    function getFinishMultiplier() {
+      return currentDifficulty.finishMultiplier || 1;
+    }
+
+    // Every heal goes through here. Returns how much was actually restored.
+    function restoreTree(amount) {
+      if (isHelplessRun()) return 0;
+      const before = player.treeFullness;
+      player.treeFullness = Math.min(100, before + amount);
+      return player.treeFullness - before;
+    }
 
     // ----------------------------------------------------------------------------

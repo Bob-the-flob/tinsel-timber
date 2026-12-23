@@ -15,7 +15,10 @@
     hard: Object.freeze({ name: 'Hard', damageMultiplier: 1.35, cocoaStandsPerSegment: BASE_COCOA_PER_SEGMENT, shieldStarsPerSegment: BASE_SHIELD_STARS_PER_SEGMENT }),
     // ~1.6x damage (vs Hard's 1.35x) plus half the cocoa stands and half the
     // shield stars per stretch: 2 cocoa and 3 shields instead of 4 and 6.
-    nightmare: Object.freeze({ name: 'Nightmare', damageMultiplier: 1.6, cocoaStandsPerSegment: 2, shieldStarsPerSegment: 3 })
+    nightmare: Object.freeze({ name: 'Nightmare', damageMultiplier: 1.6, cocoaStandsPerSegment: 2, shieldStarsPerSegment: 3 }),
+    // Hard's damage with no cocoa, shields, candy canes or healing of any kind.
+    // finishMultiplier doubles the score and banked baubles, but only on a win.
+    helpless: Object.freeze({ name: 'Helpless', damageMultiplier: 1.35, cocoaStandsPerSegment: 0, shieldStarsPerSegment: 0, helpless: true, finishMultiplier: 2 })
   });
 
   function canEndRun(gameState) {
@@ -36,8 +39,10 @@
   // Recovery counts for world generation. Unknown/stale difficulty objects
   // (e.g. from a cached older helper without these fields) fall back to the
   // baseline, and counts are clamped to [1, baseline] so a difficulty can
-  // scale recovery down but never remove it entirely.
+  // scale recovery down but never remove it entirely. Helpless is the one
+  // explicit exception.
   function getRecoveryCounts(difficulty) {
+    if (difficulty && difficulty.helpless) return { cocoaStandsPerSegment: 0, shieldStarsPerSegment: 0 };
     const cocoa = difficulty && Number.isFinite(difficulty.cocoaStandsPerSegment)
       ? Math.round(difficulty.cocoaStandsPerSegment)
       : BASE_COCOA_PER_SEGMENT;
@@ -65,13 +70,17 @@
       : { absorbed: false, remainingCharges: 0 };
   }
 
-  function calculateScore({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints, comboPoints = 0 }) {
+  // finishBonus is the extra awarded by a finishMultiplier above 1, kept as its
+  // own line so the breakdown still sums to the total.
+  function calculateScore({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints, comboPoints = 0, finishMultiplier = 1 }) {
     const fullnessPoints = treeFullness * 20;
     const baublePoints = collectedBaubleCount * 150;
     const timePoints = Math.max(0, Math.round(timeBonus));
     const isPerfect = treeFullness >= 100 && collectedBaubleCount === totalBaubleCount;
     const starPoints = isPerfect ? 1500 : 0;
     const extraPoints = bonusPoints;
+    const subtotal = fullnessPoints + baublePoints + timePoints + starPoints + extraPoints + comboPoints;
+    const finishBonus = subtotal * (finishMultiplier - 1);
     return {
       fullnessPoints,
       baublePoints,
@@ -79,8 +88,9 @@
       starPoints,
       extraPoints,
       comboPoints,
+      finishBonus,
       isPerfect,
-      total: fullnessPoints + baublePoints + timePoints + starPoints + extraPoints + comboPoints
+      total: subtotal + finishBonus
     };
   }
 

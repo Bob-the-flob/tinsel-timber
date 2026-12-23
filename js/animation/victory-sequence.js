@@ -140,7 +140,8 @@ function startScoreCountUp() {
       ['statTimePts', score.timePoints],
       ['statExtraPts', score.extraPoints],
       ['statComboPts', score.comboPoints],
-      ['statStarPts', score.starPoints]
+      ['statStarPts', score.starPoints],
+      ['statFinishPts', score.finishBonus]
     ].filter(([, points]) => points > 0)
   };
   drawScoreCountUp(0);
