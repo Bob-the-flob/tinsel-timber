@@ -5,7 +5,7 @@
 //      js/world/biomes.js) the outgoing track fades out while the incoming one
 //      fades in, so the change is gradual as the carrier approaches the next biome.
 //      Music shares the sound-effects AudioContext and follows the M mute toggle.
-//      Nightmare and Helpless play their own version of all eight tracks: see
+//      Nightfall and Midnight play their own version of all eight tracks: see
 //      MUSIC_VARIANTS. Easy, Normal and Hard play the tracks as written.
 // ----------------------------------------------------------------------------
 const biomeMusic = (() => {

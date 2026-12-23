@@ -4,6 +4,10 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = logic;
   if (root) root.GameLogic = logic;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  // Difficulty keys and internal `name` values are stable identifiers (the
+  // seeded/daily layouts, music variants and menu moods key off them); the
+  // player-facing names are times of day — Noon, Afternoon, Dusk, Nightfall,
+  // Midnight — translated in js/core/i18n.js (`difficultyName.*`).
   // Baseline recovery placed per biome stretch on Easy/Normal/Hard. Nightmare
   // scales these down (never to zero) so mistakes are harder to absorb and
   // recovery is scarcer, without touching bauble counts (score/rewards).

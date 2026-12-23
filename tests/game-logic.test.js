@@ -21,8 +21,8 @@ test('difficulty scales hazard damage and unknown settings fall back to normal',
 });
 
 test('nightmare deals about 1.6x damage while hard stays unchanged', () => {
-  assert.equal(getDifficulty('hard').damageMultiplier, 1.35, 'Hard must retain its existing meaning');
-  assert.equal(getDifficulty('nightmare').name, 'Nightmare');
+  assert.equal(getDifficulty('hard').damageMultiplier, 1.35, 'Dusk (internal key hard) must retain its existing meaning');
+  assert.equal(getDifficulty('nightmare').name, 'Nightmare', 'internal name is the stable key; the display name Nightfall lives in i18n');
   assert.equal(getDifficulty('nightmare').damageMultiplier, 1.6);
   assert.equal(scaleDamage(20, getDifficulty('nightmare')), 32);
   assert.equal(scaleDamage(18, getDifficulty('nightmare')), 29, 'trench hit: 18 -> 29');

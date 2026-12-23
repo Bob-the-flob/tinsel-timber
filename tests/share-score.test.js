@@ -19,9 +19,9 @@ test('share text contains score, challenge difficulty, same seed, bauble count, 
   const data = context.__testVictoryShareData();
 
   assert.equal(data.seedLabel, 'winter-route-42');
-  assert.equal(data.difficulty, 'Hard');
+  assert.equal(data.difficulty, 'Dusk');
   assert.ok(data.text.includes(`Score: ${data.scoreLabel}`));
-  assert.match(data.text, /Difficulty: Hard/);
+  assert.match(data.text, /Difficulty: Dusk/);
   assert.match(data.text, /Seed: winter-route-42/);
   assert.match(data.text, /same seed: winter-route-42/i);
   assert.match(data.text, /Baubles: 0\/75/);

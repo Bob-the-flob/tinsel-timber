@@ -356,9 +356,9 @@
     // ----------------------------------------------------------------------------
     let gameState = 'START';
 
-    // 'nightmare' or 'helpless' while that mode sets the mood (music and menu
-    // colours), otherwise 'normal'. On the title screen it follows the picker;
-    // afterwards it follows the run.
+    // 'nightmare' (Nightfall) or 'helpless' (Midnight) while that mode sets
+    // the mood (music and menu colours), otherwise 'normal'. On the title
+    // screen it follows the picker; afterwards it follows the run.
     function difficultyMood() {
       const picked = gameState === 'START'
         ? document.getElementById('difficultySelect').value

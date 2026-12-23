@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { createContext } = require('./helpers');
 
-// Records pitches so the Nightmare and Helpless arrangements can be checked.
+// Records pitches so the Nightfall and Midnight arrangements can be checked.
 function boot() {
   const game = createContext('current');
   const pitches = [];
@@ -39,7 +39,7 @@ function boot() {
   return { ...game, run, pick, layers, theme, pitches };
 }
 
-test('picking Nightmare or Helpless on the title screen changes the theme music and menu colour', () => {
+test('picking Nightfall or Midnight on the title screen changes the theme music and menu colour', () => {
   const { pick, layers, theme, run } = boot();
   pick('nightmare');
   assert.deepEqual(theme(), ['theme-nightmare']);
@@ -72,7 +72,7 @@ test('a harder run keeps its version of each soundtrack, and its colour, until t
   assert.deepEqual(theme(), ['theme-helpless']);
 });
 
-test('Nightmare plays faster and Helpless slower, both pitched down', () => {
+test('Nightfall plays faster and Midnight slower, both pitched down', () => {
   const firstNote = mode => {
     const { pick, layers, pitches } = boot();
     pick(mode);

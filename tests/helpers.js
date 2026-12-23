@@ -137,6 +137,8 @@ function createContext(helperMode, saved = {}) {
     window.__testBiomeNames = BIOMES.map(b => b.name);
     window.__testPlanSeeded = seedText => planBiomeSegments(seedText).map(s => ({ biomeId: s.biomeId, length: s.length }));
     window.__testSkyPalette = x => skyPaletteAt(x);
+    window.__testDifficultySkyKey = () => difficultySkyKey();
+    window.__testBiomeSkies = () => BIOMES.map(b => ({ id: b.id, sky: b.sky }));
     window.__testBiomeAt = x => biomeAt(x).id;
     window.__testMinBiomeLength = MIN_SEEDED_BIOME_LENGTH;
     window.__testCampaignLengths = CAMPAIGN_LEVEL_LENGTHS.slice();
