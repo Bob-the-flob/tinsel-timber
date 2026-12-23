@@ -16,14 +16,14 @@ function layoutFor(difficulty, seed, helperMode = 'current') {
   return { ...game, layout: JSON.parse(game.context.__testLayout()) };
 }
 
-test('nightmare is offered in the picker and labelled in both languages', () => {
+test('nightfall (internal key nightmare) is offered in the picker and labelled in both languages', () => {
   assert.match(html, /id="difficultyNightmare" value="nightmare"/);
   const { elements, context } = createContext('current');
-  assert.match(elements.get('difficultyNightmare').textContent, /Nightmare.*1\.6.*half the cocoa & shields/);
+  assert.match(elements.get('difficultyNightmare').textContent, /Nightfall.*1\.6.*half the cocoa & shields/);
   context.TinselI18n.setLanguage('fr');
-  assert.match(elements.get('difficultyNightmare').textContent, /Cauchemar.*×1,6.*cacao et boucliers/);
+  assert.match(elements.get('difficultyNightmare').textContent, /Tombée de la nuit.*×1,6.*cacao et boucliers/);
   context.TinselI18n.setLanguage('en');
-  assert.match(elements.get('difficultyNightmare').textContent, /Nightmare/);
+  assert.match(elements.get('difficultyNightmare').textContent, /Nightfall/);
 });
 
 test('easy, normal and hard keep the baseline 4 cocoa and 6 shields per stretch', () => {
@@ -103,17 +103,17 @@ test('seeded and daily nightmare layouts are deterministic', () => {
   assert.equal(JSON.parse(dailyA.context.__testLayout()).cocoaStands.length, 10);
 });
 
-test('nightmare damage flows through a run and is named on the pause screen', () => {
+test('nightfall damage flows through a run and is named on the pause screen', () => {
   const { elements, context } = createContext('current');
   elements.get('difficultySelect').value = 'nightmare';
   elements.get('startBtn').dispatch('click');
   elements.get('pauseBtn').dispatch('click');
-  assert.match(elements.get('pauseSummary').textContent, /Nightmare/);
+  assert.match(elements.get('pauseSummary').textContent, /Nightfall/);
   context.TinselI18n.setLanguage('fr');
-  assert.match(elements.get('pauseSummary').textContent, /Cauchemar/);
+  assert.match(elements.get('pauseSummary').textContent, /Tombée de la nuit/);
 });
 
-test('in-game hazard damage is scaled 1.6x on Nightmare and shields still absorb one hit', () => {
+test('in-game hazard damage is scaled 1.6x on Nightfall and shields still absorb one hit', () => {
   const vm = require('node:vm');
   for (const [difficulty, expectedDrop] of [['easy', 14], ['normal', 20], ['hard', 27], ['nightmare', 32]]) {
     const { elements, context } = createContext('current');

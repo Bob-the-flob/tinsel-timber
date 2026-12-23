@@ -382,7 +382,7 @@
     }
     let currentDifficulty = gameLogic.getDifficulty('normal');
 
-    // Helpless mode: no pickups and nothing that restores the tree.
+    // Midnight (internal key 'helpless'): no pickups, nothing restores the tree.
     function isHelplessRun() {
       return Boolean(currentDifficulty.helpless);
     }

@@ -25,18 +25,18 @@ function boot({ difficulty = 'helpless', start = 'startBtn', seed = '', helperMo
   return game;
 }
 
-test('helpless is offered in the picker and named in both languages', () => {
+test('midnight (internal key helpless) is offered in the picker and named in both languages', () => {
   assert.match(html, /id="difficultyHelpless" value="helpless"/);
   const game = boot();
-  assert.match(game.text('difficultyHelpless'), /Helpless/);
+  assert.match(game.text('difficultyHelpless'), /Midnight/);
   game.click('pauseBtn');
-  assert.match(game.text('pauseSummary'), /Helpless/);
+  assert.match(game.text('pauseSummary'), /Midnight/);
   game.context.TinselI18n.setLanguage('fr');
-  assert.match(game.text('difficultyHelpless'), /Sans défense/);
-  assert.match(game.text('pauseSummary'), /Sans défense/);
+  assert.match(game.text('difficultyHelpless'), /Minuit/);
+  assert.match(game.text('pauseSummary'), /Minuit/);
 });
 
-test('helpless deals exactly Hard damage', () => {
+test('midnight deals exactly Dusk damage', () => {
   for (const amount of [5, 10, 14, 18, 20, 28]) {
     assert.equal(scaleDamage(amount, getDifficulty('helpless')), scaleDamage(amount, getDifficulty('hard')));
   }
@@ -106,7 +106,7 @@ test('finishing doubles the banked baubles and the whole score, streaks included
     };
     if (difficulty === 'helpless') {
       assert.match(game.text('victoryBankSummary'), /3 × 2 = 6 baubles.*jar: 6/);
-      assert.match(game.text('statFinishLabel'), /Helpless.*×2/);
+      assert.match(game.text('statFinishLabel'), /Midnight.*×2/);
       assert.equal(game.text('statTotalScore'), game.run('formatScore(calculateRunScore().total)'));
       game.context.TinselI18n.setLanguage('fr');
       assert.match(game.text('victoryBankSummary'), /3 × 2 = 6 boules/);
@@ -171,7 +171,7 @@ test('leaving at a level gate before the end is not a finish', () => {
   assert.equal(game.jar(), 3);
 });
 
-test('the first-damage hint does not send Helpless players looking for cocoa', () => {
+test('the first-damage hint does not send Midnight players looking for cocoa', () => {
   const game = boot();
   game.run("showTutorialHint({ id: 'hit' })");
   assert.match(game.text('tutorialHint'), /Nothing restores it/);

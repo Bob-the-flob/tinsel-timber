@@ -19,7 +19,7 @@
       document.getElementById('pauseTime').textContent = formatRunTime(player.elapsedTime);
     }
 
-    // Every menu turns orange for Nightmare and purple for Helpless (css/game.css).
+    // Every menu turns orange for Nightfall and purple for Midnight (css/game.css).
     function refreshDifficultyTheme() {
       const mood = difficultyMood();
       const container = document.getElementById('game-container');

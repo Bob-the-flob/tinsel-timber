@@ -218,12 +218,140 @@
       return `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
     }
 
+    // --- Difficulty sky: re-hue each biome sky per time-of-day difficulty ---
+    // The difficulties are named for times of day (easy = Noon, normal =
+    // Afternoon, hard = Dusk, nightmare = Nightfall, helpless = Midnight;
+    // keys stay internal — see game-logic.js), so the gameplay sky follows
+    // the sun: azure/teal at Noon, a golden horizon in the Afternoon, a rose
+    // afterglow at Dusk, indigo with an ember horizon at Nightfall, and muted
+    // violet at Midnight. Only hue and saturation change: every stop keeps
+    // the exact WCAG relative luminance of the biome colour it came from
+    // (lightness is binary-searched to match), so no difficulty gets a
+    // brighter or darker sky to read hazards by. Saturation scales each
+    // stop's own saturation, preserving each biome's character, and biome
+    // borders keep cross-fading because the re-hued palettes blend as before.
+    const DIFFICULTY_SKY_TINTS = Object.freeze({
+      easy: Object.freeze({
+        top: Object.freeze({ hue: 214, saturation: 1.35 }),
+        middle: Object.freeze({ hue: 199, saturation: 1.3 }),
+        horizon: Object.freeze({ hue: 186, saturation: 1.25 })
+      }),
+      normal: Object.freeze({
+        top: Object.freeze({ hue: 222, saturation: 1.15 }),
+        middle: Object.freeze({ hue: 202, saturation: 1.1 }),
+        horizon: Object.freeze({ hue: 38, saturation: 1.5 })
+      }),
+      hard: Object.freeze({
+        top: Object.freeze({ hue: 262, saturation: 1.15 }),
+        middle: Object.freeze({ hue: 292, saturation: 1.3 }),
+        horizon: Object.freeze({ hue: 332, saturation: 1.5 })
+      }),
+      nightmare: Object.freeze({
+        top: Object.freeze({ hue: 238, saturation: 1.1 }),
+        middle: Object.freeze({ hue: 256, saturation: 1.2 }),
+        horizon: Object.freeze({ hue: 18, saturation: 1.45 })
+      }),
+      helpless: Object.freeze({
+        top: Object.freeze({ hue: 228, saturation: 0.95 }),
+        middle: Object.freeze({ hue: 246, saturation: 1 }),
+        horizon: Object.freeze({ hue: 264, saturation: 0.85 })
+      })
+    });
+
+    function relativeLuminance(r, g, b) {
+      const channel = v => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      let h = 0;
+      let s = 0;
+      const l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h *= 60;
+      }
+      return [h, s, l];
+    }
+
+    function hslToRgb(h, s, l) {
+      const hue = (((h % 360) + 360) % 360) / 60;
+      const chroma = (1 - Math.abs(2 * l - 1)) * s;
+      const x = chroma * (1 - Math.abs((hue % 2) - 1));
+      const m = l - chroma / 2;
+      let rgb;
+      if (hue < 1) rgb = [chroma, x, 0];
+      else if (hue < 2) rgb = [x, chroma, 0];
+      else if (hue < 3) rgb = [0, chroma, x];
+      else if (hue < 4) rgb = [0, x, chroma];
+      else if (hue < 5) rgb = [x, 0, chroma];
+      else rgb = [chroma, 0, x];
+      return rgb.map(v => (v + m) * 255);
+    }
+
+    function rehueSkyStop(hex, hue, saturationMultiplier) {
+      const [r, g, b] = parseHex(hex);
+      const targetLuminance = relativeLuminance(r, g, b);
+      const [, saturation] = rgbToHsl(r, g, b);
+      const targetSaturation = Math.max(0, Math.min(0.9, saturation * saturationMultiplier));
+      // Relative luminance rises monotonically with lightness for a fixed
+      // hue/saturation, so bisect for the lightness that matches the
+      // original stop exactly (before 8-bit rounding).
+      let lo = 0;
+      let hi = 1;
+      for (let i = 0; i < 40; i++) {
+        const mid = (lo + hi) / 2;
+        const [mr, mg, mb] = hslToRgb(hue, targetSaturation, mid);
+        if (relativeLuminance(mr, mg, mb) < targetLuminance) lo = mid;
+        else hi = mid;
+      }
+      const [fr, fg, fb] = hslToRgb(hue, targetSaturation, (lo + hi) / 2);
+      const toHex = v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0');
+      return `#${toHex(fr)}${toHex(fg)}${toHex(fb)}`;
+    }
+
+    // Re-hued sky per difficulty and biome, worked out once at load.
+    const DIFFICULTY_SKIES = {};
+    for (const [key, tint] of Object.entries(DIFFICULTY_SKY_TINTS)) {
+      const byBiome = {};
+      for (const biome of BIOMES) {
+        byBiome[biome.id] = Object.freeze({
+          top: rehueSkyStop(biome.sky.top, tint.top.hue, tint.top.saturation),
+          middle: rehueSkyStop(biome.sky.middle, tint.middle.hue, tint.middle.saturation),
+          horizon: rehueSkyStop(biome.sky.horizon, tint.horizon.hue, tint.horizon.saturation)
+        });
+      }
+      DIFFICULTY_SKIES[key] = Object.freeze(byBiome);
+    }
+    Object.freeze(DIFFICULTY_SKIES);
+
+    // The internal difficulty key whose time of day the sky should show:
+    // the picker on the title screen, the run's difficulty afterwards.
+    // Unknown picks (e.g. a stale saved value) fall back to Afternoon.
+    function difficultySkyKey() {
+      const picked = gameState === 'START'
+        ? document.getElementById('difficultySelect').value
+        : (currentDifficulty && currentDifficulty.name ? currentDifficulty.name.toLowerCase() : 'normal');
+      return DIFFICULTY_SKY_TINTS[picked] ? picked : 'normal';
+    }
+
     function skyPaletteAt(x) {
       const mix = biomeMixAt(x);
+      const skies = DIFFICULTY_SKIES[difficultySkyKey()];
       return {
-        top: mixHexColors(mix, biome => biome.sky.top),
-        middle: mixHexColors(mix, biome => biome.sky.middle),
-        horizon: mixHexColors(mix, biome => biome.sky.horizon)
+        top: mixHexColors(mix, biome => skies[biome.id].top),
+        middle: mixHexColors(mix, biome => skies[biome.id].middle),
+        horizon: mixHexColors(mix, biome => skies[biome.id].horizon)
       };
     }
 

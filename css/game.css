@@ -1252,7 +1252,8 @@
       }
     }
 
-    /* Difficulty mood: Nightmare turns every menu orange, Helpless purple.
+    /* Difficulty mood: Nightfall turns every menu orange, Midnight purple
+       (internal keys 'nightmare'/'helpless'; classes unchanged).
        One set of rules, coloured by the palette of whichever mode is on.
        Canvas artwork (scenes, previews, icons) keeps its own colours. */
     #game-container.theme-nightmare {

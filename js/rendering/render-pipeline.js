@@ -3,7 +3,8 @@
     function render() {
       const gy = getGroundY();
 
-      // 1. Evening Winter Sky Gradient — each biome has its own colorway and the
+      // 1. Winter Sky Gradient — each biome has its own colorway, re-hued per
+      //    difficulty time of day at matched luminance (see biomes.js), and the
       //    strips cross-fade so neighbouring biomes blend together at the borders.
       const skyStripW = 40;
       for (let sx = 0; sx < viewWidth; sx += skyStripW) {
@@ -16,15 +17,22 @@
         ctx.fillRect(sx, 0, skyStripW + 1, viewHeight);
       }
 
-      // Glowing Crescent Moon & Stars
+      // Sun at Noon/Afternoon, glowing crescent moon from Dusk onwards —
+      // same disc, place and pale colour either way, so the time of day
+      // reads from the sky hue, not from a brighter or darker landmark.
+      // The crescent cut-out uses the sky colour overhead so its edge
+      // matches whatever time of day is painted behind it.
+      const skyKey = difficultySkyKey();
       ctx.fillStyle = '#fef9c3';
       ctx.beginPath();
       ctx.arc(viewWidth * 0.82, 85, 30, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#0d1834';
-      ctx.beginPath();
-      ctx.arc(viewWidth * 0.82 + 11, 78, 25, 0, Math.PI * 2);
-      ctx.fill();
+      if (skyKey !== 'easy' && skyKey !== 'normal') {
+        ctx.fillStyle = skyPaletteAt(cameraX + viewWidth * 0.82).top;
+        ctx.beginPath();
+        ctx.arc(viewWidth * 0.82 + 11, 78, 25, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.save();
 
