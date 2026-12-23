@@ -19,7 +19,8 @@ const gameScripts = [...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)]
 const helperScript = fs.readFileSync(path.join(root, 'game-logic.js'), 'utf8');
 
 // `saved` is a plain object of localStorage values present before the game loads.
-function createContext(helperMode, saved = {}) {
+// `href` is the address the page is opened from (for shared run links).
+function createContext(helperMode, saved = {}, href = 'https://example.test/tinsel-timber/') {
   const stored = new Map(Object.entries(saved));
   const windowHandlers = new Map();
   const documentHandlers = new Map();
@@ -88,8 +89,12 @@ function createContext(helperMode, saved = {}) {
       documentHandlers.get(type).push(handler);
     }
   };
+  const location = { href };
   const context = {
     document,
+    URL,
+    location,
+    history: { replaceState: (state, title, url) => { location.href = url; } },
     navigator: { maxTouchPoints: 0 },
     innerWidth: 1280,
     innerHeight: 720,
@@ -278,6 +283,8 @@ function createContext(helperMode, saved = {}) {
     window.__testGetDailyChallengeSeed = now => getDailyChallengeSeed(now);
     window.__testIsDailyCompleted = seed => isDailyChallengeCompleted(seed);
     window.__testMarkDailyCompleted = seed => markDailyChallengeCompleted(seed);
+    window.__testDifficulty = () => currentDifficulty.name.toLowerCase();
+    window.__testQrModules = createQrModules;
     window.__testUpdateVictorySequence = updateVictorySequence;
     window.__testRenderVictorySequence = renderVictorySequence;
     window.__testParseStyled = text => JSON.stringify(parseStyledSegments(text));`, context, { timeout: 2000 });

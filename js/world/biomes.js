@@ -109,6 +109,9 @@
     // a run crossing midnight still counts for the day it began. Empty unless
     // the current run is the daily challenge.
     let activeDailyDate = '';
+    // True when that daily came from a shared link after its day had ended. It
+    // replays the same route but pays no bonus and leaves today's status alone.
+    let activeDailyPast = false;
 
     function hashLevelSeed(seed) {
       const text = String(seed);

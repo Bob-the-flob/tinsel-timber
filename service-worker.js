@@ -2,7 +2,7 @@
 
 // Bump this name whenever the shell files below change. Old versions are cleaned
 // up on activation so installed players don't keep stale game code indefinitely.
-const CACHE_NAME = 'tinsel-timber-shell-v14';
+const CACHE_NAME = 'tinsel-timber-shell-v15';
 const APP_SHELL = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const APP_SHELL = [
   './js/core/wardrobe.js',
   './js/core/tutorial.js',
   './js/core/how-to-play.js',
+  './js/core/share-link.js',
   './js/core/boot.js',
   './js/core/pwa.js',
   './js/world/biomes.js',
@@ -30,6 +31,7 @@ const APP_SHELL = [
   './js/rendering/render-pipeline.js',
   './js/rendering/world-art.js',
   './js/rendering/hud-results.js',
+  './js/rendering/qr-code.js',
   './js/rendering/share-score.js',
   './icons/icon-192.png',
   './icons/icon-512.png',

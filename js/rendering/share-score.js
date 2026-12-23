@@ -9,15 +9,7 @@ function getVictoryShareData() {
   const seedLabel = isSeeded
     ? (isDaily ? tr('share.dailySeed', { date: activeDailyDate }) : activeSeed)
     : tr('share.campaign');
-  const shareUrl = (() => {
-    try {
-      const url = new URL(window.location.href);
-      url.hash = '';
-      return url.toString();
-    } catch (error) {
-      return typeof window !== 'undefined' && window.location ? window.location.href : '';
-    }
-  })();
+  const shareUrl = buildRunShareUrl(score.total);
   const challenge = isSeeded
     ? (isDaily
       ? tr('share.challengeDaily', { seed: seedLabel })
@@ -93,7 +85,7 @@ function drawShareCarrier(c, centerX, footY, carrierIndex) {
 function createVictoryShareCanvas(data) {
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
-  canvas.height = 875;
+  canvas.height = 1000;
   const c = canvas.getContext('2d');
   if (!c) throw new Error('Canvas is not supported');
 
@@ -147,30 +139,43 @@ function createVictoryShareCanvas(data) {
   c.strokeStyle = 'rgba(255, 255, 255, 0.22)';
   c.lineWidth = 2;
   c.beginPath();
-  c.roundRect(64, 674, 1072, 170, 20);
+  c.roundRect(64, 670, 1072, 302, 20);
   c.fill();
   c.stroke();
+
+  // An image cannot hold a tappable link, so the QR code carries it instead.
+  // It keeps working when an app drops the text sent along with the picture.
+  const hasQr = drawQrCode(c, data.shareUrl, 872, 686, 245);
+  const textX = hasQr ? 468 : 600;
+  const textWidth = hasQr ? 760 : 1020;
+  if (hasQr) {
+    c.fillStyle = '#f8fafc';
+    c.font = '800 17px system-ui, sans-serif';
+    c.fillText(tr('share.scan'), 994, 956, 250);
+  }
   c.fillStyle = '#f8fafc';
   c.font = '800 24px system-ui, sans-serif';
-  c.fillText(`${tr('share.baubles')}: ${data.baubleCount}/${data.baubleTotal}`, 330, 713);
-  c.fillText(`${tr('share.star')}: ${data.hasGoldenStar ? tr('share.starYes') : tr('share.starNo')}`, 850, 713);
+  c.fillText(`${tr('share.baubles')}: ${data.baubleCount}/${data.baubleTotal}`, textX - 190, 724, 360);
+  c.fillText(`${tr('share.star')}: ${data.hasGoldenStar ? tr('share.starYes') : tr('share.starNo')}`, textX + 190, 724, 360);
 
   const equipped = cosmeticsStore.getEquipped();
   const outfitName = getCosmeticName(Cosmetics.getOutfit(equipped.outfit));
   const treeName = getCosmeticName(Cosmetics.getTree(equipped.tree));
   const companionName = getCosmeticName(getCompanionSkin());
   c.fillStyle = '#cbd5e1';
-  c.font = '600 17px system-ui, sans-serif';
-  c.fillText(`${tr('share.outfit')}: ${outfitName}   ·   ${tr('share.tree')}: ${treeName}`, 600, 746, 1020);
-  c.fillText(`${tr('share.companion')}: ${companionName}`, 600, 773, 1020);
-  c.font = '600 14px system-ui, sans-serif';
-  c.fillText(`${tr('share.link')}: ${data.shareUrl}`, 600, 799, 1020);
+  c.font = '600 19px system-ui, sans-serif';
+  c.fillText(`${tr('share.outfit')}: ${outfitName}`, textX, 770, textWidth);
+  c.fillText(`${tr('share.tree')}: ${treeName}`, textX, 800, textWidth);
+  c.fillText(`${tr('share.companion')}: ${companionName}`, textX, 830, textWidth);
   c.fillStyle = '#fde047';
-  c.font = '800 16px system-ui, sans-serif';
+  c.font = '800 19px system-ui, sans-serif';
   const footerKey = data.isDaily
     ? 'share.cardFooterDaily'
     : data.isSeeded ? 'share.cardFooterSeed' : 'share.cardFooterCampaign';
-  c.fillText(tr(footerKey), 600, 827, 1020);
+  c.fillText(tr(footerKey), textX, 884, textWidth);
+  c.fillStyle = '#cbd5e1';
+  c.font = '600 14px system-ui, sans-serif';
+  c.fillText(`${tr('share.link')}: ${data.shareUrl}`, textX, 926, textWidth);
   return canvas;
 }
 
@@ -235,7 +240,13 @@ async function shareVictoryScore() {
       if (error && error.name === 'AbortError') return;
     }
   }
-  setVictoryShareStatus('share.unsupported');
+  // Browsers without a share sheet (mostly desktop) still need a way to get the link.
+  try {
+    await navigator.clipboard.writeText(data.text);
+    setVictoryShareStatus('share.copied');
+  } catch (error) {
+    setVictoryShareStatus('share.unsupported');
+  }
 }
 
 document.getElementById('shareScoreBtn')?.addEventListener('click', shareVictoryScore);

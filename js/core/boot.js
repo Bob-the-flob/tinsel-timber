@@ -100,6 +100,7 @@
       streetEvents.active = null;
       streetEvents.activeTimer = 0;
       if (typeof stopVictorySequence === 'function') stopVictorySequence();
+      clearSharedRunFromAddress();
       // Stage a fresh world behind the title screen instead of leaving the
       // camera at the end of the run that just ended.
       resetGame();
@@ -137,6 +138,7 @@
       runMode = 'campaign';
       activeSeed = '';
       activeDailyDate = '';
+      activeDailyPast = false;
       activeLevels = LEVELS;
       levelIndex = 0;
       launchConfiguredRun();
@@ -151,6 +153,7 @@
       // Only the daily challenge marks the run with a date; every other
       // seeded run (typed seed, random, or restart) clears it.
       activeDailyDate = options && options.daily ? activeSeed : '';
+      activeDailyPast = Boolean(options && options.daily && options.past);
       activeLevels = [createSeededLevel(activeSeed)];
       levelIndex = 0;
       launchConfiguredRun();
@@ -163,7 +166,7 @@
     }
 
     function restartCurrentRun() {
-      if (runMode === 'seeded') startSeededRun(activeSeed, activeDailyDate ? { daily: true } : undefined);
+      if (runMode === 'seeded') startSeededRun(activeSeed, activeDailyDate ? { daily: true, past: activeDailyPast } : undefined);
       else startNewRun();
     }
 
@@ -214,4 +217,5 @@
     if (typeof refreshDailyChallengeButton === 'function') refreshDailyChallengeButton();
     resetGame();
     refreshDifficultyTheme(); // a reload can restore the picked difficulty
+    openSharedRun();
     requestAnimationFrame(gameLoop);

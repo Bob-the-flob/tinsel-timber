@@ -86,6 +86,20 @@
       </div>
     </div>
 
+    <!-- Shared link: the run a friend sent, one tap from playing it -->
+    <div id="challengeOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="challengeTitle" aria-describedby="challengeRun challengeScore">
+      <div class="card challenge-card">
+        <h1 class="title" id="challengeTitle">YOU’VE BEEN CHALLENGED!</h1>
+        <p class="challenge-run" id="challengeRun"></p>
+        <p class="challenge-score" id="challengeScore"></p>
+        <p class="subtitle hidden" id="challengePastHint">Same route as on that day. The daily bonus is only paid on the day itself.</p>
+        <div class="start-actions">
+          <button id="challengePlayBtn" class="btn btn-green" type="button">▶ Play this run</button>
+          <button id="challengeMenuBtn" class="btn settings-btn" type="button">⌂ Back to Main Menu</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Wardrobe: cosmetic carrier outfits, tree varieties & companion pals (no gameplay effect) -->
     <div id="wardrobeOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="wardrobeTitle">
       <div class="card wardrobe-card" id="wardrobeCard">
@@ -796,10 +810,12 @@
   <script src="js/rendering/world-art.js"></script>
   <script src="js/rendering/hud-results.js"></script>
   <script src="js/animation/victory-sequence.js"></script>
+  <script src="js/rendering/qr-code.js"></script>
   <script src="js/rendering/share-score.js"></script>
   <script src="js/core/wardrobe.js"></script>
   <script src="js/core/tutorial.js"></script>
   <script src="js/core/how-to-play.js"></script>
+  <script src="js/core/share-link.js"></script>
   <script src="js/core/boot.js"></script>
   <script src="js/core/pwa.js"></script>
 

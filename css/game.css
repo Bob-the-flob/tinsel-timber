@@ -177,6 +177,24 @@
       margin: 14px 0 10px;
     }
 
+    /* Challenge screen shown when a shared score link is opened */
+    .challenge-card {
+      max-width: 540px;
+    }
+    .challenge-run {
+      margin: 8px 0 6px;
+      font-size: 1.15rem;
+      font-weight: 800;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .challenge-score {
+      margin-bottom: 16px;
+      color: #fde047;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
     /* First-run hint: one line below the HUD, never in the way of a tap or swipe */
     .tutorial-hint {
       position: absolute;
