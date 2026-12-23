@@ -340,11 +340,13 @@ test('wardrobe opens from the title screen, lists the catalog, and buys with ban
   assert.equal(elements.get('wMeta-ginger-cat').textContent, 'Common · 🔮 15');
   assert.equal(elements.get('wAct-classic-jacket').classList.contains('is-equipped'), true);
   assert.equal(elements.get('wAct-border-collie').textContent, '✓ Following');
+  elements.get('wTab-companion').dispatch('click');
   for (const pal of Cosmetics.COMPANIONS) {
     assert.equal(elements.get(`wName-${pal.id}`).textContent, pal.name);
     assert.ok(elements.get(`wAct-${pal.id}`).textContent, `${pal.id} has an action`);
     assert.ok(elements.get(`wSwatch-${pal.id}`).context, `${pal.id} previews its actual art`);
   }
+  elements.get('wTab-baubleSet').dispatch('click');
   for (const set of Cosmetics.BAUBLE_SETS) {
     assert.equal(elements.get(`wName-${set.id}`).textContent, set.name);
     assert.ok(elements.get(`wAct-${set.id}`).textContent, `${set.id} has an action`);

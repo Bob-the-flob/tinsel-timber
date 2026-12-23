@@ -32,8 +32,8 @@
       let shakeX = 0;
       let shakeY = 0;
       if (shakeTime > 0) {
-        shakeX = (Math.random() - 0.5) * shakeIntensity * 2;
-        shakeY = (Math.random() - 0.5) * shakeIntensity * 2;
+        shakeX = (Math.random() - 0.5) * shakeIntensity * 2 * screenShakeScale();
+        shakeY = (Math.random() - 0.5) * shakeIntensity * 2 * screenShakeScale();
       }
       ctx.translate(-cameraX + shakeX, shakeY);
 

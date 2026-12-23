@@ -73,6 +73,7 @@ test('every end screen offers a route back to the main menu', () => {
   elements.get('pauseBtn').dispatch('click');
   assert.equal(elements.get('pauseOverlay').classList.contains('hidden'), false);
   elements.get('backToMenuBtn').dispatch('click');
+  elements.get('runExitConfirmBtn').dispatch('click');
   assert.equal(context.__testState(), 'START');
   assert.equal(elements.get('startOverlay').classList.contains('hidden'), false);
 
@@ -83,6 +84,7 @@ test('every end screen offers a route back to the main menu', () => {
   context.__testUpdate(0);
   assert.equal(context.__testState(), 'LEVEL_COMPLETE');
   elements.get('levelCompleteMenuBtn').dispatch('click');
+  elements.get('runExitConfirmBtn').dispatch('click');
   assert.equal(context.__testState(), 'START');
   assert.equal(elements.get('levelCompleteOverlay').classList.contains('hidden'), true);
   assert.equal(elements.get('startOverlay').classList.contains('hidden'), false);

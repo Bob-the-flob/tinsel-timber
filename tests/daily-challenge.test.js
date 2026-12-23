@@ -62,6 +62,7 @@ test('the daily challenge runs the seeded route for today and records the run da
   // A plain seeded run must not be labelled as the daily challenge.
   elements.get('pauseBtn').dispatch('click');
   elements.get('backToMenuBtn').dispatch('click');
+  elements.get('runExitConfirmBtn').dispatch('click');
   elements.get('generateLevelBtn').dispatch('click');
   assert.equal(context.__testDailyDate(), '');
 });
@@ -75,6 +76,7 @@ test('the daily run keeps the date it started on even after midnight', () => {
   // clock, so a run that crosses midnight still counts for its start day.
   elements.get('pauseBtn').dispatch('click');
   elements.get('restartPausedBtn').dispatch('click');
+  elements.get('runExitConfirmBtn').dispatch('click');
   assert.equal(context.__testDailyDate(), startedOn);
   assert.equal(context.__testSeed(), startedOn);
   assert.equal(context.__testState() !== 'START', true);

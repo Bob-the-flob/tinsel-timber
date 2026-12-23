@@ -34,6 +34,7 @@ for (const helperMode of ['current', 'missing', 'stale']) {
 
     elements.get('pauseBtn').dispatch('click');
     elements.get('backToMenuBtn').dispatch('click');
+  elements.get('runExitConfirmBtn').dispatch('click');
     assert.equal(elements.get('pauseOverlay').classList.contains('hidden'), true);
     assert.equal(elements.get('startOverlay').classList.contains('hidden'), false);
     assert.equal(elements.get('pauseBtn').classList.contains('hidden'), true);

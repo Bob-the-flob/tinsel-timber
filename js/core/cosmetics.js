@@ -484,6 +484,7 @@
       }
     }
 
+    let look = null;
     let state;
     const initial = readRaw();
     if (initial === null || initial === undefined) {
@@ -521,8 +522,21 @@
       return state.unlocked.slice();
     }
 
+    // What to draw: the equipped look, plus anything being tried on (see withLook).
     function getEquipped() {
-      return { outfit: state.outfit, tree: state.tree, companion: state.companion, topper: state.topper, baubleSet: state.baubleSet, companionAccessory: state.companionAccessory };
+      return Object.assign({ outfit: state.outfit, tree: state.tree, companion: state.companion, topper: state.topper, baubleSet: state.baubleSet, companionAccessory: state.companionAccessory }, look);
+    }
+
+    // Runs `paint` as if the given items were equipped. Nothing is bought, equipped
+    // or saved, and the real look is back as soon as it returns.
+    function withLook(overrides, paint) {
+      const previous = look;
+      look = Object.assign({}, previous, overrides);
+      try {
+        return paint();
+      } finally {
+        look = previous;
+      }
     }
 
     function credit(amount) {
@@ -558,6 +572,7 @@
       getBank,
       getUnlocked,
       getEquipped,
+      withLook,
       isUnlocked,
       credit,
       buy,
