@@ -93,7 +93,7 @@ test('a past daily pays no bonus, even after a restart, and keeps today\'s compl
   const today = context.__testGetDailyChallengeSeed(new Date());
   context.__testMarkDailyCompleted(today);
   assert.match(elements.get('challengeRun').textContent, /Past daily challenge: 20\/12\/2025/);
-  assert.equal(isShown(elements, 'challengePastHint'), true);
+  assert.equal(isShown(elements, 'challengeHint'), true);
   elements.get('challengePlayBtn').dispatch('click');
   elements.get('pauseBtn').dispatch('click');
   elements.get('restartPausedBtn').dispatch('click');
@@ -101,13 +101,13 @@ test('a past daily pays no bonus, even after a restart, and keeps today\'s compl
   run(context, 'triggerVictory()');
   assert.equal(context.cosmeticsStore.getBank(), 0);
   assert.equal(context.__testIsDailyCompleted(today), true);
-  assert.match(elements.get('victorySubtitle').textContent, /no daily bonus/);
+  assert.match(elements.get('victorySubtitle').textContent, /no bonus/);
   assert.equal(isShown(elements, 'victoryDailyNotice'), false);
 });
 
 test('today\'s daily link still pays the daily bonus', () => {
   const { context, elements } = open(`?daily=${new Date().toISOString().slice(0, 10)}`);
-  assert.equal(isShown(elements, 'challengePastHint'), false);
+  assert.equal(isShown(elements, 'challengeHint'), false);
   elements.get('challengePlayBtn').dispatch('click');
   run(context, 'triggerVictory()');
   assert.equal(context.cosmeticsStore.getBank(), 10);

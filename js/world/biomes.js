@@ -82,11 +82,15 @@
     // Campaign spans: each mini-level is one biome at ~5x the original level length.
     const CAMPAIGN_LEVEL_LENGTHS = Object.freeze([6750, 8000, 8500, 8000, 5925]);
 
-    function buildCampaignLevels() {
+    const CAMPAIGN_ROUTE = Object.freeze(BIOMES.map((biome, i) =>
+      Object.freeze({ biomeId: biome.id, length: CAMPAIGN_LEVEL_LENGTHS[i] })));
+
+    function buildCampaignLevels(route) {
       const levels = [];
       let x = 150;
-      BIOMES.forEach((biome, i) => {
-        const endX = x + CAMPAIGN_LEVEL_LENGTHS[i];
+      route.forEach(({ biomeId, length }) => {
+        const biome = BIOME_BY_ID[biomeId];
+        const endX = x + length;
         levels.push(Object.freeze({
           name: biome.name,
           biomeId: biome.id,
@@ -101,7 +105,7 @@
       return Object.freeze(levels);
     }
 
-    const LEVELS = buildCampaignLevels();
+    const LEVELS = buildCampaignLevels(CAMPAIGN_ROUTE);
     let activeLevels = LEVELS;
     let runMode = 'campaign';
     let activeSeed = '';
@@ -109,8 +113,8 @@
     // a run crossing midnight still counts for the day it began. Empty unless
     // the current run is the daily challenge.
     let activeDailyDate = '';
-    // True when that daily came from a shared link after its day had ended. It
-    // replays the same route but pays no bonus and leaves today's status alone.
+    // True when that day had already ended (played from the calendar or a shared
+    // link). It replays the same route but pays no bonus and saves no score.
     let activeDailyPast = false;
 
     function hashLevelSeed(seed) {
@@ -153,8 +157,24 @@
       }));
     }
 
-    function createSeededLevel(seed) {
-      const plan = planBiomeSegments(seed);
+    // The current run's biome stretches, including any effect that changes them.
+    function planRoute() {
+      let plan = runMode === 'seeded' ? planBiomeSegments(activeSeed) : CAMPAIGN_ROUTE;
+      if (hasEffect('onebiome')) {
+        const rng = createSeededRandom(hashLevelSeed(`one-biome:${activeSeed}`));
+        const { id } = BIOMES[Math.floor(rng() * 4)]; // never the Home Stretch, which still comes last
+        plan = plan.map((seg, i) => (i < plan.length - 1 ? { ...seg, biomeId: id } : seg));
+      }
+      if (hasEffect('sprint')) {
+        // The final hill has a fixed size, so the Home Stretch cannot shrink as much.
+        plan = plan.map(seg => ({ ...seg, length: Math.round(seg.length * (seg.biomeId === 'home' ? 0.6 : 0.5)) }));
+      } else if (hasEffect('marathon')) {
+        plan = plan.map(seg => ({ ...seg, length: Math.round(seg.length * 1.6) }));
+      }
+      return plan;
+    }
+
+    function createSeededLevel(seed, plan) {
       let endX = 150;
       for (const seg of plan) endX += seg.length;
       const theme = BIOME_BY_ID[plan[0].biomeId];

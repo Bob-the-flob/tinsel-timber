@@ -64,6 +64,7 @@
       }
 
       updateTutorial(dt);
+      updateEffectNotice(dt);
 
       if (gameState !== 'PLAYING') {
         keys.jumpJustPressed = false;
@@ -82,14 +83,17 @@
         if (player.baubleComboTimer === 0) player.baubleCombo = 0;
       }
       if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+      updateNeedleEffects(dt);
+      const streetDt = dt * streetPace(); // time as dogs, people and traffic live it
 
       // --------------------------------------------------------------------------
-      // MANDATORY 10-SECOND REST MECHANIC
+      // MANDATORY 10-SECOND REST MECHANIC (effects can change or remove it)
       // --------------------------------------------------------------------------
+      const restInterval = runRestInterval();
       if (!player.isResting) {
         if (restAnim.active) endRestAnimation();
         player.workTimer += dt;
-        const remaining = REST_INTERVAL - player.workTimer;
+        const remaining = restInterval - player.workTimer;
         if (remaining <= 3.0 && remaining > 0) {
           const ceilSec = Math.ceil(remaining);
           if (ceilSec < player.lastWarningSec) {
@@ -97,8 +101,8 @@
             sfx.sfxTickWarning();
           }
         }
-        if (player.workTimer >= REST_INTERVAL) {
-          player.workTimer = REST_INTERVAL;
+        if (player.workTimer >= restInterval) {
+          player.workTimer = restInterval;
           player.isResting = true;
           player.restTimer = REST_DURATION;
           player.vx = 0;
@@ -128,6 +132,7 @@
       // --------------------------------------------------------------------------
       if (player.onGround) {
         player.coyoteTimer = 0.12;
+        player.springReady = true;
       } else {
         player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
       }
@@ -144,11 +149,12 @@
         let moveDir = 0;
         if (keys.left) moveDir -= 1;
         if (keys.right) moveDir += 1;
+        if (hasEffect('swap')) moveDir = -moveDir;
 
         if (moveDir !== 0) {
           player.facing = moveDir;
           const accel = player.onIce ? 540 : 2400;
-          const targetSpeed = player.inSnowbank ? MOVE_SPEED * 0.45 : MOVE_SPEED;
+          const targetSpeed = runMoveSpeed() * (player.inSnowbank ? 0.45 : 1);
           player.vx += (moveDir * targetSpeed - player.vx) * Math.min(1, (accel / MOVE_SPEED) * dt);
           if (player.onGround) {
             player.walkCycle += dt * 11;
@@ -168,8 +174,14 @@
 
         // Jump execution
         const groundJump = player.jumpBufferTimer > 0 && player.coyoteTimer > 0;
-        const caneJump = jumpPressed && !player.onGround && player.coyoteTimer <= 0 && player.candyCaneCharges > 0;
-        if (groundJump || caneJump) {
+        const airJump = jumpPressed && !player.onGround && player.coyoteTimer <= 0;
+        const springJump = airJump && hasEffect('spring') && player.springReady;
+        const caneJump = airJump && !springJump && player.candyCaneCharges > 0;
+        if (groundJump || springJump || caneJump) {
+          if (springJump) {
+            player.springReady = false;
+            spawnParticles(player.x + player.w * 0.5, player.y + player.h, 9, '#a7f3d0', 140, false);
+          }
           if (caneJump) {
             player.candyCaneCharges -= 1;
             player.candyCaneFlickTimer = 0.22;
@@ -202,7 +214,7 @@
         if (tram.dwell > 0) {
           tram.dwell = Math.max(0, tram.dwell - dt);
         } else {
-          tram.x += tram.dir * tram.speed * dt;
+          tram.x += tram.dir * tram.speed * streetDt;
           if (tram.x <= tram.minX) {
             tram.x = tram.minX;
             tram.dir = 1;
@@ -219,7 +231,8 @@
         if (plat.motion) {
           plat.prevX = plat.x;
           plat.prevYOffset = plat.yOffset;
-          const wave = Math.sin(globalTime * plat.motion.speed + plat.motion.phase);
+          // Run time, not page time, so a platform starts in the same place every run.
+          const wave = Math.sin(player.elapsedTime * plat.motion.speed + plat.motion.phase);
           if (plat.motion.axis === 'x') {
             plat.x = plat.baseX + wave * plat.motion.amplitude;
           } else {
@@ -239,7 +252,7 @@
 
       // Gravity & Integration
       const prevBottom = player.y + player.h;
-      player.vy += GRAVITY * dt;
+      player.vy += runGravity() * dt;
       player.x += player.vx * dt;
       player.y += player.vy * dt;
 
@@ -336,7 +349,7 @@
       for (const stand of cocoaStands) {
         if (!stand.used && Math.abs((player.x + player.w * 0.5) - (stand.x + 32)) < 58) {
           stand.used = true;
-          const healed = restoreTree(15);
+          const healed = restoreTree(15, hasEffect('cocoafest') || hasEffect('cocoaless'));
           player.bonusPoints += 100;
           sfx.sfxCocoaHeal();
           spawnParticles(stand.x + 32, gy - 45, 16, '#4ade80', 150, false);
@@ -362,15 +375,15 @@
         if (!isGreenForPedestrians) {
           tc.carSpawnTimer -= dt;
           if (tc.carSpawnTimer <= 0) {
-            tc.carSpawnTimer = 1.45 + Math.random() * 0.7;
-            const laneOffset = Math.random() < 0.5 ? tc.w * 0.30 : tc.w * 0.70;
+            tc.carSpawnTimer = (1.45 + tc.rng() * 0.7) * (hasEffect('rush') ? 0.55 : 1);
+            const laneOffset = tc.rng() < 0.5 ? tc.w * 0.30 : tc.w * 0.70;
             const carColors = ['#ef4444', '#3b82f6', '#f59e0b', '#10b981', '#e2e8f0'];
             cars.push({
               tc,
               roadX: tc.x + laneOffset,
               depth: 0.0, // 0 = distant horizon, 1 = crosswalk foreground
-              speed: 0.68 + Math.random() * 0.16,
-              color: carColors[Math.floor(Math.random() * carColors.length)],
+              speed: 0.68 + tc.rng() * 0.16,
+              color: carColors[Math.floor(tc.rng() * carColors.length)],
               honked: false
             });
           }
@@ -383,9 +396,9 @@
 
         // If light turns green for pedestrians while car is still before the crosswalk stop-line (depth < 0.72), car brakes!
         if (isGreenForPedestrians && car.depth < 0.72) {
-          car.depth = Math.min(0.71, car.depth + car.speed * 0.25 * dt);
+          car.depth = Math.min(0.71, car.depth + car.speed * 0.25 * streetDt);
         } else {
-          car.depth += car.speed * dt;
+          car.depth += car.speed * streetDt;
         }
 
         // Honk when approaching player near crossing
@@ -423,8 +436,8 @@
         const wardenCenterX = w.x + w.w * 0.5;
         const dir = targetX >= wardenCenterX ? 1 : -1;
 
-        w.x += dir * w.speed * dt;
-        w.chaseDist += w.speed * dt;
+        w.x += dir * w.speed * streetDt;
+        w.chaseDist += w.speed * streetDt;
 
         // Warden hops over trenches while chasing
         const onSolidGround = groundSegments.some(
@@ -471,10 +484,10 @@
             sfx.sfxDogBark();
           }
           dog.dir = pCenter >= dCenter ? 1 : -1;
-          dog.x += dog.dir * 165 * dt;
+          dog.x += dog.dir * 165 * streetDt;
         } else {
           dog.state = 'PATROL';
-          dog.x += dog.dir * 75 * dt;
+          dog.x += dog.dir * 75 * streetDt;
           if (dog.x > dog.homeX + dog.range) dog.dir = -1;
           if (dog.x < dog.homeX - dog.range) dog.dir = 1;
         }
@@ -494,8 +507,8 @@
       // GRUMPY PEDESTRIANS
       // --------------------------------------------------------------------------
       for (const ped of pedestrians) {
-        ped.step += dt * 9;
-        ped.x += ped.dir * ped.speed * dt;
+        ped.step += streetDt * 9;
+        ped.x += ped.dir * ped.speed * streetDt;
         if (ped.x >= ped.maxX) {
           ped.x = ped.maxX;
           ped.dir = -1;
@@ -578,7 +591,7 @@
         if (cart.dwell > 0) {
           cart.dwell = Math.max(0, cart.dwell - dt);
         } else {
-          cart.x += cart.dir * cart.speed * dt;
+          cart.x += cart.dir * cart.speed * streetDt;
           if (cart.x <= cart.minX) {
             cart.x = cart.minX;
             cart.dir = 1;
@@ -625,11 +638,15 @@
       // --------------------------------------------------------------------------
       for (const b of baubles) {
         if (b.collected) continue;
+        const pull = magnetPull(b.x, gy - b.yOffset, dt);
+        b.x += pull.x;
+        b.yOffset -= pull.y;
         const by = gy - b.yOffset + Math.sin(globalTime * 3.4 + b.bobPhase) * 5;
         if (rectsOverlap(player.x, player.y, player.w, player.h, b.x - b.r, by - b.r, b.r * 2, b.r * 2)) {
           b.collected = true;
           player.collectedBaubles.push(b.color);
-          const combo = gameLogic.registerBaubleCombo(player.baubleCombo, player.baubleComboTimer);
+          const combo = gameLogic.registerBaubleCombo(
+            player.baubleCombo, player.baubleComboTimer, hasEffect('shortstreak') ? 2.5 : undefined);
           player.baubleCombo = combo.combo;
           player.baubleComboTimer = combo.timer;
           player.baubleComboPoints += combo.points;
@@ -637,10 +654,11 @@
           spawnParticles(b.x, by, 14, b.color.light, 150, false);
           const comboNotice = combo.points > 0 ? tr('float.baubleCombo', { combo: combo.combo, points: combo.points }) : '';
           // Christmas Lights Switch-On: every bauble is worth double for 10s.
-          const lightsBonus = streetEvents.lightsOn ? 150 : 0;
-          if (lightsBonus > 0) player.bonusPoints += lightsBonus;
-          const doubleNotice = lightsBonus > 0 ? tr('float.baubleDouble') : '';
-          spawnFloatingText(b.x, by - 14, `+${150 + lightsBonus} ${getBaubleColorName(b.color)}${comboNotice}${doubleNotice}`, b.color.light);
+          // The Golden baubles effect doubles them for the whole run.
+          const worth = 150 * (streetEvents.lightsOn ? 2 : 1) * (hasEffect('golden') ? 2 : 1);
+          player.bonusPoints += worth - 150; // the score itself counts 150 for each bauble
+          const doubleNotice = streetEvents.lightsOn ? tr('float.baubleDouble') : '';
+          spawnFloatingText(b.x, by - 14, `+${worth} ${getBaubleColorName(b.color)}${comboNotice}${doubleNotice}`, b.color.light);
         }
       }
 
@@ -703,10 +721,11 @@
       updateStreetEvents(dt);
 
       // --------------------------------------------------------------------------
-      // FROSTBITE BOULEVARD: SEEDED WIND GUSTS & BIOME CHANGE ANNOUNCEMENTS
+      // FROSTBITE BOULEVARD (OR ANYWHERE, WITH THE EFFECT): SEEDED WIND GUSTS &
+      // BIOME CHANGE ANNOUNCEMENTS
       // --------------------------------------------------------------------------
       const playerBiome = biomeAt(player.x + player.w * 0.5);
-      if (playerBiome.id === 'frostbite') {
+      if (playerBiome.id === 'frostbite' || hasEffect('wind')) {
         if (biomeWind.strength !== 0) {
           biomeWind.gustTimer -= dt;
           if (biomeWind.gustTimer <= 0) {

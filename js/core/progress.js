@@ -37,17 +37,46 @@
     for (const mode of Object.keys(BEST_SCORE_KEYS)) bestScores[mode] = readSavedCount(BEST_SCORE_KEYS[mode]);
     if (!bestScores.campaign) bestScores.campaign = readSavedCount(LEGACY_BEST_SCORE_KEY);
 
+    // Which best score the current run can set: none for a custom challenge, or for
+    // a daily challenge whose day is over.
     function currentScoreMode() {
+      if (activeCustom || activeDailyPast) return '';
       if (runMode !== 'seeded') return 'campaign';
       return activeDailyDate ? 'daily' : 'seeded';
     }
 
     // Returns true when the score is a new best for that mode.
     function recordScore(mode, score) {
-      if (!(score > bestScores[mode])) return false;
+      if (!mode || !(score > bestScores[mode])) return false;
       bestScores[mode] = score;
       writeSaved(BEST_SCORE_KEYS[mode], score);
       return true;
+    }
+
+    // --- The best score of each day's daily challenge, for the calendar ---
+    const DAILY_SCORES_KEY = 'ttDailyScoresV1';
+    const dailyScores = readDailyScores(); // { '2026-12-24': { score, difficulty } }
+
+    function readDailyScores() {
+      try {
+        const saved = JSON.parse(readSaved(DAILY_SCORES_KEY));
+        return saved && typeof saved === 'object' ? saved : {};
+      } catch (error) {
+        return {};
+      }
+    }
+
+    // `seed` is the daily seed, DD/MM/YYYY. Returns null when there is no score.
+    function getDailyBest(seed) {
+      const best = dailyScores[dailyIsoDate(seed)];
+      return best && best.score > 0 ? best : null;
+    }
+
+    function recordDailyBest(seed, score) {
+      const best = getDailyBest(seed);
+      if (best && best.score >= score) return;
+      dailyScores[dailyIsoDate(seed)] = { score, difficulty: currentDifficulty.name.toLowerCase() };
+      writeSaved(DAILY_SCORES_KEY, JSON.stringify(dailyScores));
     }
 
     function renderBestScores() {
@@ -65,7 +94,7 @@
     let campaignLevelsCleared = Math.min(5, readSavedCount(CAMPAIGN_PROGRESS_KEY));
 
     function recordCampaignLevelCleared(count) {
-      if (runMode !== 'campaign' || count <= campaignLevelsCleared) return;
+      if (runMode !== 'campaign' || activeCustom || count <= campaignLevelsCleared) return;
       campaignLevelsCleared = count;
       writeSaved(CAMPAIGN_PROGRESS_KEY, count);
       renderRoadmapProgress();

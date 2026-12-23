@@ -29,11 +29,16 @@
     // viewWidth/viewHeight are logical (game) units; resizeCanvas() sets them.
     let isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 
+    // The size the carriers are drawn at. Only the Giant tree effect changes the
+    // player's own w and h, which are what everything collides with.
+    const PLAYER_WIDTH = 96;
+    const PLAYER_HEIGHT = 52;
+
     const player = {
       x: 150,
       y: 0,
-      w: 96,
-      h: 52,
+      w: PLAYER_WIDTH,
+      h: PLAYER_HEIGHT,
       vx: 0,
       vy: 0,
       facing: 1,
@@ -51,6 +56,8 @@
       shieldCharges: 0,
       candyCaneCharges: 0,
       candyCaneFlickTimer: 0,
+      springReady: false, // Spring boots: one free mid-air jump until the next landing
+      needleTimer: 0,     // Dropping needles / Evergreen
       onIce: false,
       inSnowbank: false,
       ridePlat: null,
@@ -118,7 +125,7 @@
     };
 
     window.addEventListener('keydown', (e) => {
-      if (e.target === document.getElementById('levelSeedInput')) return;
+      if (e.target && ['levelSeedInput', 'customSeedInput'].includes(e.target.id)) return;
       // The How to Play panel scrolls, so leave the arrow keys and Space to the
       // browser while it is open. Escape and P close it; M still toggles sound.
       if (isHowToPlayOpen() && e.code !== 'KeyM') {
@@ -142,6 +149,14 @@
         // of either the main menu or the pause screen.
         if (!document.getElementById('settingsOverlay').classList.contains('hidden')) {
           if (!e.repeat) closeSettings();
+          return;
+        }
+        if (isCalendarOpen()) {
+          if (!e.repeat) closeCalendar();
+          return;
+        }
+        if (isCustomScreenOpen()) {
+          if (!e.repeat) closeCustomScreen();
           return;
         }
         if (!e.repeat && gameState === 'PLAYING') pauseGame();

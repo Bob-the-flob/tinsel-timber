@@ -470,9 +470,14 @@
         }
       }
 
+      // 17C. Power cut: only the street around the carriers is lit
+      if (gameState !== 'START' && hasEffect('powercut')) drawPowerCut(ctx);
+
       // 18. HUD Overlay
       if (gameState === 'PLAYING') {
-        drawHUD(ctx);
+        // The Hidden display effect hides the gauges, not the warnings.
+        if (hasEffect('hidden')) drawStreetEventBanner(ctx);
+        else drawHUD(ctx);
       }
     }
 

@@ -2,7 +2,8 @@
 // ----------------------------------------------------------------------------
 // The daily challenge reuses the seeded-level system: the seed is today's
 // date (DD/MM/YYYY, read in UTC) so everyone gets the same route at the same
-// time, and it resets at 00:00 UTC. The date is captured when the run starts
+// time, and it resets at 00:00 UTC. Each day also has its own effect, chosen by
+// the day of the month (effects.js). The date is captured when the run starts
 // (activeDailyDate), so a run that crosses midnight still counts for the day
 // it began. Finishing the daily route banks a modest one-time-per-day bonus
 // in the wardrobe jar — no exclusive reward, so nobody feels pressured to
@@ -24,6 +25,11 @@ function getDailyChallengeSeed(now) {
   const day = String(date.getUTCDate()).padStart(2, '0');
   const month = String(date.getUTCMonth() + 1).padStart(2, '0');
   return `${day}/${month}/${date.getUTCFullYear()}`;
+}
+
+// The same date as YYYY-MM-DD, for links and saved scores.
+function dailyIsoDate(seed) {
+  return seed.split('/').reverse().join('-');
 }
 
 // Storage is resolved at call time (not at load) so the same code works in
@@ -62,12 +68,21 @@ function markDailyChallengeCompleted(seed) {
 
 // Start-screen button: shows today's date, and a tick once the day's bonus
 // has been claimed. Replaying is always allowed — only the bonus is once a
-// day. Called on boot, when returning to the menu, and on language switch.
+// day. The line below it names today's effect. Called on boot, when returning to
+// the menu, and when the language or the picked difficulty changes.
 function refreshDailyChallengeButton() {
   const seed = getDailyChallengeSeed();
   const done = isDailyChallengeCompleted(seed);
   const btn = document.getElementById('dailyChallengeBtn');
   if (btn) btn.textContent = tr(done ? 'start.dailyBtnDone' : 'start.dailyBtn', { date: seed });
+  const effect = dailyEffectId(seed);
+  const effectLine = document.getElementById('dailyEffectLine');
+  effectLine.classList.toggle('hidden', !effect);
+  if (effect) {
+    effectLine.textContent = tr('start.dailyEffect', {
+      summary: effectSummary(effect, isEffectCancelled(effect, pickedMidnight(), false))
+    });
+  }
   const hint = document.getElementById('dailyChallengeHint');
   if (hint) hint.textContent = tr('start.dailyHint', { bonus: DAILY_CHALLENGE_BONUS });
 }

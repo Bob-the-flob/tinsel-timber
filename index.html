@@ -24,6 +24,9 @@
     <!-- First campaign run only: one short hint at a time (js/core/tutorial.js) -->
     <div id="tutorialHint" class="tutorial-hint" role="status" aria-live="polite"></div>
 
+    <!-- What is special about this run, shown for a few seconds as it starts (js/core/effects.js) -->
+    <div id="effectNotice" class="tutorial-hint effect-notice" role="status" aria-live="polite"></div>
+
     <!-- Touch controls for touchscreens -->
     <div id="touchControls">
       <div class="touch-group" id="dpadGroup">
@@ -55,6 +58,11 @@
           <button id="startBtn" class="btn btn-green" type="button">▶ Start 5-Level Campaign</button>
           <button id="dailyChallengeBtn" class="btn daily-challenge-btn" type="button">📅 Daily Challenge</button>
         </div>
+        <p class="daily-effect hidden" id="dailyEffectLine"></p>
+        <div class="start-actions start-secondary">
+          <button id="calendarBtn" class="btn settings-btn" type="button">🗓️ Calendar</button>
+          <button id="customBtn" class="btn settings-btn" type="button">🎛️ Custom Challenge</button>
+        </div>
         <ul class="start-goals">
           <li id="startGoalTree">🎄 Get the tree home before it loses all its needles.</li>
           <li id="startGoalRest">😮‍💨 You must rest every 10 seconds, so don’t get caught mid-jump.</li>
@@ -74,7 +82,7 @@
           <div class="level-roadmap-item" id="roadmapItem4"><span id="roadmapLevel4">Level 4</span><strong id="roadmapName4">Frostbite Boulevard</strong><small id="roadmapDesc4">Slippery ice, snowdrifts &amp; gusts</small></div>
           <div class="level-roadmap-item" id="roadmapItem5"><span id="roadmapLevel5">Level 5</span><strong id="roadmapName5">Home Stretch</strong><small id="roadmapDesc5">Neighbours, celebrations &amp; the final hill</small></div>
         </div>
-        <p class="daily-hint" id="dailyChallengeHint">📅 Daily Challenge: one shared route per UTC day, resetting at 00:00 UTC.</p>
+        <p class="daily-hint" id="dailyChallengeHint">📅 Daily Challenge: one shared route and special effect per UTC day, changing at 00:00 UTC.</p>
         <div class="seeded-level-picker" id="seededLevelPicker">
           <label for="levelSeedInput" id="seededLabel">Or generate a new seeded level</label>
           <div class="seed-input-row">
@@ -87,15 +95,268 @@
     </div>
 
     <!-- Shared link: the run a friend sent, one tap from playing it -->
-    <div id="challengeOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="challengeTitle" aria-describedby="challengeRun challengeScore">
+    <div id="challengeOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="challengeTitle" aria-describedby="challengeRun challengeEffects challengeScore">
       <div class="card challenge-card">
         <h1 class="title" id="challengeTitle">YOU’VE BEEN CHALLENGED!</h1>
         <p class="challenge-run" id="challengeRun"></p>
+        <p class="effect-list" id="challengeEffects"></p>
         <p class="challenge-score" id="challengeScore"></p>
-        <p class="subtitle hidden" id="challengePastHint">Same route as on that day. The daily bonus is only paid on the day itself.</p>
+        <p class="subtitle hidden" id="challengeHint"></p>
         <div class="start-actions">
           <button id="challengePlayBtn" class="btn btn-green" type="button">▶ Play this run</button>
           <button id="challengeMenuBtn" class="btn settings-btn" type="button">⌂ Back to Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily calendar: the best score of each past daily challenge (js/core/calendar.js) -->
+    <div id="calendarOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="calendarTitle">
+      <div class="card calendar-card">
+        <h1 class="title" id="calendarTitle" tabindex="-1">DAILY CALENDAR</h1>
+        <p class="subtitle" id="calendarHint">Your best score on each daily challenge. Pick a day to play it.</p>
+        <div class="calendar-head">
+          <button id="calendarPrevBtn" class="btn settings-btn" type="button">◀</button>
+          <h2 id="calendarMonth" aria-live="polite"></h2>
+          <button id="calendarNextBtn" class="btn settings-btn" type="button">▶</button>
+        </div>
+        <div class="calendar-weekdays" aria-hidden="true"><span id="calendarWeekday0"></span><span id="calendarWeekday1"></span><span id="calendarWeekday2"></span><span id="calendarWeekday3"></span><span id="calendarWeekday4"></span><span id="calendarWeekday5"></span><span id="calendarWeekday6"></span></div>
+        <div class="calendar-grid">
+          <button class="calendar-day" id="calendarDay1" type="button"></button>
+          <button class="calendar-day" id="calendarDay2" type="button"></button>
+          <button class="calendar-day" id="calendarDay3" type="button"></button>
+          <button class="calendar-day" id="calendarDay4" type="button"></button>
+          <button class="calendar-day" id="calendarDay5" type="button"></button>
+          <button class="calendar-day" id="calendarDay6" type="button"></button>
+          <button class="calendar-day" id="calendarDay7" type="button"></button>
+          <button class="calendar-day" id="calendarDay8" type="button"></button>
+          <button class="calendar-day" id="calendarDay9" type="button"></button>
+          <button class="calendar-day" id="calendarDay10" type="button"></button>
+          <button class="calendar-day" id="calendarDay11" type="button"></button>
+          <button class="calendar-day" id="calendarDay12" type="button"></button>
+          <button class="calendar-day" id="calendarDay13" type="button"></button>
+          <button class="calendar-day" id="calendarDay14" type="button"></button>
+          <button class="calendar-day" id="calendarDay15" type="button"></button>
+          <button class="calendar-day" id="calendarDay16" type="button"></button>
+          <button class="calendar-day" id="calendarDay17" type="button"></button>
+          <button class="calendar-day" id="calendarDay18" type="button"></button>
+          <button class="calendar-day" id="calendarDay19" type="button"></button>
+          <button class="calendar-day" id="calendarDay20" type="button"></button>
+          <button class="calendar-day" id="calendarDay21" type="button"></button>
+          <button class="calendar-day" id="calendarDay22" type="button"></button>
+          <button class="calendar-day" id="calendarDay23" type="button"></button>
+          <button class="calendar-day" id="calendarDay24" type="button"></button>
+          <button class="calendar-day" id="calendarDay25" type="button"></button>
+          <button class="calendar-day" id="calendarDay26" type="button"></button>
+          <button class="calendar-day" id="calendarDay27" type="button"></button>
+          <button class="calendar-day" id="calendarDay28" type="button"></button>
+          <button class="calendar-day" id="calendarDay29" type="button"></button>
+          <button class="calendar-day" id="calendarDay30" type="button"></button>
+          <button class="calendar-day" id="calendarDay31" type="button"></button>
+        </div>
+        <div class="calendar-detail" aria-live="polite">
+          <h2 id="calendarDate"></h2>
+          <p id="calendarEffect"></p>
+          <p id="calendarScore"></p>
+          <p class="seed-hint" id="calendarPastHint"></p>
+        </div>
+        <div class="start-actions">
+          <button id="calendarPlayBtn" class="btn btn-green" type="button">▶ Play this day</button>
+          <button id="calendarCloseBtn" class="btn settings-btn" type="button">⌂ Back to Main Menu</button>
+        </div>
+        <p class="seed-hint" id="calendarAllTime"></p>
+      </div>
+    </div>
+
+    <!-- Custom challenge: pick effects, then play or share them (js/core/custom-challenge.js) -->
+    <div id="customOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="customTitle" aria-describedby="customHint">
+      <div class="card custom-card">
+        <h1 class="title" id="customTitle" tabindex="-1">CUSTOM CHALLENGE</h1>
+        <p class="subtitle" id="customHint"></p>
+        <label class="difficulty-picker" for="customRouteSelect">
+          <span id="customRouteLabel">Route</span>
+          <select id="customRouteSelect">
+            <option id="customRouteCampaign" value="campaign" selected>Five-level campaign</option>
+            <option id="customRouteSeeded" value="seeded">Seeded level</option>
+          </select>
+        </label>
+        <div class="seed-input-row hidden" id="customSeedRow">
+          <input id="customSeedInput" type="text" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Enter a seed, or leave blank for random" aria-labelledby="customRouteSeeded" />
+        </div>
+        <h2 class="settings-heading" id="customSection-movement"></h2>
+        <div class="effect-grid">
+          <label class="settings-toggle effect-toggle" for="effectToggle-lowgrav">
+            <span><span id="effectName-lowgrav"></span><small id="effectText-lowgrav"></small></span>
+            <input id="effectToggle-lowgrav" type="checkbox" role="switch" aria-describedby="effectText-lowgrav">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-heavy">
+            <span><span id="effectName-heavy"></span><small id="effectText-heavy"></small></span>
+            <input id="effectToggle-heavy" type="checkbox" role="switch" aria-describedby="effectText-heavy">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-espresso">
+            <span><span id="effectName-espresso"></span><small id="effectText-espresso"></small></span>
+            <input id="effectToggle-espresso" type="checkbox" role="switch" aria-describedby="effectText-espresso">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-boots">
+            <span><span id="effectName-boots"></span><small id="effectText-boots"></small></span>
+            <input id="effectToggle-boots" type="checkbox" role="switch" aria-describedby="effectText-boots">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-spring">
+            <span><span id="effectName-spring"></span><small id="effectText-spring"></small></span>
+            <input id="effectToggle-spring" type="checkbox" role="switch" aria-describedby="effectText-spring">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-ice">
+            <span><span id="effectName-ice"></span><small id="effectText-ice"></small></span>
+            <input id="effectToggle-ice" type="checkbox" role="switch" aria-describedby="effectText-ice">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-norest">
+            <span><span id="effectName-norest"></span><small id="effectText-norest"></small></span>
+            <input id="effectToggle-norest" type="checkbox" role="switch" aria-describedby="effectText-norest">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-tired">
+            <span><span id="effectName-tired"></span><small id="effectText-tired"></small></span>
+            <input id="effectToggle-tired" type="checkbox" role="switch" aria-describedby="effectText-tired">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-swap">
+            <span><span id="effectName-swap"></span><small id="effectText-swap"></small></span>
+            <input id="effectToggle-swap" type="checkbox" role="switch" aria-describedby="effectText-swap">
+          </label>
+        </div>
+        <h2 class="settings-heading" id="customSection-pickups"></h2>
+        <div class="effect-grid">
+          <label class="settings-toggle effect-toggle" for="effectToggle-canes">
+            <span><span id="effectName-canes"></span><small id="effectText-canes"></small></span>
+            <input id="effectToggle-canes" type="checkbox" role="switch" aria-describedby="effectText-canes">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-cocoafest">
+            <span><span id="effectName-cocoafest"></span><small id="effectText-cocoafest"></small></span>
+            <input id="effectToggle-cocoafest" type="checkbox" role="switch" aria-describedby="effectText-cocoafest">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-cocoaless">
+            <span><span id="effectName-cocoaless"></span><small id="effectText-cocoaless"></small></span>
+            <input id="effectToggle-cocoaless" type="checkbox" role="switch" aria-describedby="effectText-cocoaless">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-stars">
+            <span><span id="effectName-stars"></span><small id="effectText-stars"></small></span>
+            <input id="effectToggle-stars" type="checkbox" role="switch" aria-describedby="effectText-stars">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-present">
+            <span><span id="effectName-present"></span><small id="effectText-present"></small></span>
+            <input id="effectToggle-present" type="checkbox" role="switch" aria-describedby="effectText-present">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-golden">
+            <span><span id="effectName-golden"></span><small id="effectText-golden"></small></span>
+            <input id="effectToggle-golden" type="checkbox" role="switch" aria-describedby="effectText-golden">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-magnet">
+            <span><span id="effectName-magnet"></span><small id="effectText-magnet"></small></span>
+            <input id="effectToggle-magnet" type="checkbox" role="switch" aria-describedby="effectText-magnet">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-shortstreak">
+            <span><span id="effectName-shortstreak"></span><small id="effectText-shortstreak"></small></span>
+            <input id="effectToggle-shortstreak" type="checkbox" role="switch" aria-describedby="effectText-shortstreak">
+          </label>
+        </div>
+        <h2 class="settings-heading" id="customSection-tree"></h2>
+        <div class="effect-grid">
+          <label class="settings-toggle effect-toggle" for="effectToggle-dry">
+            <span><span id="effectName-dry"></span><small id="effectText-dry"></small></span>
+            <input id="effectToggle-dry" type="checkbox" role="switch" aria-describedby="effectText-dry">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-needles">
+            <span><span id="effectName-needles"></span><small id="effectText-needles"></small></span>
+            <input id="effectToggle-needles" type="checkbox" role="switch" aria-describedby="effectText-needles">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-evergreen">
+            <span><span id="effectName-evergreen"></span><small id="effectText-evergreen"></small></span>
+            <input id="effectToggle-evergreen" type="checkbox" role="switch" aria-describedby="effectText-evergreen">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-giant">
+            <span><span id="effectName-giant"></span><small id="effectText-giant"></small></span>
+            <input id="effectToggle-giant" type="checkbox" role="switch" aria-describedby="effectText-giant">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-glass">
+            <span><span id="effectName-glass"></span><small id="effectText-glass"></small></span>
+            <input id="effectToggle-glass" type="checkbox" role="switch" aria-describedby="effectText-glass">
+          </label>
+        </div>
+        <h2 class="settings-heading" id="customSection-street"></h2>
+        <div class="effect-grid">
+          <label class="settings-toggle effect-toggle" for="effectToggle-fast">
+            <span><span id="effectName-fast"></span><small id="effectText-fast"></small></span>
+            <input id="effectToggle-fast" type="checkbox" role="switch" aria-describedby="effectText-fast">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-sleepy">
+            <span><span id="effectName-sleepy"></span><small id="effectText-sleepy"></small></span>
+            <input id="effectToggle-sleepy" type="checkbox" role="switch" aria-describedby="effectText-sleepy">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-dogs">
+            <span><span id="effectName-dogs"></span><small id="effectText-dogs"></small></span>
+            <input id="effectToggle-dogs" type="checkbox" role="switch" aria-describedby="effectText-dogs">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-crowds">
+            <span><span id="effectName-crowds"></span><small id="effectText-crowds"></small></span>
+            <input id="effectToggle-crowds" type="checkbox" role="switch" aria-describedby="effectText-crowds">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-rush">
+            <span><span id="effectName-rush"></span><small id="effectText-rush"></small></span>
+            <input id="effectToggle-rush" type="checkbox" role="switch" aria-describedby="effectText-rush">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-wardenoff">
+            <span><span id="effectName-wardenoff"></span><small id="effectText-wardenoff"></small></span>
+            <input id="effectToggle-wardenoff" type="checkbox" role="switch" aria-describedby="effectText-wardenoff">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-icicles">
+            <span><span id="effectName-icicles"></span><small id="effectText-icicles"></small></span>
+            <input id="effectToggle-icicles" type="checkbox" role="switch" aria-describedby="effectText-icicles">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-roadworks">
+            <span><span id="effectName-roadworks"></span><small id="effectText-roadworks"></small></span>
+            <input id="effectToggle-roadworks" type="checkbox" role="switch" aria-describedby="effectText-roadworks">
+          </label>
+        </div>
+        <h2 class="settings-heading" id="customSection-route"></h2>
+        <div class="effect-grid">
+          <label class="settings-toggle effect-toggle" for="effectToggle-frenzy">
+            <span><span id="effectName-frenzy"></span><small id="effectText-frenzy"></small></span>
+            <input id="effectToggle-frenzy" type="checkbox" role="switch" aria-describedby="effectText-frenzy">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-reindeer">
+            <span><span id="effectName-reindeer"></span><small id="effectText-reindeer"></small></span>
+            <input id="effectToggle-reindeer" type="checkbox" role="switch" aria-describedby="effectText-reindeer">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-wind">
+            <span><span id="effectName-wind"></span><small id="effectText-wind"></small></span>
+            <input id="effectToggle-wind" type="checkbox" role="switch" aria-describedby="effectText-wind">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-onebiome">
+            <span><span id="effectName-onebiome"></span><small id="effectText-onebiome"></small></span>
+            <input id="effectToggle-onebiome" type="checkbox" role="switch" aria-describedby="effectText-onebiome">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-sprint">
+            <span><span id="effectName-sprint"></span><small id="effectText-sprint"></small></span>
+            <input id="effectToggle-sprint" type="checkbox" role="switch" aria-describedby="effectText-sprint">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-marathon">
+            <span><span id="effectName-marathon"></span><small id="effectText-marathon"></small></span>
+            <input id="effectToggle-marathon" type="checkbox" role="switch" aria-describedby="effectText-marathon">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-powercut">
+            <span><span id="effectName-powercut"></span><small id="effectText-powercut"></small></span>
+            <input id="effectToggle-powercut" type="checkbox" role="switch" aria-describedby="effectText-powercut">
+          </label>
+          <label class="settings-toggle effect-toggle" for="effectToggle-hidden">
+            <span><span id="effectName-hidden"></span><small id="effectText-hidden"></small></span>
+            <input id="effectToggle-hidden" type="checkbox" role="switch" aria-describedby="effectText-hidden">
+          </label>
+        </div>
+        <div class="custom-bar">
+          <strong id="customCount" aria-live="polite"></strong>
+          <div class="start-actions">
+            <button id="customPlayBtn" class="btn btn-green" type="button">▶ Play</button>
+            <button id="customShareBtn" class="btn settings-btn" type="button">↗ Send to a friend</button>
+            <button id="customCloseBtn" class="btn settings-btn" type="button">⌂ Back to Main Menu</button>
+          </div>
+          <p id="customShareStatus" class="share-score-status" aria-live="polite" role="status"></p>
         </div>
       </div>
     </div>
@@ -512,6 +773,7 @@
       <div class="card" style="max-width: 480px;">
         <h1 class="title" id="pauseTitle">PAUSED</h1>
         <p class="subtitle" id="pauseSummary">Take a breather. Your run is waiting right here.</p>
+        <p class="effect-list" id="pauseEffects"></p>
         <dl class="run-stats">
           <div><dt id="pauseTreeLabel"></dt><dd id="pauseTree"></dd></div>
           <div><dt id="pauseBaublesLabel"></dt><dd id="pauseBaubles"></dd></div>
@@ -692,6 +954,7 @@
           Every single pine needle fell off along the journey—all you're carrying is a bare wooden stick!
         </p>
         <p class="game-over-tip hidden" id="gameOverTip" aria-live="polite"></p>
+        <p class="effect-list" id="gameOverEffects"></p>
         <p class="subtitle" id="gameOverBankSummary" aria-live="polite"></p>
         <div class="start-actions">
           <button id="retryBtn" class="btn btn-green" type="button">↻ Try Again</button>
@@ -719,6 +982,7 @@
           <h2 id="victoryResultsTitle" class="visually-hidden" tabindex="-1">Final tree and score breakdown</h2>
           <div id="perfectBadge" class="badge-perfect hidden">⭐ Master Tree Carrier — Golden Star Awarded! ⭐</div>
             <div id="newRecordNotice" class="badge-perfect hidden" aria-live="polite">🏆 NEW PERSONAL BEST! 🏆</div>
+            <p class="effect-list" id="victoryEffects"></p>
             <p class="subtitle" id="victoryBankSummary" aria-live="polite"></p>
             <p class="badge-perfect daily-challenge-notice hidden" id="victoryDailyNotice" aria-live="polite"></p>
 
@@ -753,7 +1017,7 @@
                 <span id="statFinishLabel">💪 Midnight Finish Bonus (×2)</span>
                 <strong id="statFinishPts">+0</strong>
               </div>
-              <div class="stat-row">
+              <div class="stat-row" id="statBestRow">
                 <span id="statBestLabel">🏆 Personal Best</span>
                 <strong id="statBestScore">0</strong>
               </div>
@@ -796,6 +1060,7 @@
   <script src="game-logic.js"></script>
   <script src="js/core/i18n.js"></script>
   <script src="js/core/cosmetics.js"></script>
+  <script src="js/core/effects.js"></script>
   <script src="js/core/daily-challenge.js"></script>
   <script src="js/core/audio.js"></script>
   <script src="js/core/progress.js"></script>
@@ -816,6 +1081,8 @@
   <script src="js/core/tutorial.js"></script>
   <script src="js/core/how-to-play.js"></script>
   <script src="js/core/share-link.js"></script>
+  <script src="js/core/calendar.js"></script>
+  <script src="js/core/custom-challenge.js"></script>
   <script src="js/core/boot.js"></script>
   <script src="js/core/pwa.js"></script>
 

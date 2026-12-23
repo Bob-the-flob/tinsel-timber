@@ -4,6 +4,8 @@
       sfx.stopGameOver();
       const gy = getGroundY();
 
+      player.w = hasEffect('giant') ? 144 : PLAYER_WIDTH;
+      player.h = hasEffect('giant') ? 78 : PLAYER_HEIGHT;
       player.x = 150;
       player.y = gy - player.h;
       player.vx = 0;
@@ -20,9 +22,11 @@
       player.baubleCombo = 0;
       player.baubleComboTimer = 0;
       player.baubleComboPoints = 0;
-      player.shieldCharges = 0;
-      player.candyCaneCharges = 0;
+      player.shieldCharges = hasEffect('present') ? 3 : 0;
+      player.candyCaneCharges = hasEffect('present') ? 3 : 0;
       player.candyCaneFlickTimer = 0;
+      player.springReady = true;
+      player.needleTimer = 0;
       player.onIce = false;
       player.inSnowbank = false;
       player.ridePlat = null;
@@ -70,9 +74,7 @@
     function buildWorld() {
       const isSeeded = runMode === 'seeded';
       const seedBase = isSeeded && activeSeed ? `seed:${activeSeed}` : 'campaign';
-      const plan = isSeeded
-        ? planBiomeSegments(activeSeed)
-        : BIOMES.map((biome, i) => ({ biomeId: biome.id, length: CAMPAIGN_LEVEL_LENGTHS[i] }));
+      const plan = planRoute();
 
       // Lay out the biome stretches end to end. The campaign plays them as five
       // sequential mini-levels; seeded runs blend their backgrounds at the borders.
@@ -111,12 +113,15 @@
 
       biomeSegments.forEach((seg, i) => {
         generateSegmentContent(seg, i, createSeededRandom(hashLevelSeed(`${seedBase}:segment:${i}`)));
+        addEffectContent(seg, createSeededRandom(hashLevelSeed(`${seedBase}:effects:${i}`)));
         // Separate random stream keeps existing seeded terrain and collectibles unchanged.
         const caneRng = createSeededRandom(hashLevelSeed(`${seedBase}:candy-cane:${i}`));
         const nightmare = currentDifficulty && currentDifficulty.name === 'Nightmare';
-        const count = isHelplessRun() ? 0 : (nightmare ? 1 : 2) + Math.floor(caneRng() * 2);
-        const start = seg.startX + 340;
-        const end = seg.biomeId === 'home' ? Math.min(seg.endX - 300, HOME_X - 1720) : seg.endX - 300;
+        const caneRush = hasEffect('canes');
+        const count = isHelplessRun() && !caneRush
+          ? 0
+          : ((nightmare ? 1 : 2) + Math.floor(caneRng() * 2)) * (caneRush ? 5 : 1);
+        const { start, end } = segmentZone(seg);
         for (let j = 0; j < count; j++) {
           candyCanePickups.push({ x: start + ((j + 0.5) / count) * (end - start),
             yOffset: 55, r: 16, collected: false, bobPhase: caneRng() * Math.PI * 2 });
@@ -124,6 +129,23 @@
       });
 
       buildFinalHill();
+
+      // Cars follow the seed in every mode: each crossing has its own random stream,
+      // so the traffic is the same however long the player takes to get there.
+      trafficCrossings.forEach((tc, i) => {
+        tc.rng = createSeededRandom(hashLevelSeed(`${seedBase}:cars:${i}`));
+        if (hasEffect('rush')) tc.greenDuration *= 0.7;
+      });
+
+      // A lower or slower jump cannot clear a pit from inside a snowdrift.
+      if (hasEffect('heavy') || hasEffect('boots')) {
+        snowdrifts = snowdrifts.filter(drift =>
+          trenches.every(t => drift.x > t.x + t.w + 60 || drift.x + drift.w < t.x - 60));
+      }
+
+      if (hasEffect('golden')) {
+        for (const b of baubles) b.color = BAUBLE_COLORS.find(color => color.name === 'Gold');
+      }
 
       trenches.sort((a, b) => a.x - b.x);
       baubles.sort((a, b) => a.x - b.x);
@@ -136,6 +158,7 @@
         gc = tr.x + tr.w;
       }
       groundSegments.push({ x: gc, w: worldWidth - gc + 400 });
+      if (hasEffect('ice')) icePatches = groundSegments.map(({ x, w }) => ({ x, w }));
 
       // Seed the skyline too, so the same seed reproduces both the route and scenery.
       buildings = [];
@@ -277,15 +300,107 @@
       lastBiomeId = '';
     }
 
+    // Where a stretch's content goes: clear of its borders and of the final hill.
+    function segmentZone(seg) {
+      const start = seg.startX + 340;
+      const end = seg.biomeId === 'home'
+        ? Math.min(seg.endX - 300, HOME_X - 1720)
+        : seg.endX - 300;
+      return { start, end };
+    }
+
+    // Extra content for the run's effects. It has its own random stream and only
+    // ever adds, so the route underneath stays the one its seed always gives.
+    function addEffectContent(seg, rng) {
+      const { start, end } = segmentZone(seg);
+      const width = end - start;
+      const spots = (count, jitter) => Array.from({ length: count }, (_, i) =>
+        start + ((i + 0.5) / count) * width + (rng() - 0.5) * 2 * jitter);
+      const inStretch = list => list.filter(item => item.x >= seg.startX && item.x < seg.endX);
+
+      if (hasEffect('dogs')) {
+        for (const dog of inStretch(dogs)) {
+          const offset = (rng() < 0.5 ? -1 : 1) * (260 + rng() * 240);
+          const x = Math.max(start, Math.min(end, dog.x + offset));
+          dogs.push({ ...dog, x, homeX: x, dir: -dog.dir });
+        }
+      }
+
+      if (hasEffect('crowds')) {
+        const people = inStretch(pedestrians);
+        people.forEach((ped, i) => {
+          const shift = 130 + rng() * 200;
+          const offset = ped.maxX + shift > end + 200 ? -shift : shift;
+          pedestrians.push({
+            ...ped,
+            x: ped.x + offset,
+            minX: ped.minX + offset,
+            maxX: ped.maxX + offset,
+            dir: -ped.dir,
+            step: rng() * Math.PI * 2,
+            coat: people[(i + 1) % people.length].coat
+          });
+        });
+      }
+
+      if (hasEffect('cocoafest')) {
+        const count = inStretch(cocoaStands).length;
+        for (let i = 0; i < count; i++) {
+          // Halfway between the usual stands.
+          cocoaStands.push({ x: start + ((i + 1) / count) * width + (rng() - 0.5) * 120, used: false });
+        }
+      }
+
+      if (hasEffect('stars')) {
+        for (const x of spots(inStretch(shieldPickups).length * 2, 40)) {
+          shieldPickups.push({ x, yOffset: 50 + rng() * 24, r: 14, collected: false, bobPhase: rng() * Math.PI * 2 });
+        }
+      }
+
+      if (hasEffect('icicles')) {
+        for (const x of spots(6, 90)) {
+          fallingHazards.push({
+            x,
+            spawnYOffset: 290 + rng() * 45,
+            y: 0,
+            vy: 0,
+            period: 2.6 + rng() * 1.2,
+            timer: rng() * 1.2,
+            active: false,
+            type: 'icicle'
+          });
+        }
+      }
+
+      if (hasEffect('roadworks')) {
+        // Every extra pit has room to land and take off again, is never wider than
+        // the usual ones, and keeps clear of crossings, where jumping is punished.
+        const clearOf = (x, w, from, to, gap) => x > to + gap || x + w < from - gap;
+        let added = 0;
+        for (let attempt = 0; attempt < 80 && added < 4; attempt++) {
+          const w = 125 + Math.floor(rng() * 46);
+          const x = start + rng() * (width - w - 200);
+          const fits = trenches.every(t => clearOf(x, w, t.x, t.x + t.w, 340))
+            && trafficCrossings.every(tc => clearOf(x, w, tc.x, tc.x + tc.w, 180))
+            && trams.every(tram => clearOf(x, w, tram.minX, tram.maxX + tram.w, 40))
+            && barrierCarts.every(cart => clearOf(x, w, cart.minX, cart.maxX + 74, 40))
+            && snowdrifts.every(drift => clearOf(x, w, drift.x, drift.x + drift.w, 60))
+            && marketStalls.every(stall => clearOf(x, w, stall.x, stall.x + 150, 20))
+            && cocoaStands.every(stand => clearOf(x, w, stand.x, stand.x + 64, 20))
+            && helpers.every(helper => clearOf(x, w, helper.x, helper.x + 36, 20));
+          if (!fits) continue;
+          trenches.push({ x, w, depth: 88, label: 'ROADWORKS' });
+          added += 1;
+        }
+      }
+    }
+
     // Fills one biome stretch with its signature features and shared content.
     function generateSegmentContent(seg, index, rng) {
       const randomInt = (min, max) => min + Math.floor(rng() * (max - min + 1));
       const biome = seg.biome;
       const segStart = seg.startX;
-      const zoneStart = segStart + 340;
-      const zoneEnd = biome.id === 'home'
-        ? Math.min(seg.endX - 300, HOME_X - 1720)
-        : seg.endX - 300;
+      const { start: zoneStart, end: zoneEnd } = segmentZone(seg);
       const zoneW = Math.max(600, zoneEnd - zoneStart);
 
       const coatColors = ['#475569', '#334155', '#52525b', '#3f3f46', '#1e293b', '#4b5563'];
@@ -565,6 +680,10 @@
       const recoveryCounts = (typeof gameLogic !== 'undefined' && typeof gameLogic.getRecoveryCounts === 'function')
         ? gameLogic.getRecoveryCounts(typeof currentDifficulty !== 'undefined' ? currentDifficulty : null)
         : { cocoaStandsPerSegment: 4, shieldStarsPerSegment: 6 };
+      // A custom challenge can ask for help that Midnight normally removes. It then
+      // builds on the full set, because there is nothing left to multiply.
+      const cocoaCount = hasEffect('cocoafest') ? recoveryCounts.cocoaStandsPerSegment || 4 : recoveryCounts.cocoaStandsPerSegment;
+      const shieldCount = hasEffect('stars') ? recoveryCounts.shieldStarsPerSegment || 6 : recoveryCounts.shieldStarsPerSegment;
       const keepEveryOther = (items, keep) => {
         if (keep >= items.length) return items;
         if (keep <= 0) return [];
@@ -577,7 +696,10 @@
       for (let i = 0; i < 4; i++) {
         allCocoaStands.push({ x: zoneStart + ((i + 0.5) / 4) * zoneW + randomInt(-70, 70), used: false });
       }
-      for (const stand of keepEveryOther(allCocoaStands, recoveryCounts.cocoaStandsPerSegment)) {
+      const keptCocoaStands = hasEffect('cocoaless')
+        ? [allCocoaStands[2]]
+        : keepEveryOther(allCocoaStands, cocoaCount);
+      for (const stand of keptCocoaStands) {
         cocoaStands.push(stand);
       }
 
@@ -591,7 +713,7 @@
           bobPhase: i * 0.9 + rng() * 0.3
         });
       }
-      for (const pickup of keepEveryOther(allShieldPickups, recoveryCounts.shieldStarsPerSegment)) {
+      for (const pickup of keepEveryOther(allShieldPickups, shieldCount)) {
         shieldPickups.push(pickup);
       }
 

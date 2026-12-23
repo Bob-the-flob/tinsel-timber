@@ -81,10 +81,8 @@ test('a different equipped companion changes only the drawing, not seeded gamepl
   const physical = p => [p.x, p.y, p.vx, p.vy, p.onGround, p.treeFullness,
     p.collectedBaubles.length, p.shieldCharges, p.bonusPoints, p.timeBonus];
   assert.deepEqual(physical(dog.context.__testPlayer), physical(cat.context.__testPlayer));
-  // Background traffic spawns via Math.random in each VM, so compare the
-  // hostile dogs and player rules rather than unrelated random car timers.
-  assert.deepEqual(JSON.parse(dog.context.__testLayout()).dogs,
-    JSON.parse(cat.context.__testLayout()).dogs);
+  // Everything in the street, traffic included, follows the seed.
+  assert.equal(dog.context.__testLayout(), cat.context.__testLayout());
   assert.equal(dog.context.__testState(), cat.context.__testState());
   assert.equal(dog.context.cosmeticsStore.getEquipped().companion, 'border-collie');
   assert.equal(cat.context.cosmeticsStore.getEquipped().companion, 'ginger-cat');
