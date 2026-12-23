@@ -2702,27 +2702,149 @@
       c.restore();
     }
 
-    function drawCompanionAccessory(c, accessory) {
+    // Where each accessory mounts on each pal, in local (pre-scale) units:
+    // scarf band + hanging tail, collar ellipse + bell, bow knot + loop
+    // spread, earmuff cup centres, and antler bases. The default dog's
+    // anchors are the original fixed drawing, unchanged. Every other pal
+    // re-anchors to its own anatomy instead of inheriting the dog's: pointed
+    // or long ears take the earmuff cups, bow and antlers at/between their
+    // bases, the calf's accessory antlers grow out of its real antler bases,
+    // and the penguin — upright, earless and neckless — rings its body, tops
+    // its head-body and wears its cape behind it. Capes for the four-legged
+    // pals are derived from the torso ellipse in drawCompanionAccessory, so
+    // the dachshund's cape stretches along its longer back automatically.
+    const companionAccessoryFits = {
+      dog: {
+        scarf: { x: 5, y: -24, w: 15, h: 4, tailX: 16, tailY: -21, tailW: 4, tailH: 10 },
+        collar: { x: 14, y: -16, rx: 8, ry: 3, bellX: 20, bellY: -13 },
+        bow: { x: 13, y: -29, dx: 3 },
+        earCups: { left: [4, -28], right: [20, -28], r: 4 },
+        antlerBases: [[6, -31], [17, -31]]
+      },
+      // Pointed-ear pals: cups sit on the ear bases, bow/antlers between them.
+      cat: {
+        scarf: { x: 6, y: -24, w: 13, h: 4, tailX: 15, tailY: -21, tailW: 4, tailH: 10 },
+        collar: { x: 13, y: -16, rx: 7, ry: 2.8, bellX: 18, bellY: -13 },
+        bow: { x: 15, y: -29, dx: 5 },
+        earCups: { left: [9, -27], right: [21, -27], r: 3.5 },
+        antlerBases: [[11, -29], [19, -29]]
+      },
+      // Long ears rise from (9,-27) and (17,-27): everything tucks between them.
+      rabbit: {
+        scarf: { x: 6, y: -24, w: 14, h: 4, tailX: 15, tailY: -21, tailW: 4, tailH: 9 },
+        collar: { x: 14, y: -16, rx: 7, ry: 2.8, bellX: 19, bellY: -13 },
+        bow: { x: 13, y: -28, dx: 4.5 },
+        earCups: { left: [9, -26], right: [17, -26], r: 3.5 },
+        antlerBases: [[11, -29], [16, -29]]
+      },
+      // The calf's own antlers rise from (10,-25) and (19,-25). The accessory
+      // pair retraces those exact shafts and extends past the natural tips,
+      // so it reads as a bigger, darker set rather than a doubled one.
+      reindeer: {
+        scarf: { x: 6, y: -24, w: 14, h: 4, tailX: 15, tailY: -21, tailW: 4, tailH: 10 },
+        collar: { x: 13, y: -16, rx: 7, ry: 3, bellX: 18, bellY: -13 },
+        bow: { x: 14.5, y: -28, dx: 5 },
+        earCups: { left: [6, -22], right: [22, -22], r: 3.5 },
+        antlerPath: {
+          left: [[10, -25], [6, -38], [3, -41], [1, -45]],
+          leftTwig: [[6, -38], [10, -42], [11, -46]],
+          right: [[19, -25], [22, -38], [25, -40], [27, -44]],
+          rightTwig: [[22, -38], [18, -42], [17, -46]]
+        }
+      },
+      // Upright body oval (0,-17,12.5x16): rings sit under the beak, earmuff
+      // cups on the upper body sides, bow/antlers on top of the body curve.
+      penguin: {
+        scarf: { x: -11, y: -18, w: 22, h: 4, tailX: 3, tailY: -14, tailW: 4, tailH: 10 },
+        collar: { x: 0, y: -17, rx: 10, ry: 3, bellX: 1, bellY: -14 },
+        bow: { x: 0, y: -31, dx: 5 },
+        earCups: { left: [-9.5, -26], right: [9.5, -26], r: 3.5 },
+        antlerBases: [[-6, -31], [6, -31]],
+        capeBehind: [[-7, -27], [7, -27], [15, -2], [5, -5], [-5, -5], [-15, -2]],
+        clasp: { x: 1, y: -22 }
+      }
+    };
+    // The dachshund's head and neck are drawn exactly like the dog's (only
+    // its torso is longer), and the fox shares the cat's head, ears and torso
+    // geometry (only tail and muzzle art differ) — so both reuse those fits
+    // and only the torso-derived cape and jumper cuts set them apart.
+    companionAccessoryFits.longDog = companionAccessoryFits.dog;
+    companionAccessoryFits.fox = companionAccessoryFits.cat;
+
+    function drawCompanionAccessory(c, accessory, fit) {
       if (accessory === 'none' || accessory === 'jumper') return;
       c.save();
       if (accessory === 'scarf') {
-        c.fillStyle = '#dc2626'; c.beginPath(); c.roundRect(5, -24, 15, 4, 2); c.fill();
-        c.fillRect(16, -21, 4, 10);
+        const s = fit.scarf;
+        c.fillStyle = '#dc2626'; c.beginPath(); c.roundRect(s.x, s.y, s.w, s.h, 2); c.fill();
+        c.fillRect(s.tailX, s.tailY, s.tailW, s.tailH);
       } else if (accessory === 'earmuffs') {
-        c.strokeStyle = '#dc2626'; c.lineWidth = 3; c.beginPath(); c.arc(12, -28, 8, Math.PI, 0); c.stroke();
-        c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(4, -28, 4, 0, Math.PI * 2); c.arc(20, -28, 4, 0, Math.PI * 2); c.fill();
+        const cups = fit.earCups;
+        const midX = (cups.left[0] + cups.right[0]) / 2;
+        const bandR = Math.abs(cups.right[0] - cups.left[0]) / 2;
+        c.strokeStyle = '#dc2626'; c.lineWidth = 3; c.beginPath(); c.arc(midX, cups.left[1], bandR, Math.PI, 0); c.stroke();
+        c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(cups.left[0], cups.left[1], cups.r, 0, Math.PI * 2); c.arc(cups.right[0], cups.right[1], cups.r, 0, Math.PI * 2); c.fill();
       } else if (accessory === 'antlers') {
-        c.strokeStyle = '#92400e'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(6, -31); c.lineTo(3, -39); c.lineTo(0, -42); c.moveTo(3, -39); c.lineTo(7, -42); c.moveTo(17, -31); c.lineTo(20, -39); c.lineTo(23, -42); c.moveTo(20, -39); c.lineTo(16, -42); c.stroke();
+        c.strokeStyle = '#92400e'; c.lineWidth = 2.5;
+        const trace = points => {
+          c.beginPath();
+          points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+          c.stroke();
+        };
+        if (fit.antlerPath) {
+          trace(fit.antlerPath.left);
+          trace(fit.antlerPath.leftTwig);
+          trace(fit.antlerPath.right);
+          trace(fit.antlerPath.rightTwig);
+        } else {
+          // Each shaft leans out from its base, with one inward twig — the
+          // shape the default dog has always worn, now anchored per pal.
+          const [left, right] = fit.antlerBases;
+          trace([[left[0], left[1]], [left[0] - 3, left[1] - 8], [left[0] - 6, left[1] - 11]]);
+          trace([[left[0] - 3, left[1] - 8], [left[0] + 1, left[1] - 11]]);
+          trace([[right[0], right[1]], [right[0] + 3, right[1] - 8], [right[0] + 6, right[1] - 11]]);
+          trace([[right[0] + 3, right[1] - 8], [right[0] - 1, right[1] - 11]]);
+        }
       } else if (accessory === 'cape') {
-        c.fillStyle = '#7c3aed'; c.beginPath(); c.moveTo(-12, -21); c.lineTo(9, -21); c.lineTo(2, -7); c.lineTo(-9, -11); c.closePath(); c.fill();
-        c.fillStyle = '#fde047'; c.beginPath(); c.arc(9, -20, 2, 0, Math.PI * 2); c.fill();
+        if (fit.capeBehind) {
+          // Penguin: the cloth hangs behind the body (drawCompanionCapeBehind
+          // paints it before the body); only the clasp at its throat shows here.
+          c.fillStyle = '#fde047'; c.beginPath(); c.arc(fit.clasp.x, fit.clasp.y, 2, 0, Math.PI * 2); c.fill();
+        } else {
+          // Drape the cape over this pal's own back: the top edge follows the
+          // torso ellipse it was drawn with, so longer torsos get longer capes.
+          const { x: torsoX, y: torsoY, rx: torsoRx } = fit.torso;
+          const backX = torsoX - torsoRx / 2;
+          const frontX = torsoX + (torsoRx * 2) / 3;
+          c.fillStyle = '#7c3aed'; c.beginPath();
+          c.moveTo(backX, torsoY - 6);
+          c.lineTo(frontX, torsoY - 6);
+          c.lineTo(torsoX + (torsoRx * 5) / 18, torsoY + 8);
+          c.lineTo(torsoX - torsoRx / 3, torsoY + 4);
+          c.closePath(); c.fill();
+          c.fillStyle = '#fde047'; c.beginPath(); c.arc(frontX, torsoY - 5, 2, 0, Math.PI * 2); c.fill();
+        }
       } else if (accessory === 'collar') {
-        c.strokeStyle = '#fde047'; c.lineWidth = 2.6; c.beginPath(); c.ellipse(14, -16, 8, 3, 0, 0, Math.PI * 2); c.stroke();
-        c.fillStyle = '#fef08a'; c.beginPath(); c.arc(20, -13, 2, 0, Math.PI * 2); c.fill();
+        const col = fit.collar;
+        c.strokeStyle = '#fde047'; c.lineWidth = 2.6; c.beginPath(); c.ellipse(col.x, col.y, col.rx, col.ry, 0, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = '#fef08a'; c.beginPath(); c.arc(col.bellX, col.bellY, 2, 0, Math.PI * 2); c.fill();
       } else {
-        c.fillStyle = '#ef4444'; c.beginPath(); c.ellipse(10, -29, 4, 2.6, -0.5, 0, Math.PI * 2); c.ellipse(16, -29, 4, 2.6, 0.5, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#fde047'; c.beginPath(); c.arc(13, -29, 1.8, 0, Math.PI * 2); c.fill();
+        const bow = fit.bow;
+        c.fillStyle = '#ef4444'; c.beginPath(); c.ellipse(bow.x - bow.dx, bow.y, 4, 2.6, -0.5, 0, Math.PI * 2); c.ellipse(bow.x + bow.dx, bow.y, 4, 2.6, 0.5, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fde047'; c.beginPath(); c.arc(bow.x, bow.y, 1.8, 0, Math.PI * 2); c.fill();
       }
+      c.restore();
+    }
+
+    // The penguin faces the viewer, so its cape hangs behind the body and
+    // flares out past the flippers instead of draping across the belly.
+    function drawCompanionCapeBehind(c, fit) {
+      c.save();
+      c.fillStyle = '#7c3aed';
+      c.beginPath();
+      fit.capeBehind.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+      c.closePath();
+      c.fill();
       c.restore();
     }
 
@@ -2878,6 +3000,7 @@
     function drawCompanion(c, pose, skin) {
       const kind = skin.species;
       const accessory = getCompanionAccessorySkin().render;
+      const accessoryFit = companionAccessoryFits[skin.long ? 'longDog' : kind] || companionAccessoryFits.dog;
       const stride = pose.moving ? Math.sin(pose.step) * 3 : 0;
       const bob = pose.moving
         ? (kind === 'rabbit' ? Math.abs(Math.sin(pose.step * 0.5)) * 4 : Math.abs(Math.sin(pose.step)) * 1.5)
@@ -2908,6 +3031,7 @@
 
       if (kind === 'penguin') {
         // Waddling feet, flippers, rounded dark body, white bib and orange beak.
+        if (accessory === 'cape') drawCompanionCapeBehind(c, accessoryFit);
         oval(-8 + stride * 0.3, -1, 7, 2.5, skin.accent);
         oval(8 - stride * 0.3, -1, 7, 2.5, skin.accent);
         c.fillStyle = skin.body;
@@ -2931,7 +3055,7 @@
         c.lineTo(9, -19);
         c.closePath();
         c.fill();
-        drawCompanionAccessory(c, accessory);
+        drawCompanionAccessory(c, accessory, accessoryFit);
         c.restore();
         return;
       }
@@ -3054,7 +3178,9 @@
       }
       oval(17, -24, 1.7, 1.9, '#f8fafc');
       oval(17.6, -24, 0.8, 1.2, outline);
-      drawCompanionAccessory(c, accessory);
+      // The cape drapes over the very torso drawn above, so hand the fit the
+      // same centre/radii instead of letting it guess.
+      drawCompanionAccessory(c, accessory, { ...accessoryFit, torso: { x: torsoX, y: -15, rx: torsoRx } });
       c.restore();
     }
 
