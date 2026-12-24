@@ -691,12 +691,24 @@
         }
         case 'snowfall': {
           const approach = player.facing >= 0 ? 1 : -1;
-          const pileX = clampWorldX(pCenter + approach * 260);
+          const targetX = clampWorldX(pCenter + approach * 260);
+          // The drift works itself loose on a real rooftop: the skyline
+          // building drawn nearest the spot beside the carriers.
+          const building = pickSnowfallBuilding(targetX);
+          const roof = building ? snowfallRoofPoint(building) : { x: targetX, y: gy - 330 };
           se.snowfall = {
             state: 'shake',
             shakeTimer: 1.3,
             dripTimer: 0,
-            pile: { x: pileX, y: gy - 330, vy: 0, w: 86, h: 64, hit: false }
+            building,
+            pile: {
+              x: roof.x,
+              y: roof.y,
+              vy: 0,
+              w: SNOWFALL_DRIFT_W,
+              h: SNOWFALL_DRIFT_H,
+              hit: false
+            }
           };
           break;
         }
@@ -853,6 +865,75 @@
       }
     }
 
+    // ----------------------------------------------------------------------------
+    // Rooftop snowfall helpers. The skyline scrolls at SKYLINE_PARALLAX of the
+    // camera's speed, so a background building's place on screen drifts as the
+    // camera moves. These put the snow on a real rooftop rather than on a ledge
+    // floating above the skyline.
+    // ----------------------------------------------------------------------------
+    const SNOWFALL_DRIFT_W = 86;
+    const SNOWFALL_DRIFT_H = 64;
+
+    // Where a skyline building stands in the street's own coordinates: the
+    // skyline keeps SKYLINE_PARALLAX of the camera's travel.
+    function skylineBuildingWorldX(building) {
+      return building.x + cameraX * SKYLINE_PARALLAX;
+    }
+
+    // The background building the snowfall clings to: the one standing closest
+    // to the spot the event picked beside the carriers.
+    function pickSnowfallBuilding(worldTargetX) {
+      let best = null;
+      let bestDistance = Infinity;
+      for (const building of buildings) {
+        const distance = Math.abs(skylineBuildingWorldX(building) + building.w * 0.5 - worldTargetX);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = building;
+        }
+      }
+      return best;
+    }
+
+    // Middle of that building's snow-capped roof. `y` is the top of the drift,
+    // so its underside rests on the roof instead of hanging down the facade.
+    function snowfallRoofPoint(building) {
+      return {
+        x: skylineBuildingWorldX(building) + building.w * 0.5,
+        y: getGroundY() - building.h - 6 - SNOWFALL_DRIFT_H
+      };
+    }
+
+    function snowfallRoofAnchor() {
+      const sf = streetEvents.snowfall;
+      return sf && sf.building ? snowfallRoofPoint(sf.building) : null;
+    }
+
+    // The loose snow shivers on the roof. The skyline pass applies the same
+    // offset to that one building, so the rooftop it hangs from shakes too.
+    function snowfallRoofShake(building) {
+      const sf = streetEvents.snowfall;
+      if (!sf || sf.building !== building || sf.state !== 'shake') return null;
+      const amount = screenShakeScale();
+      return {
+        x: Math.sin(globalTime * 42) * 3 * amount,
+        // Only ever nudged down, so the shivering building never lifts its
+        // footings off the pavement and shows a sliver of sky beneath.
+        y: Math.abs(Math.sin(globalTime * 33 + 1.1)) * 1.5 * amount
+      };
+    }
+
+    function drawSnowPile(c, x, y, w, h) {
+      c.fillStyle = '#f1f5f9';
+      c.beginPath();
+      c.roundRect(x - w * 0.5, y, w, h, 10);
+      c.fill();
+      c.fillStyle = '#e2e8f0';
+      c.beginPath();
+      c.ellipse(x, y + h - 8, w * 0.5, 10, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+
     function updateSnowfallEvent(dt, gy, pCenter) {
       const se = streetEvents;
       const sf = se.snowfall;
@@ -861,11 +942,23 @@
       if (sf.state === 'shake') {
         sf.shakeTimer -= dt;
         sf.dripTimer -= dt;
+        const roof = snowfallRoofAnchor();
         if (sf.dripTimer <= 0) {
           sf.dripTimer = 0.22;
-          spawnParticles(sf.pile.x + (se.rand() - 0.5) * 110, gy - 336, 3, '#f8fafc', 60, false);
+          if (roof) {
+            spawnParticles(
+              roof.x + (se.rand() - 0.5) * SNOWFALL_DRIFT_W,
+              roof.y + SNOWFALL_DRIFT_H - 8,
+              3, '#f8fafc', 60, false
+            );
+          }
         }
         if (sf.shakeTimer <= 0) {
+          // The drift lets go of the roof it was resting on.
+          if (roof) {
+            sf.pile.x = roof.x;
+            sf.pile.y = roof.y;
+          }
           sf.state = 'fall';
           sf.pile.vy = 130;
           sfx.sfxTickWarning();
@@ -1440,31 +1533,19 @@
         }
       }
 
-      // Rooftop snowfall: shaking roof ledge & the tumbling pile
+      // Rooftop snowfall: the drift shivers on a background rooftop, then drops.
+      // The rooftop itself is drawn by the skyline pass (which applies the same
+      // shake through snowfallRoofShake), so nothing is ever hanging in mid-air.
       if (se.snowfall) {
         const sf = se.snowfall;
-        const jitter = sf.state === 'shake' ? Math.sin(globalTime * 42) * 3 : 0;
-        const ledgeX = sf.pile.x - 74;
-        const ledgeY = gy - 344 + jitter;
-        c.fillStyle = '#334155';
-        c.fillRect(ledgeX, ledgeY + 8, 148, 24);
-        c.fillStyle = '#e2e8f0';
-        c.beginPath();
-        c.roundRect(ledgeX - 6, ledgeY, 160, 14, 6);
-        c.fill();
-        c.fillStyle = '#94a3b8';
-        c.fillRect(ledgeX + 10, ledgeY + 34, 128, 5);
+        const roof = snowfallRoofAnchor();
 
-        if (sf.state !== 'shake') {
+        if (sf.state === 'shake') {
+          const shake = snowfallRoofShake(sf.building) || { x: 0, y: 0 };
+          if (roof) drawSnowPile(c, roof.x + shake.x, roof.y + shake.y, sf.pile.w, sf.pile.h);
+        } else {
           const pile = sf.pile;
-          c.fillStyle = '#f1f5f9';
-          c.beginPath();
-          c.roundRect(pile.x - pile.w * 0.5, pile.y, pile.w, pile.h, 10);
-          c.fill();
-          c.fillStyle = '#e2e8f0';
-          c.beginPath();
-          c.ellipse(pile.x, pile.y + pile.h - 8, pile.w * 0.5, 10, 0, 0, Math.PI * 2);
-          c.fill();
+          drawSnowPile(c, pile.x, pile.y, pile.w, pile.h);
         }
       }
 

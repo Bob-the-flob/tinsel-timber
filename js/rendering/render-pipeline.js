@@ -50,6 +50,14 @@
         const bx = b.x + cameraX * SKYLINE_PARALLAX;
         if (bx + b.w < cameraX - 100 || bx > cameraX + viewWidth + 100) continue;
 
+        // A rooftop snowfall shivers the one background building it hangs off
+        // (see snowfallRoofShake), so the drift visibly comes from its roof.
+        const roofShake = snowfallRoofShake(b);
+        if (roofShake) {
+          ctx.save();
+          ctx.translate(roofShake.x, roofShake.y);
+        }
+
         ctx.fillStyle = mixedWallColor(b.x + b.w * 0.5, b.colorIndex);
         ctx.fillRect(bx, gy - b.h, b.w, b.h);
 
@@ -101,6 +109,8 @@
           ctx.arc(wx, wy - 11, 3.5, 0, Math.PI * 2);
           ctx.fill();
         }
+
+        if (roofShake) ctx.restore();
       }
 
       // 3. Festive Christmas Tree Market (Start Zone)
