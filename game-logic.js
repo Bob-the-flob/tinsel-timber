@@ -74,6 +74,22 @@
       : { absorbed: false, remainingCharges: 0 };
   }
 
+  // 1 last street (endless): the run only ever ends in defeat, so the score
+  // leaves out the time bonus (which would reward dying fast), the tree
+  // fullness payout (always zero on a loss) and the finish multiplier (there
+  // is no finish to reach). Baubles, streaks and bonus points are all that
+  // survive — a quit from the pause screen banks the same score as a defeat.
+  function calculateEndlessScore({ collectedBaubleCount, bonusPoints = 0, comboPoints = 0 }) {
+    const baublePoints = collectedBaubleCount * 150;
+    const extraPoints = bonusPoints;
+    return {
+      baublePoints,
+      extraPoints,
+      comboPoints,
+      total: baublePoints + extraPoints + comboPoints
+    };
+  }
+
   // finishBonus is the extra awarded by a finishMultiplier above 1, kept as its
   // own line so the breakdown still sums to the total.
   function calculateScore({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints, comboPoints = 0, finishMultiplier = 1 }) {
@@ -98,5 +114,5 @@
     };
   }
 
-  return { DIFFICULTIES, BASE_COCOA_PER_SEGMENT, BASE_SHIELD_STARS_PER_SEGMENT, canEndRun, getDifficulty, scaleDamage, getRecoveryCounts, registerBaubleCombo, absorbShield, calculateScore };
+  return { DIFFICULTIES, BASE_COCOA_PER_SEGMENT, BASE_SHIELD_STARS_PER_SEGMENT, canEndRun, getDifficulty, scaleDamage, getRecoveryCounts, registerBaubleCombo, absorbShield, calculateScore, calculateEndlessScore };
 });

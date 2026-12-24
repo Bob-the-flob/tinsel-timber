@@ -46,6 +46,8 @@
       floatingTexts = [];
       cars = [];
       wardens = [];
+      // 1 last street measures the run from where the carriers start.
+      endlessMaxX = 150;
 
       // Ambient snowfall
       snowflakes = [];
@@ -73,7 +75,7 @@
 
     function buildWorld() {
       const isSeeded = runMode === 'seeded';
-      const seedBase = isSeeded && activeSeed ? `seed:${activeSeed}` : 'campaign';
+      const seedBase = (isSeeded || isEndlessRun()) && activeSeed ? `seed:${activeSeed}` : 'campaign';
       const plan = planRoute();
 
       // Lay out the biome stretches end to end. The campaign plays them as five
@@ -114,21 +116,11 @@
       biomeSegments.forEach((seg, i) => {
         generateSegmentContent(seg, i, createSeededRandom(hashLevelSeed(`${seedBase}:segment:${i}`)));
         addEffectContent(seg, createSeededRandom(hashLevelSeed(`${seedBase}:effects:${i}`)));
-        // Separate random stream keeps existing seeded terrain and collectibles unchanged.
-        const caneRng = createSeededRandom(hashLevelSeed(`${seedBase}:candy-cane:${i}`));
-        const nightmare = currentDifficulty && currentDifficulty.name === 'Nightmare';
-        const caneRush = hasEffect('canes');
-        const count = isHelplessRun() && !caneRush
-          ? 0
-          : ((nightmare ? 1 : 2) + Math.floor(caneRng() * 2)) * (caneRush ? 5 : 1);
-        const { start, end } = segmentZone(seg);
-        for (let j = 0; j < count; j++) {
-          candyCanePickups.push({ x: start + ((j + 0.5) / count) * (end - start),
-            yOffset: 55, r: 16, collected: false, bobPhase: caneRng() * Math.PI * 2 });
-        }
+        fillSegmentCandyCanes(seg, i, seedBase);
       });
 
-      buildFinalHill();
+      // The endless street never arrives home, so it gets no final hill.
+      if (!isEndlessRun()) buildFinalHill();
 
       // Cars follow the seed in every mode: each crossing has its own random stream,
       // so the traffic is the same however long the player takes to get there.
@@ -151,60 +143,43 @@
       baubles.sort((a, b) => a.x - b.x);
 
       // Build continuous ground segments around the trenches.
-      groundSegments = [];
-      let gc = -100;
-      for (const tr of trenches) {
-        groundSegments.push({ x: gc, w: tr.x - gc });
-        gc = tr.x + tr.w;
-      }
-      groundSegments.push({ x: gc, w: worldWidth - gc + 400 });
+      rebuildGroundSegments();
       if (hasEffect('ice')) icePatches = groundSegments.map(({ x, w }) => ({ x, w }));
 
       // Seed the skyline too, so the same seed reproduces both the route and scenery.
       buildings = [];
-      const brng = createSeededRandom(hashLevelSeed(`${seedBase}:skyline`));
-      let buildingX = -120;
-      while (buildingX < worldWidth + 300) {
-        const width = 135 + Math.floor(brng() * 95);
-        const height = 185 + Math.floor(brng() * 175);
-        const windows = [];
-        const cols = Math.floor((width - 28) / 30);
-        const rows = Math.floor((height - 55) / 38);
-        for (let row = 0; row < rows; row++) {
-          for (let col = 0; col < cols; col++) {
-            windows.push({
-              rx: 18 + col * 30,
-              ry: 24 + row * 38,
-              lit: brng() > 0.32,
-              warm: brng() > 0.25
-            });
-          }
-        }
-        buildings.push({
-          x: buildingX,
-          w: width,
-          h: height,
-          colorIndex: buildings.length % 6,
-          windows,
-          hasWreath: brng() > 0.45,
-          hasGarland: brng() > 0.4
-        });
-        buildingX += width + 14;
-      }
+      extendSkyline(createSeededRandom(hashLevelSeed(`${seedBase}:skyline`)));
 
-      // Warm lit windows that notice you passing: a few apartments get a tiny,
-      // purely decorative vignette (someone wrapping presents, a cat on the
-      // sill, curtains parting, a kid waving at the tree, a dog at the glass, a
-      // tree being decorated, a couple dancing, gingerbread out of the oven). A
-      // separate seeded stream picks the windows, so the skyline above — and
-      // every gameplay layout — stays exactly as it was. Frostbite Boulevard,
-      // where everyone is home keeping warm, gets the densest cluster of
-      // stories and is the only place hearts are drawn in the frost; Metro Dig
-      // gets the fewest. The stories themselves live on the window objects
-      // (`win.story`) and are only ever read by the renderer: no hitboxes, no
-      // collectibles, no popups, nothing for the simulation to touch.
+      // Warm lit windows: see assignWindowStories below. The array is
+      // rebuilt from scratch here; the endless mode only ever appends.
       windowStories = [];
-      const storyRng = createSeededRandom(hashLevelSeed(`${seedBase}:window-life`));
+      assignWindowStories(biomeSegments, `${seedBase}:window-life`);
+      buildLampPosts();
+
+      // Frostbite gust timing is seeded as well, so replays follow the same winds.
+      biomeWind.rng = createSeededRandom(hashLevelSeed(`${seedBase}:wind`));
+      biomeWind.timer = 6;
+      biomeWind.gustTimer = 0;
+      biomeWind.strength = 0;
+      lastBiomeId = '';
+    }
+
+    // Warm lit windows that notice you passing: a few apartments get a tiny,
+    // purely decorative vignette (someone wrapping presents, a cat on the
+    // sill, curtains parting, a kid waving at the tree, a dog at the glass, a
+    // tree being decorated, a couple dancing, gingerbread out of the oven). A
+    // separate seeded stream picks the windows, so the skyline above — and
+    // every gameplay layout — stays exactly as it was. Frostbite Boulevard,
+    // where everyone is home keeping warm, gets the densest cluster of
+    // stories and is the only place hearts are drawn in the frost; Metro Dig
+    // gets the fewest. The stories themselves live on the window objects
+    // (`win.story`) and are only ever read by the renderer: no hitboxes, no
+    // collectibles, no popups, nothing for the simulation to touch.
+    // `segments` is every stretch on a fresh build, or just the stretch an
+    // endless run appended; `rngKey` names the random stream so a new
+    // stretch never replays the stories already placed.
+    function assignWindowStories(segments, rngKey) {
+      const storyRng = createSeededRandom(hashLevelSeed(rngKey));
       const storyBags = {
         market: ['wrapping', 'cat', 'curtains', 'kid', 'dog', 'tree', 'dancing', 'baking'],
         oldtown: ['wrapping', 'cat', 'curtains', 'kid', 'dog', 'tree', 'dancing', 'baking'],
@@ -237,7 +212,7 @@
         }
       }
       storyCandidates.sort((a, b) => a.x - b.x);
-      for (const seg of biomeSegments) {
+      for (const seg of segments) {
         const bag = storyBags[seg.biomeId].slice();
         const nextDoor = windowStories.length ? windowStories[windowStories.length - 1].kind : null;
         // Seeded shuffle: every stretch shows a mix of stories, in no fixed
@@ -281,7 +256,9 @@
           windowStories.push(best.win.story);
         });
       }
+    }
 
+    function buildLampPosts() {
       // Street lamp posts along solid sidewalks
       lampPosts = [];
       for (let lx = 320; lx < HOME_X - 180; lx += 340) {
@@ -291,22 +268,111 @@
           lampPosts.push({ x: lx });
         }
       }
-
-      // Frostbite gust timing is seeded as well, so replays follow the same winds.
-      biomeWind.rng = createSeededRandom(hashLevelSeed(`${seedBase}:wind`));
-      biomeWind.timer = 6;
-      biomeWind.gustTimer = 0;
-      biomeWind.strength = 0;
-      lastBiomeId = '';
     }
 
     // Where a stretch's content goes: clear of its borders and of the final hill.
+    // The endless street has no hill to keep clear of, so its Home Stretch
+    // content uses the same margin as every other district.
     function segmentZone(seg) {
       const start = seg.startX + 340;
-      const end = seg.biomeId === 'home'
+      const end = seg.biomeId === 'home' && !isEndlessRun()
         ? Math.min(seg.endX - 300, HOME_X - 1720)
         : seg.endX - 300;
       return { start, end };
+    }
+
+    // Continuous ground segments around the trenches. Rebuilt from scratch
+    // whenever the street grows (the endless mode appends stretches mid-run).
+    function rebuildGroundSegments() {
+      groundSegments = [];
+      let gc = -100;
+      for (const tr of trenches) {
+        groundSegments.push({ x: gc, w: tr.x - gc });
+        gc = tr.x + tr.w;
+      }
+      groundSegments.push({ x: gc, w: worldWidth - gc + 400 });
+    }
+
+    // The skyline continues past the current end of the world. `rng` is a
+    // fresh stream per call, so an endless extension never replays the
+    // buildings the first build already placed.
+    function extendSkyline(rng) {
+      let buildingX = buildings.length
+        ? buildings[buildings.length - 1].x + buildings[buildings.length - 1].w + 14
+        : -120;
+      while (buildingX < worldWidth + 300) {
+        const width = 135 + Math.floor(rng() * 95);
+        const height = 185 + Math.floor(rng() * 175);
+        const windows = [];
+        const cols = Math.floor((width - 28) / 30);
+        const rows = Math.floor((height - 55) / 38);
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            windows.push({
+              rx: 18 + col * 30,
+              ry: 24 + row * 38,
+              lit: rng() > 0.32,
+              warm: rng() > 0.25
+            });
+          }
+        }
+        buildings.push({
+          x: buildingX,
+          w: width,
+          h: height,
+          colorIndex: buildings.length % 6,
+          windows,
+          hasWreath: rng() > 0.45,
+          hasGarland: rng() > 0.4
+        });
+        buildingX += width + 14;
+      }
+    }
+
+    // Candy cane hooks for one stretch. Its own random stream, so laying out
+    // a later stretch (endless mode) never disturbs the ones already placed.
+    function fillSegmentCandyCanes(seg, index, seedBase) {
+      // Separate random stream keeps existing seeded terrain and collectibles unchanged.
+      const caneRng = createSeededRandom(hashLevelSeed(`${seedBase}:candy-cane:${index}`));
+      const nightmare = currentDifficulty && currentDifficulty.name === 'Nightmare';
+      const caneRush = hasEffect('canes');
+      const count = isHelplessRun() && !caneRush
+        ? 0
+        : ((nightmare ? 1 : 2) + Math.floor(caneRng() * 2)) * (caneRush ? 5 : 1);
+      const { start, end } = segmentZone(seg);
+      for (let j = 0; j < count; j++) {
+        candyCanePickups.push({ x: start + ((j + 0.5) / count) * (end - start),
+          yOffset: 55, r: 16, collected: false, bobPhase: caneRng() * Math.PI * 2 });
+      }
+    }
+
+    // 1 last street: grow the world by one stretch when the carriers get
+    // close to its current end. Everything is laid out exactly as buildWorld
+    // lays out a stretch of the same index, so a placed stretch never changes.
+    function extendEndlessWorld() {
+      if (!isEndlessRun()) return;
+      const index = biomeSegments.length;
+      if (index >= endlessPlan.length) appendEndlessLap();
+      const spec = endlessPlan[index];
+      const biome = BIOME_BY_ID[spec.biomeId];
+      const startX = index > 0 ? biomeSegments[index - 1].endX : 150;
+      const endX = startX + spec.length;
+      // Move the (virtual) home point first: segment content clamps itself
+      // against HOME_X, and street events clamp their spawns to it too.
+      HOME_X = endX - 35;
+      worldWidth = endX + 315;
+      const seg = { biome, biomeId: biome.id, startX, endX };
+      biomeSegments.push(seg);
+      const seedBase = `seed:${activeSeed}`;
+      generateSegmentContent(seg, index, createSeededRandom(hashLevelSeed(`${seedBase}:segment:${index}`)));
+      addEffectContent(seg, createSeededRandom(hashLevelSeed(`${seedBase}:effects:${index}`)));
+      fillSegmentCandyCanes(seg, index, seedBase);
+      trenches.sort((a, b) => a.x - b.x);
+      baubles.sort((a, b) => a.x - b.x);
+      rebuildGroundSegments();
+      buildLampPosts();
+      extendSkyline(createSeededRandom(hashLevelSeed(`${seedBase}:skyline:${index}`)));
+      assignWindowStories([seg], `${seedBase}:window-life:${index}`);
     }
 
     // Extra content for the run's effects. It has its own random stream and only
@@ -721,12 +787,16 @@
       if (index === 0) {
         baubles.push({ x: 465, yOffset: 44, r: 12, collected: false, color: BAUBLE_COLORS[0], bobPhase: 0 });
       }
+      // The Home Stretch finale (hill baubles, hill helpers, the one-off
+      // shield) only exists where the street actually ends. 1 last street
+      // never arrives home, so its Home Stretches are the plain street.
+      const homeFinale = biome.id === 'home' && !isEndlessRun();
       const hillBaubles = [
         { x: HOME_X - 1150, yOffset: 100 },
         { x: HOME_X - 650, yOffset: 155 },
         { x: HOME_X - 210, yOffset: 210 }
       ];
-      const roadCount = 15 - (index === 0 ? 1 : 0) - (biome.id === 'home' ? 3 : 0);
+      const roadCount = 15 - (index === 0 ? 1 : 0) - (homeFinale ? 3 : 0);
       for (let i = 0; i < roadCount; i++) {
         baubles.push({
           x: zoneStart + ((i + 0.5) / roadCount) * zoneW + randomInt(-60, 60),
@@ -737,7 +807,7 @@
           bobPhase: baubles.length * 0.65 + rng() * 0.4
         });
       }
-      if (biome.id === 'home') {
+      if (homeFinale) {
         for (const spot of hillBaubles) {
           baubles.push({
             x: spot.x,

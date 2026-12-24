@@ -117,6 +117,55 @@
     // link). It replays the same route but pays no bonus and saves no score.
     let activeDailyPast = false;
 
+    // --- 1 last street: the endless run ---
+    // `endlessPlan` holds the stretch specs decided so far — a shuffled lap of
+    // the four journey districts with Home Stretch joining about half as often
+    // — and `endlessRng` rolls the next lap, so one run seed replays one
+    // street. `endlessMaxX` is how far right the carriers have ever reached,
+    // for the distance stat on the results card.
+    let endlessPlan = [];
+    let endlessRng = null;
+    let endlessMaxX = 150;
+
+    function isEndlessRun() {
+      return runMode === 'endless';
+    }
+
+    // One lap: the four journey districts in a seeded shuffle, with Home
+    // Stretch spliced in about half the time (never leading the lap), so it
+    // appears roughly half as often as any single district. Home Stretch here
+    // is the plain street version — neighbours and celebrations, but no final
+    // hill and no destination house, because an endless run never arrives home.
+    function appendEndlessLap() {
+      const journey = ['market', 'oldtown', 'metro', 'frostbite'];
+      for (let i = journey.length - 1; i > 0; i--) {
+        const j = Math.floor(endlessRng() * (i + 1));
+        const swap = journey[i];
+        journey[i] = journey[j];
+        journey[j] = swap;
+      }
+      if (endlessRng() < 0.5) {
+        journey.splice(1 + Math.floor(endlessRng() * journey.length), 0, 'home');
+      }
+      for (const biomeId of journey) {
+        endlessPlan.push({
+          biomeId,
+          length: MIN_SEEDED_BIOME_LENGTH + Math.floor(endlessRng() * (SEEDED_BIOME_EXTRA_LENGTH + 1))
+        });
+      }
+    }
+
+    function resetEndlessRoute(seed) {
+      endlessRng = createSeededRandom(hashLevelSeed(`endless:${seed}`));
+      endlessPlan = [];
+      appendEndlessLap();
+    }
+
+    // How far the run has got, in metres (50px = 1m — a stretch is ~120–175m).
+    function endlessDistanceMetres() {
+      return Math.max(0, Math.round((endlessMaxX - 150) / 50));
+    }
+
     function hashLevelSeed(seed) {
       const text = String(seed);
       let hash = 2166136261;
@@ -159,6 +208,13 @@
 
     // The current run's biome stretches, including any effect that changes them.
     function planRoute() {
+      // 1 last street re-rolls its route from the run seed every time the
+      // world is (re)built — a restart replays the same street, and the
+      // endless mode keeps appending laps from endlessRng while playing.
+      if (isEndlessRun()) {
+        resetEndlessRoute(activeSeed);
+        return endlessPlan.slice();
+      }
       let plan = runMode === 'seeded' ? planBiomeSegments(activeSeed) : CAMPAIGN_ROUTE;
       if (hasEffect('onebiome')) {
         const rng = createSeededRandom(hashLevelSeed(`one-biome:${activeSeed}`));
@@ -186,6 +242,25 @@
         accent: theme.accent,
         sky: theme.sky
       });
+    }
+
+    // The endless run's single "level": there is no gate to reach, only a
+    // street to survive. Not frozen, but nothing ever finishes at endX — the
+    // victory check is bypassed in endless mode, and the HUD reads the
+    // current biome stretch instead.
+    function createEndlessLevel(plan) {
+      let endX = 150;
+      for (const seg of plan) endX += seg.length;
+      const theme = BIOME_BY_ID[plan[0].biomeId];
+      return {
+        name: '1 last street',
+        biomeId: theme.id,
+        startX: 150,
+        endX,
+        clearMessage: '',
+        accent: theme.accent,
+        sky: theme.sky
+      };
     }
 
     // --- Biome lookups & blended palettes (backgrounds blend at biome borders) ---

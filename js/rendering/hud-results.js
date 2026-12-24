@@ -103,23 +103,31 @@
         c.fill();
 
         const activeLevel = activeLevels[levelIndex];
-        const progress = Math.max(0, Math.min(1,
-          (player.x - activeLevel.startX) / (activeLevel.endX - activeLevel.startX)
-        ));
         const biomeNow = biomeAt(player.x + player.w * 0.5);
+        // 1 last street has no level to finish: the bar fills across the
+        // current biome stretch and the label leads with the distance walked.
+        const stretch = isEndlessRun() ? biomeSegments[biomeIndexAt(player.x + player.w * 0.5)] : activeLevel;
+        const progress = Math.max(0, Math.min(1,
+          (player.x - stretch.startX) / (stretch.endX - stretch.startX)
+        ));
         const levelLabel = runMode === 'seeded'
           ? tr('hud.seed', {
             seed: activeSeed.length > 12 ? `${activeSeed.slice(0, 12)}…` : activeSeed,
             name: getBiomeName(biomeNow).toUpperCase(),
             pct: Math.round(progress * 100)
           })
-          : tr('hud.level', {
-            current: levelIndex + 1,
-            total: activeLevels.length,
-            name: getBiomeName(activeLevel).toUpperCase(),
-            pct: Math.round(progress * 100)
-          });
-        c.fillStyle = activeLevel.accent;
+          : isEndlessRun()
+            ? tr('hud.endless', {
+              name: getBiomeName(biomeNow).toUpperCase(),
+              dist: formatScore(endlessDistanceMetres())
+            })
+            : tr('hud.level', {
+              current: levelIndex + 1,
+              total: activeLevels.length,
+              name: getBiomeName(activeLevel).toUpperCase(),
+              pct: Math.round(progress * 100)
+            });
+        c.fillStyle = (isEndlessRun() ? biomeNow : activeLevel).accent;
         c.beginPath();
         c.roundRect(progX + 4, progY + 4, Math.max(10, (progW - 8) * progress), 12, 6);
         c.fill();

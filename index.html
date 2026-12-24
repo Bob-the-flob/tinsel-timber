@@ -57,6 +57,7 @@
         <div class="start-actions start-primary">
           <button id="startBtn" class="btn btn-green" type="button">▶ Start 5-Level Campaign</button>
           <button id="dailyChallengeBtn" class="btn daily-challenge-btn" type="button">📅 Daily Challenge</button>
+          <button id="endlessBtn" class="btn endless-btn" type="button">🛣️ 1 last street</button>
         </div>
         <p class="daily-effect hidden" id="dailyEffectLine"></p>
         <div class="start-actions start-secondary">
@@ -1124,6 +1125,29 @@
         <p class="game-over-tip hidden" id="gameOverTip" aria-live="polite"></p>
         <p class="effect-list" id="gameOverEffects"></p>
         <p class="subtitle" id="gameOverBankSummary" aria-live="polite"></p>
+        <div class="stats-box hidden" id="gameOverEndlessStats">
+          <div class="stat-row">
+            <span id="gameOverDistanceLabel">🛤️ Distance</span>
+            <strong id="gameOverDistanceVal">0 m</strong>
+          </div>
+          <div class="stat-row">
+            <span id="gameOverTimeLabel">⏱️ Time</span>
+            <strong id="gameOverTimeVal">0:00</strong>
+          </div>
+          <div class="stat-row">
+            <span id="gameOverBaublesLabel">🔮 Baubles</span>
+            <strong id="gameOverBaublesVal">0</strong>
+          </div>
+          <div class="stat-row">
+            <span id="gameOverScoreLabel">FINAL SCORE</span>
+            <strong id="gameOverScoreVal">0</strong>
+          </div>
+          <div class="stat-row" id="gameOverBestRow" style="display: none;">
+            <span id="gameOverBestLabel">🏆 Best 1 Last Street Score</span>
+            <strong id="gameOverBestVal">0</strong>
+          </div>
+        </div>
+        <div id="gameOverRecordNotice" class="badge-perfect hidden" aria-live="polite">🏆 NEW PERSONAL BEST! 🏆</div>
         <div class="start-actions">
           <button id="retryBtn" class="btn btn-green" type="button">↻ Try Again</button>
           <button id="gameOverMenuBtn" class="btn settings-btn" type="button">⌂ Back to Main Menu</button>
@@ -1217,6 +1241,7 @@
       <div class="card run-exit-card">
         <h1 class="title" id="runExitTitle"></h1>
         <p class="subtitle" id="runExitText"></p>
+        <p class="subtitle hidden" id="runExitScoreNote" aria-live="polite"></p>
         <div class="start-actions">
           <button id="runExitCancelBtn" class="btn btn-green" type="button"></button>
           <button id="runExitConfirmBtn" class="btn" type="button"></button>
