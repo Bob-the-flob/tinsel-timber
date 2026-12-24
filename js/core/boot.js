@@ -255,11 +255,33 @@
       const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
       lastTimestamp = timestamp;
 
-      update(dt);
-      biomeMusic.update(dt);
-      render();
-      renderMenuScene(dt);
+      // One bad frame must never stop the loop: a dead loop freezes the canvas
+      // on its last picture, and no later run can draw over it.
+      try {
+        update(dt);
+        biomeMusic.update(dt);
+        render();
+        renderMenuScene(dt);
+      } catch (error) {
+        console.error('Frame failed; recovering', error);
+        recoverFromFrameError();
+      }
       requestAnimationFrame(gameLoop);
+    }
+
+    // Drops any half-finished street event so the next frame can run cleanly.
+    function recoverFromFrameError() {
+      try {
+        streetEvents.phase = 'idle';
+        streetEvents.active = null;
+        streetEvents.activeTimer = 0;
+        streetEvents.warningDef = null;
+        streetEvents.warningTimer = 0;
+        clearStreetEventEntities();
+        streetEvents.nextIn = drawStreetEventDelay();
+      } catch (secondError) {
+        console.error('Street event recovery failed', secondError);
+      }
     }
 
     if (typeof refreshDailyChallengeButton === 'function') refreshDailyChallengeButton();
