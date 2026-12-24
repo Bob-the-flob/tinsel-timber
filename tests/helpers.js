@@ -202,6 +202,27 @@ function createContext(helperMode, saved = {}, href = 'https://example.test/tins
       dogWalker: !!streetEvents.dogWalker,
       carolers: streetEvents.carolers.map(c => Math.round(c.x)),
       snowfall: streetEvents.snowfall ? streetEvents.snowfall.state : null,
+      snowfallRoof: streetEvents.snowfall && streetEvents.snowfall.building
+        ? (() => {
+          const roof = snowfallRoofPoint(streetEvents.snowfall.building);
+          return {
+            buildingX: streetEvents.snowfall.building.x,
+            buildingW: streetEvents.snowfall.building.w,
+            buildingH: streetEvents.snowfall.building.h,
+            x: Math.round(roof.x),
+            y: Math.round(roof.y)
+          };
+        })()
+        : null,
+      snowfallPile: streetEvents.snowfall
+        ? {
+          x: Math.round(streetEvents.snowfall.pile.x),
+          y: Math.round(streetEvents.snowfall.pile.y),
+          w: streetEvents.snowfall.pile.w,
+          h: streetEvents.snowfall.pile.h,
+          hit: streetEvents.snowfall.pile.hit
+        }
+        : null,
       sledge: !!streetEvents.sledge,
       delivery: !!streetEvents.delivery,
       boxes: streetEvents.presentBoxes.length,

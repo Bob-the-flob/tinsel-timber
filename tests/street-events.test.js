@@ -150,3 +150,56 @@ test('a sudden blizzard pushes the carriers with the wind', () => {
     'the push should follow the wind direction'
   );
 });
+
+test('rooftop snowfall drops its drift from a real background rooftop', () => {
+  const { elements, context } = createContext('current');
+  elements.get('startBtn').dispatch('click');
+  context.__testPlayer.treeFullness = 5000;
+
+  assert.equal(context.__testForceEvent('snowfall'), true);
+
+  const gy = vm.runInNewContext('getGroundY()', context);
+  const started = snapshot(context);
+  assert.equal(started.snowfall, 'shake');
+  assert.ok(started.snowfallRoof, 'the drift should hang off a background building');
+
+  // The chosen roof belongs to a building that really is in the skyline…
+  const roof = started.snowfallRoof;
+  const skyline = JSON.parse(context.__testLayout()).buildings;
+  const building = skyline.find(b => b.x === roof.buildingX && b.w === roof.buildingW);
+  assert.ok(building, 'the rooftop must belong to a generated skyline building');
+  assert.equal(roof.buildingH, building.h);
+
+  // …and the drift sits on top of it, at whatever height that building is,
+  // rather than on a ledge drawn at a fixed height above the street.
+  assert.equal(
+    roof.y,
+    gy - building.h - 6 - started.snowfallPile.h,
+    'the drift should rest on that roof'
+  );
+  const { camera, parallax } = vm.runInNewContext(
+    '({ camera: cameraX, parallax: SKYLINE_PARALLAX })', context
+  );
+  const buildingLeft = roof.buildingX + camera * parallax;
+  assert.ok(
+    roof.x >= buildingLeft && roof.x <= buildingLeft + roof.buildingW,
+    `the drift (x=${roof.x}) should sit within its roof (${buildingLeft}–${buildingLeft + roof.buildingW})`
+  );
+
+  // Once it lets go it starts falling from that same rooftop.
+  context.__testUpdate(1.35); // ends the 1.3s shake
+  const falling = snapshot(context);
+  assert.equal(falling.snowfall, 'fall');
+  assert.ok(
+    Math.abs(falling.snowfallPile.x - falling.snowfallRoof.x) <= 4 &&
+    Math.abs(falling.snowfallPile.y - falling.snowfallRoof.y) <= 4,
+    'the falling drift should start where the rooftop drift was'
+  );
+
+  // And it still lands on the street and leaves a snowbank behind.
+  let guard = 0;
+  while (snapshot(context).snowfall === 'fall' && guard++ < 200) context.__testUpdate(0.05);
+  const landed = snapshot(context);
+  assert.equal(landed.snowfall, 'landed');
+  assert.equal(landed.snowbanks, 1, 'the landed drift should leave a snowbank');
+});
