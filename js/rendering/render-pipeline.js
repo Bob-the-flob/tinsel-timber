@@ -156,8 +156,13 @@
       for (const seg of groundSegments) {
         if (seg.x + seg.w < cameraX - 60 || seg.x > cameraX + viewWidth + 60) continue;
         const groundStripW = 180;
-        for (let gsx = seg.x; gsx < seg.x + seg.w; gsx += groundStripW) {
-          const gw = Math.min(groundStripW, seg.x + seg.w - gsx);
+        // A sliding endless window can leave one long solid-ground run behind
+        // the next trench. Only iterate the strips that can be visible; doing
+        // the whole run here would make rendering grow with the route again.
+        const firstStrip = Math.max(0, Math.floor((cameraX - 60 - seg.x) / groundStripW));
+        const stripEnd = Math.min(seg.x + seg.w, cameraX + viewWidth + 60);
+        for (let gsx = seg.x + firstStrip * groundStripW; gsx < stripEnd; gsx += groundStripW) {
+          const gw = Math.min(groundStripW, seg.x + seg.w - gsx, stripEnd - gsx);
           const tints = groundTintsAt(gsx + gw * 0.5);
           // Pavement body
           ctx.fillStyle = tints.pavement;

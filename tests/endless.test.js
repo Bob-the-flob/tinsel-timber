@@ -160,6 +160,141 @@ test('endless runs show a bauble count with no total', () => {
   assert.match(campaignTexts.find(text => text.startsWith('🔮')), /\/\d+$/);
 });
 
+test('the endless window keeps one behind and three ahead without retaining far-behind entities', () => {
+  const game = boot();
+  game.click('endlessBtn');
+
+  // Move to a stretch beyond the first lap. The update must create the forward
+  // window, not wait until the old world edge is almost under the player.
+  game.run(`(() => {
+    while (biomeSegments.length <= 4) extendEndlessWorld();
+    const stretch = biomeSegments[4];
+    player.x = stretch.startX + 100;
+    player.y = getGroundY() - player.h;
+    player.vx = 0;
+    player.vy = 0;
+    player.onGround = true;
+    __testUpdate(0);
+  })()`);
+
+  const window = JSON.parse(game.run(`(() => {
+    const current = biomeIndexAt(player.x + player.w * 0.5);
+    return JSON.stringify({
+      current,
+      loaded: biomeSegments.map(segment => segment.loaded),
+      behindBaubles: baubles.filter(bauble => bauble.__endlessSegment < current - 1).length,
+      forwardBaubles: baubles.filter(bauble => bauble.__endlessSegment > current).length
+    });
+  })()`));
+  assert.equal(window.current, 4);
+  for (let i = Math.max(0, window.current - 1); i <= window.current + 3; i++) {
+    assert.equal(window.loaded[i], true, `stretch ${i} should be loaded`);
+  }
+  for (let i = 0; i < window.current - 1; i++) {
+    assert.equal(window.loaded[i], false, `stretch ${i} should be unloaded`);
+  }
+  assert.equal(window.behindBaubles, 0, 'far-behind collectibles are no longer in memory');
+  assert.ok(window.forwardBaubles > 0, 'forward stretches still have their content');
+});
+
+test('an unloaded endless stretch rebuilds identically and does not award pickups twice', () => {
+  const game = boot();
+  game.click('endlessBtn');
+
+  // Collect the first bauble through the real update path, then mark the other
+  // one-shot fixtures so the final check isolates this bauble's award.
+  const collected = JSON.parse(game.run(`(() => {
+    const bauble = baubles.find(item => item.__endlessSegment === 0);
+    player.x = bauble.x;
+    player.y = getGroundY() - bauble.yOffset - player.h;
+    player.vx = 0;
+    player.vy = 0;
+    player.onGround = true;
+    __testUpdate(0);
+    for (const item of baubles) {
+      if (item.__endlessSegment === 0) item.collected = true;
+    }
+    for (const item of shieldPickups) {
+      if (item.__endlessSegment === 0) item.collected = true;
+    }
+    for (const item of candyCanePickups) {
+      if (item.__endlessSegment === 0) item.collected = true;
+    }
+    for (const item of cocoaStands) {
+      if (item.__endlessSegment === 0) item.used = true;
+    }
+    return JSON.stringify({ collected: bauble.collected, count: player.collectedBaubles.length });
+  })()`));
+  assert.equal(collected.collected, true);
+  assert.equal(collected.count, 1);
+
+  const snapshot = game.run(`JSON.stringify({
+    baubles: baubles.filter(item => item.__endlessSegment === 0).map(item =>
+      [item.__endlessId, item.__endlessOriginX, item.yOffset, item.color.name]),
+    trenches: trenches.filter(item => item.__endlessSegment === 0).map(item =>
+      [item.__endlessId, item.x, item.w, item.label]),
+    stories: windowStories.filter(item => item.__endlessSegment === 0).map(item =>
+      [item.__endlessId, item.x, item.kind]),
+    lamps: lampPosts.filter(item => item.__endlessSegment === 0).map(item => item.__endlessId),
+    buildings: buildings.filter(item => item.__endlessSegment === 0).map(item =>
+      [item.__endlessId, item.x, item.w, item.h])
+  })`);
+
+  const moveTo = index => game.run(`(() => {
+    while (biomeSegments.length <= ${index}) extendEndlessWorld();
+    const stretch = biomeSegments[${index}];
+    player.x = stretch.startX + 100;
+    player.y = getGroundY() - player.h;
+    player.vx = 0;
+    player.vy = 0;
+    player.onGround = true;
+    __testUpdate(0);
+  })()`);
+  moveTo(3);
+  assert.equal(game.run('biomeSegments[0].loaded'), false);
+  assert.equal(game.run('baubles.some(item => item.__endlessSegment === 0)'), false);
+  assert.equal(game.run('buildings.some(item => item.__endlessSegment === 0)'), false);
+
+  moveTo(0);
+  assert.equal(game.run('biomeSegments[0].loaded'), true);
+  assert.equal(game.run(`JSON.stringify({
+    baubles: baubles.filter(item => item.__endlessSegment === 0).map(item =>
+      [item.__endlessId, item.__endlessOriginX, item.yOffset, item.color.name]),
+    trenches: trenches.filter(item => item.__endlessSegment === 0).map(item =>
+      [item.__endlessId, item.x, item.w, item.label]),
+    stories: windowStories.filter(item => item.__endlessSegment === 0).map(item =>
+      [item.__endlessId, item.x, item.kind]),
+    lamps: lampPosts.filter(item => item.__endlessSegment === 0).map(item => item.__endlessId),
+    buildings: buildings.filter(item => item.__endlessSegment === 0).map(item =>
+      [item.__endlessId, item.x, item.w, item.h])
+  })`), snapshot, 'the same seed and index recreate the same stretch');
+
+  const flags = JSON.parse(game.run(`(() => {
+    const first = list => list.find(item => item.__endlessSegment === 0);
+    return JSON.stringify({
+      bauble: first(baubles).collected,
+      shield: first(shieldPickups).collected,
+      cane: first(candyCanePickups).collected,
+      cocoa: first(cocoaStands).used
+    });
+  })()`));
+  assert.deepEqual(flags, { bauble: true, shield: true, cane: true, cocoa: true });
+
+  const before = game.run('player.collectedBaubles.length');
+  const after = JSON.parse(game.run(`(() => {
+    const bauble = baubles.find(item => item.__endlessSegment === 0);
+    player.x = bauble.x;
+    player.y = getGroundY() - bauble.yOffset - player.h;
+    player.vx = 0;
+    player.vy = 0;
+    player.onGround = true;
+    __testUpdate(0);
+    return JSON.stringify({ count: player.collectedBaubles.length, collected: bauble.collected });
+  })()`));
+  assert.equal(after.count, before, 'returning to the stretch cannot pay for the bauble again');
+  assert.equal(after.collected, true);
+});
+
 test('the street grows ahead of the carriers and can never be finished', () => {
   const game = boot();
   game.click('endlessBtn');

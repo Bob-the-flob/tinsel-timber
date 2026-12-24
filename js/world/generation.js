@@ -1,5 +1,14 @@
 // 5. LEVEL GENERATION & RESET
     // ----------------------------------------------------------------------------
+    // Endless route descriptors stay cheap; the entities belonging to a stretch
+    // are the part that gets unloaded. Collection flags are kept separately so
+    // a deterministic rebuild never pays for the same pickup twice.
+    let endlessCollectedState = new Map();
+
+    function endlessSeedBase() {
+      return activeSeed ? `seed:${activeSeed}` : 'campaign';
+    }
+
     function resetGame() {
       sfx.stopGameOver();
       const gy = getGroundY();
@@ -77,16 +86,28 @@
       const isSeeded = runMode === 'seeded';
       const seedBase = (isSeeded || isEndlessRun()) && activeSeed ? `seed:${activeSeed}` : 'campaign';
       const plan = planRoute();
+      if (isEndlessRun()) {
+        endlessCollectedState = new Map();
+        endlessPruneCursor = 0;
+        endlessLastWindowIndex = -1;
+      }
 
       // Lay out the biome stretches end to end. The campaign plays them as five
       // sequential mini-levels; seeded runs blend their backgrounds at the borders.
+      // In endless mode the descriptors also carry a loaded flag: they are only
+      // route metadata, while the stretch's entities can be unloaded independently.
       biomeSegments = [];
       let cursor = 150;
-      for (const seg of plan) {
-        const biome = BIOME_BY_ID[seg.biomeId];
+      for (const spec of plan) {
+        const biome = BIOME_BY_ID[spec.biomeId];
         const startX = cursor;
-        const endX = cursor + seg.length;
-        biomeSegments.push({ biome, biomeId: biome.id, startX, endX });
+        const endX = cursor + spec.length;
+        const segment = { biome, biomeId: biome.id, startX, endX };
+        if (isEndlessRun()) {
+          segment.index = biomeSegments.length;
+          segment.loaded = false;
+        }
+        biomeSegments.push(segment);
         cursor = endX;
       }
 
@@ -112,25 +133,39 @@
       snowdrifts = [];
       helpers = [];
       bunting = [];
+      buildings = [];
+      lampPosts = [];
+      windowStories = [];
 
-      biomeSegments.forEach((seg, i) => {
-        generateSegmentContent(seg, i, createSeededRandom(hashLevelSeed(`${seedBase}:segment:${i}`)));
-        addEffectContent(seg, createSeededRandom(hashLevelSeed(`${seedBase}:effects:${i}`)));
-        fillSegmentCandyCanes(seg, i, seedBase);
-      });
+      if (isEndlessRun()) {
+        // Each endless stretch is built in an isolated content bundle. That makes
+        // a later reload identical to the first load, even after neighbours have
+        // been unloaded, and lets the bundle include its skyline and windows.
+        biomeSegments.forEach((seg, i) => loadEndlessSegment(i, seedBase));
+      } else {
+        biomeSegments.forEach((seg, i) => {
+          generateSegmentContent(seg, i, createSeededRandom(hashLevelSeed(`${seedBase}:segment:${i}`)));
+          addEffectContent(seg, createSeededRandom(hashLevelSeed(`${seedBase}:effects:${i}`)));
+          fillSegmentCandyCanes(seg, i, seedBase);
+        });
+      }
 
       // The endless street never arrives home, so it gets no final hill.
       if (!isEndlessRun()) buildFinalHill();
 
       // Cars follow the seed in every mode: each crossing has its own random stream,
       // so the traffic is the same however long the player takes to get there.
-      trafficCrossings.forEach((tc, i) => {
-        tc.rng = createSeededRandom(hashLevelSeed(`${seedBase}:cars:${i}`));
-        if (hasEffect('rush')) tc.greenDuration *= 0.7;
-      });
+      // Endless bundles assign their own per-stretch streams above.
+      if (!isEndlessRun()) {
+        trafficCrossings.forEach((tc, i) => {
+          tc.rng = createSeededRandom(hashLevelSeed(`${seedBase}:cars:${i}`));
+          if (hasEffect('rush')) tc.greenDuration *= 0.7;
+        });
+      }
 
-      // A lower or slower jump cannot clear a pit from inside a snowdrift.
-      if (hasEffect('heavy') || hasEffect('boots')) {
+      // A lower or slower jump cannot clear a pit from inside a snowdrift. The
+      // endless bundle applies this locally so a reload cannot depend on neighbours.
+      if (!isEndlessRun() && (hasEffect('heavy') || hasEffect('boots'))) {
         snowdrifts = snowdrifts.filter(drift =>
           trenches.every(t => drift.x > t.x + t.w + 60 || drift.x + drift.w < t.x - 60));
       }
@@ -144,17 +179,21 @@
 
       // Build continuous ground segments around the trenches.
       rebuildGroundSegments();
-      if (hasEffect('ice')) icePatches = groundSegments.map(({ x, w }) => ({ x, w }));
+      if (!isEndlessRun() && hasEffect('ice')) {
+        icePatches = groundSegments.map(({ x, w }) => ({ x, w }));
+      }
 
-      // Seed the skyline too, so the same seed reproduces both the route and scenery.
-      buildings = [];
-      extendSkyline(createSeededRandom(hashLevelSeed(`${seedBase}:skyline`)));
+      if (!isEndlessRun()) {
+        // Seed the skyline too, so the same seed reproduces both the route and scenery.
+        buildings = [];
+        extendSkyline(createSeededRandom(hashLevelSeed(`${seedBase}:skyline`)));
 
-      // Warm lit windows: see assignWindowStories below. The array is
-      // rebuilt from scratch here; the endless mode only ever appends.
-      windowStories = [];
-      assignWindowStories(biomeSegments, `${seedBase}:window-life`);
-      buildLampPosts();
+        // Warm lit windows: see assignWindowStories below. The array is rebuilt
+        // from scratch here; endless bundles own their window stories instead.
+        windowStories = [];
+        assignWindowStories(biomeSegments, `${seedBase}:window-life`);
+        buildLampPosts();
+      }
 
       // Frostbite gust timing is seeded as well, so replays follow the same winds.
       biomeWind.rng = createSeededRandom(hashLevelSeed(`${seedBase}:wind`));
@@ -258,10 +297,12 @@
       }
     }
 
-    function buildLampPosts() {
-      // Street lamp posts along solid sidewalks
+    function buildLampPosts(firstX = 320, lastX = HOME_X - 180) {
+      // Street lamp posts along solid sidewalks. An endless bundle supplies its
+      // own range, preserving the global 340px rhythm without walking the prefix.
       lampPosts = [];
-      for (let lx = 320; lx < HOME_X - 180; lx += 340) {
+      const firstLamp = firstX <= 320 ? 320 : 320 + Math.ceil((firstX - 320) / 340) * 340;
+      for (let lx = firstLamp; lx < lastX; lx += 340) {
         const nearHole = trenches.some(t => lx > t.x - 45 && lx < t.x + t.w + 45);
         const nearRoad = trafficCrossings.some(tc => lx > tc.x - 30 && lx < tc.x + tc.w + 30);
         if (!nearHole && !nearRoad) {
@@ -293,9 +334,9 @@
       groundSegments.push({ x: gc, w: worldWidth - gc + 400 });
     }
 
-    // The skyline continues past the current end of the world. `rng` is a
-    // fresh stream per call, so an endless extension never replays the
-    // buildings the first build already placed.
+    // Campaign and seeded skylines continue past the current end of the world.
+    // Endless mode uses the cell-based generator below instead, so each stretch
+    // can be rebuilt without depending on the buildings already in memory.
     function extendSkyline(rng) {
       let buildingX = buildings.length
         ? buildings[buildings.length - 1].x + buildings[buildings.length - 1].w + 14
@@ -346,33 +387,422 @@
       }
     }
 
-    // 1 last street: grow the world by one stretch when the carriers get
-    // close to its current end. Everything is laid out exactly as buildWorld
-    // lays out a stretch of the same index, so a placed stretch never changes.
+    // The arrays below are swapped while an endless stretch is generated. This
+    // keeps a stretch's random choices independent of which neighbours happen
+    // to be loaded at that moment, which is what makes backtracking reproducible.
+    const ENDLESS_CONTENT_KEYS = [
+      'trenches', 'platforms', 'icePatches', 'cocoaStands', 'trafficCrossings',
+      'dogs', 'pedestrians', 'fallingHazards', 'baubles', 'shieldPickups',
+      'candyCanePickups', 'marketStalls', 'archways', 'trams', 'pistons',
+      'barrierCarts', 'snowdrifts', 'helpers', 'bunting'
+    ];
+    const ENDLESS_COLLECTIBLE_FLAGS = {
+      baubles: 'collected',
+      shieldPickups: 'collected',
+      candyCanePickups: 'collected',
+      cocoaStands: 'used',
+      helpers: 'used'
+    };
+    let endlessPruneCursor = 0;
+    let endlessLastWindowIndex = -1;
+
+    function endlessWorldSlots() {
+      return [
+        { key: 'trenches', get: () => trenches, set: value => { trenches = value; } },
+        { key: 'platforms', get: () => platforms, set: value => { platforms = value; } },
+        { key: 'icePatches', get: () => icePatches, set: value => { icePatches = value; } },
+        { key: 'cocoaStands', get: () => cocoaStands, set: value => { cocoaStands = value; } },
+        { key: 'trafficCrossings', get: () => trafficCrossings, set: value => { trafficCrossings = value; } },
+        { key: 'dogs', get: () => dogs, set: value => { dogs = value; } },
+        { key: 'pedestrians', get: () => pedestrians, set: value => { pedestrians = value; } },
+        { key: 'fallingHazards', get: () => fallingHazards, set: value => { fallingHazards = value; } },
+        { key: 'baubles', get: () => baubles, set: value => { baubles = value; } },
+        { key: 'shieldPickups', get: () => shieldPickups, set: value => { shieldPickups = value; } },
+        { key: 'candyCanePickups', get: () => candyCanePickups, set: value => { candyCanePickups = value; } },
+        { key: 'marketStalls', get: () => marketStalls, set: value => { marketStalls = value; } },
+        { key: 'archways', get: () => archways, set: value => { archways = value; } },
+        { key: 'trams', get: () => trams, set: value => { trams = value; } },
+        { key: 'pistons', get: () => pistons, set: value => { pistons = value; } },
+        { key: 'barrierCarts', get: () => barrierCarts, set: value => { barrierCarts = value; } },
+        { key: 'snowdrifts', get: () => snowdrifts, set: value => { snowdrifts = value; } },
+        { key: 'helpers', get: () => helpers, set: value => { helpers = value; } },
+        { key: 'bunting', get: () => bunting, set: value => { bunting = value; } },
+        { key: 'buildings', get: () => buildings, set: value => { buildings = value; } },
+        { key: 'lampPosts', get: () => lampPosts, set: value => { lampPosts = value; } },
+        { key: 'windowStories', get: () => windowStories, set: value => { windowStories = value; } }
+      ];
+    }
+
+    function setEndlessMetadata(object, key, value) {
+      if (!object || (typeof object !== 'object' && typeof object !== 'function')) return;
+      Object.defineProperty(object, key, {
+        value, writable: true, configurable: true, enumerable: false
+      });
+    }
+
+    function endlessSegmentOf(entity) {
+      if (!entity) return -1;
+      if (Number.isInteger(entity.__endlessSegment)) return entity.__endlessSegment;
+      if (entity.tc) {
+        const crossingIndex = endlessSegmentOf(entity.tc);
+        if (crossingIndex >= 0) return crossingIndex;
+      }
+      const x = Number.isFinite(entity.x) ? entity.x : entity.x0;
+      return Number.isFinite(x) ? biomeIndexAt(x) : -1;
+    }
+
+    function isEndlessSegmentLoaded(index) {
+      return !isEndlessRun() || Boolean(index >= 0 && biomeSegments[index] && biomeSegments[index].loaded);
+    }
+
+    function endlessStateFor(index, create = false) {
+      let state = endlessCollectedState.get(index);
+      if (!state && create) {
+        state = {
+          baubles: new Set(),
+          shieldPickups: new Set(),
+          candyCanePickups: new Set(),
+          cocoaStands: new Set(),
+          helpers: new Set()
+        };
+        endlessCollectedState.set(index, state);
+      }
+      return state;
+    }
+
+    // IDs survive magnet movement and sorting. The original-x key is a fallback
+    // for entities made by older callers or tests which did not receive an ID.
+    function endlessEntityKeys(entity) {
+      const keys = [];
+      if (entity.__endlessId) keys.push(`id:${entity.__endlessId}`);
+      const originX = Number.isFinite(entity.__endlessOriginX) ? entity.__endlessOriginX : entity.x;
+      if (Number.isFinite(originX)) keys.push(`x:${Math.round(originX * 1000)}`);
+      return keys;
+    }
+
+    function recordEndlessCollected(entity, key) {
+      if (!isEndlessRun()) return;
+      const index = endlessSegmentOf(entity);
+      if (index < 0) return;
+      const state = endlessStateFor(index, true);
+      for (const entityKey of endlessEntityKeys(entity)) state[key].add(entityKey);
+    }
+
+    function captureEndlessCollectedState(index) {
+      let state = endlessStateFor(index);
+      const slots = endlessWorldSlots();
+      for (const [key, flag] of Object.entries(ENDLESS_COLLECTIBLE_FLAGS)) {
+        const slot = slots.find(item => item.key === key);
+        for (const entity of slot.get()) {
+          if (endlessSegmentOf(entity) !== index || !entity[flag]) continue;
+          // Do not allocate five empty Sets for every stretch merely because it
+          // was unloaded; only actual one-shot state needs to be retained.
+          if (!state) state = endlessStateFor(index, true);
+          for (const entityKey of endlessEntityKeys(entity)) state[key].add(entityKey);
+        }
+      }
+    }
+
+    function applyEndlessCollectedState(index, bundle) {
+      const state = endlessStateFor(index);
+      if (!state) return;
+      for (const [key, flag] of Object.entries(ENDLESS_COLLECTIBLE_FLAGS)) {
+        for (const entity of bundle[key] || []) {
+          if (endlessEntityKeys(entity).some(entityKey => state[key].has(entityKey))) {
+            entity[flag] = true;
+          }
+        }
+      }
+    }
+
+    function tagEndlessBundle(bundle, index) {
+      for (const key of ENDLESS_CONTENT_KEYS) {
+        (bundle[key] || []).forEach((entity, position) => {
+          setEndlessMetadata(entity, '__endlessSegment', index);
+          const originX = Number.isFinite(entity.x) ? entity.x : entity.x0;
+          if (Number.isFinite(originX)) setEndlessMetadata(entity, '__endlessOriginX', originX);
+          setEndlessMetadata(entity, '__endlessId', `${index}:${key}:${position}`);
+        });
+      }
+      (bundle.buildings || []).forEach((building, position) => {
+        setEndlessMetadata(building, '__endlessSegment', index);
+        setEndlessMetadata(building, '__endlessOriginX', building.x);
+        setEndlessMetadata(building, '__endlessId', `building:${index}:${building.__endlessCell ?? position}`);
+        for (const win of building.windows) {
+          if (win.story) {
+            setEndlessMetadata(win.story, '__endlessSegment', index);
+            setEndlessMetadata(win.story, '__endlessOriginX', win.story.x);
+          }
+        }
+      });
+      (bundle.windowStories || []).forEach((story, position) => {
+        setEndlessMetadata(story, '__endlessSegment', index);
+        setEndlessMetadata(story, '__endlessOriginX', story.x);
+        setEndlessMetadata(story, '__endlessId', `story:${index}:${position}`);
+      });
+      (bundle.lampPosts || []).forEach(lamp => {
+        setEndlessMetadata(lamp, '__endlessSegment', index);
+        setEndlessMetadata(lamp, '__endlessOriginX', lamp.x);
+        setEndlessMetadata(lamp, '__endlessId', `lamp:${index}:${lamp.x}`);
+      });
+    }
+
+    // Endless skylines use fixed cells in parallax space. A cell belongs to the
+    // stretch the carriers are in when that cell passes them, rather than to the
+    // stretch under its raw x coordinate. Thus the same cells are visible while
+    // the corresponding stretch is loaded and can be rebuilt without neighbours.
+    function generateEndlessSkyline(seg, index, seedBase) {
+      const cellWidth = 240;
+      const pace = 1 - SKYLINE_PARALLAX;
+      const minX = index === 0 ? -120 : seg.startX * pace;
+      const maxX = seg.endX * pace;
+      const firstCell = Math.max(0, Math.ceil((minX + 120) / cellWidth));
+      const lastCell = Math.ceil((maxX + 120) / cellWidth) - 1;
+      for (let cell = firstCell; cell <= lastCell; cell++) {
+        const x = -120 + cell * cellWidth;
+        if (x < minX || x >= maxX) continue;
+        const rng = createSeededRandom(hashLevelSeed(`${seedBase}:skyline:${index}:cell:${cell}`));
+        const width = 135 + Math.floor(rng() * 75);
+        const height = 185 + Math.floor(rng() * 175);
+        const windows = [];
+        const cols = Math.floor((width - 28) / 30);
+        const rows = Math.floor((height - 55) / 38);
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            windows.push({
+              rx: 18 + col * 30,
+              ry: 24 + row * 38,
+              lit: rng() > 0.32,
+              warm: rng() > 0.25
+            });
+          }
+        }
+        const building = {
+          x, w: width, h: height,
+          colorIndex: ((cell % 6) + 6) % 6,
+          windows,
+          hasWreath: rng() > 0.45,
+          hasGarland: rng() > 0.4
+        };
+        setEndlessMetadata(building, '__endlessCell', cell);
+        buildings.push(building);
+      }
+    }
+
+    // The ice effect paints solid ground, not the holes between ground segments.
+    // Build that patch set locally for an endless stretch as well.
+    function applyEndlessIceEffect(seg) {
+      if (!hasEffect('ice')) return;
+      const patches = [];
+      let cursor = seg.startX;
+      for (const trench of trenches) {
+        if (trench.x + trench.w <= seg.startX || trench.x >= seg.endX) continue;
+        const left = Math.max(seg.startX, trench.x);
+        const right = Math.min(seg.endX, trench.x + trench.w);
+        if (left > cursor) patches.push({ x: cursor, w: left - cursor });
+        cursor = Math.max(cursor, right);
+      }
+      if (cursor < seg.endX) patches.push({ x: cursor, w: seg.endX - cursor });
+      icePatches = patches;
+    }
+
+    function createEndlessSegmentBundle(seg, index, seedBase) {
+      const slots = endlessWorldSlots();
+      const saved = slots.map(slot => ({ slot, value: slot.get() }));
+      const savedHomeX = HOME_X;
+      const savedWorldWidth = worldWidth;
+      try {
+        for (const slot of slots) slot.set([]);
+        // Segment generation uses HOME_X for pedestrian bounds and window
+        // placement. Use the same value on first load and on every reload.
+        HOME_X = seg.endX - 35;
+        worldWidth = seg.endX + 315;
+        generateSegmentContent(seg, index, createSeededRandom(hashLevelSeed(`${seedBase}:segment:${index}`)));
+        addEffectContent(seg, createSeededRandom(hashLevelSeed(`${seedBase}:effects:${index}`)));
+        fillSegmentCandyCanes(seg, index, seedBase);
+        trenches.sort((a, b) => a.x - b.x);
+        baubles.sort((a, b) => a.x - b.x);
+
+        if (hasEffect('heavy') || hasEffect('boots')) {
+          snowdrifts = snowdrifts.filter(drift =>
+            trenches.every(t => drift.x > t.x + t.w + 60 || drift.x + drift.w < t.x - 60));
+        }
+        if (hasEffect('golden')) {
+          for (const b of baubles) b.color = BAUBLE_COLORS.find(color => color.name === 'Gold');
+        }
+        trafficCrossings.forEach((tc, i) => {
+          tc.rng = createSeededRandom(hashLevelSeed(`${seedBase}:cars:${index}:${i}`));
+          if (hasEffect('rush')) tc.greenDuration *= 0.7;
+        });
+        applyEndlessIceEffect(seg);
+        generateEndlessSkyline(seg, index, seedBase);
+        assignWindowStories([seg], `${seedBase}:window-life:${index}`);
+        buildLampPosts(seg.startX, seg.endX - 215);
+        // Lamps use a global 340px rhythm; assign each one to exactly one
+        // stretch instead of retaining the whole prefix in every bundle.
+        lampPosts = lampPosts.filter(lamp => lamp.x >= seg.startX && lamp.x < seg.endX);
+
+        const bundle = {};
+        for (const slot of slots) bundle[slot.key] = slot.get();
+        return bundle;
+      } finally {
+        for (const { slot, value } of saved) slot.set(value);
+        HOME_X = savedHomeX;
+        worldWidth = savedWorldWidth;
+      }
+    }
+
+    function removeEndlessEntities(array, predicate) {
+      for (let i = array.length - 1; i >= 0; i--) {
+        if (predicate(array[i])) array.splice(i, 1);
+      }
+    }
+
+    function removeEndlessSegmentContent(index) {
+      const slots = endlessWorldSlots();
+      for (const slot of slots) {
+        removeEndlessEntities(slot.get(), entity => endlessSegmentOf(entity) === index);
+      }
+      // Cars and wardens can outlive their crossing for a few frames. Do not
+      // leave them pointing at an unloaded crossing after the stretch is dropped.
+      removeEndlessEntities(cars, car => car.tc && endlessSegmentOf(car.tc) === index);
+      removeEndlessEntities(wardens, warden => endlessSegmentOf(warden) === index);
+      if (player.ridePlat && endlessSegmentOf(player.ridePlat) === index) player.ridePlat = null;
+      if (typeof streetEvents !== 'undefined' && streetEvents.snowfall
+        && endlessSegmentOf(streetEvents.snowfall.building) === index) {
+        streetEvents.snowfall = null;
+      }
+    }
+
+    function mergeEndlessSegmentBundle(bundle) {
+      const slots = endlessWorldSlots();
+      for (const slot of slots) {
+        const target = slot.get();
+        for (const entity of bundle[slot.key] || []) target.push(entity);
+      }
+    }
+
+    // Loading an old stretch appends its bundle, so restore the canonical
+    // left-to-right order as well as the entities themselves. Origin coordinates
+    // are stable even after trams, pedestrians, or magnetised baubles move.
+    function sortEndlessLoadedContent() {
+      const positionOf = entity => Number.isFinite(entity.__endlessOriginX)
+        ? entity.__endlessOriginX
+        : (Number.isFinite(entity.x) ? entity.x : entity.x0);
+      const idOf = entity => entity.__endlessId || '';
+      for (const slot of endlessWorldSlots()) {
+        slot.get().sort((a, b) => {
+          const pa = positionOf(a);
+          const pb = positionOf(b);
+          if (pa !== pb) return (Number.isFinite(pa) ? pa : 0) - (Number.isFinite(pb) ? pb : 0);
+          const ia = idOf(a);
+          const ib = idOf(b);
+          return ia < ib ? -1 : ia > ib ? 1 : 0;
+        });
+      }
+    }
+
+    function loadEndlessSegment(index, seedBase = endlessSeedBase()) {
+      if (!isEndlessRun()) return;
+      const seg = biomeSegments[index];
+      if (!seg || isEndlessSegmentLoaded(index)) return;
+      // Normally pruning already removed this stretch. Clearing residual border
+      // entities here also makes repeated loads idempotent.
+      removeEndlessSegmentContent(index);
+      const bundle = createEndlessSegmentBundle(seg, index, seedBase);
+      tagEndlessBundle(bundle, index);
+      applyEndlessCollectedState(index, bundle);
+      mergeEndlessSegmentBundle(bundle);
+      seg.index = index;
+      seg.loaded = true;
+      sortEndlessLoadedContent();
+    }
+
+    // 1 last street: append one deterministic stretch. The update loop asks for
+    // enough stretches to keep three ahead; this function itself only grows.
     function extendEndlessWorld() {
       if (!isEndlessRun()) return;
       const index = biomeSegments.length;
-      if (index >= endlessPlan.length) appendEndlessLap();
+      while (index >= endlessPlan.length) appendEndlessLap();
       const spec = endlessPlan[index];
       const biome = BIOME_BY_ID[spec.biomeId];
       const startX = index > 0 ? biomeSegments[index - 1].endX : 150;
       const endX = startX + spec.length;
-      // Move the (virtual) home point first: segment content clamps itself
-      // against HOME_X, and street events clamp their spawns to it too.
+      // These are virtual forward bounds and only move forward, even when old
+      // stretches are unloaded or the player walks back.
       HOME_X = endX - 35;
       worldWidth = endX + 315;
-      const seg = { biome, biomeId: biome.id, startX, endX };
+      const seg = { biome, biomeId: biome.id, startX, endX, index, loaded: false };
       biomeSegments.push(seg);
-      const seedBase = `seed:${activeSeed}`;
-      generateSegmentContent(seg, index, createSeededRandom(hashLevelSeed(`${seedBase}:segment:${index}`)));
-      addEffectContent(seg, createSeededRandom(hashLevelSeed(`${seedBase}:effects:${index}`)));
-      fillSegmentCandyCanes(seg, index, seedBase);
+      loadEndlessSegment(index, endlessSeedBase());
       trenches.sort((a, b) => a.x - b.x);
       baubles.sort((a, b) => a.x - b.x);
       rebuildGroundSegments();
-      buildLampPosts();
-      extendSkyline(createSeededRandom(hashLevelSeed(`${seedBase}:skyline:${index}`)));
-      assignWindowStories([seg], `${seedBase}:window-life:${index}`);
+    }
+
+    // Keep current-1, current, and every forward stretch loaded. In particular,
+    // generate until three stretches ahead exist instead of waiting for the end
+    // of the current world. Only stretches more than one behind are unloaded.
+    function updateEndlessWorld() {
+      if (!isEndlessRun() || !biomeSegments.length) return;
+      let changed = false;
+      const playerCenter = player.x + player.w * 0.5;
+      // A teleport (or a very large physics step) can put the carriers beyond
+      // the last descriptor. Grow far enough to give them a real current stretch
+      // before calculating the window, rather than leaving them beyond the world.
+      while (playerCenter >= biomeSegments[biomeSegments.length - 1].endX) {
+        extendEndlessWorld();
+        changed = true;
+      }
+      const currentIndex = Math.max(0, Math.min(
+        biomeSegments.length - 1,
+        biomeIndexAt(playerCenter)
+      ));
+      const windowChanged = currentIndex !== endlessLastWindowIndex;
+      const pruneBefore = Math.max(0, currentIndex - 1);
+      // Moving back rewinds this cursor so a previously unloaded stretch will be
+      // pruned again if the player subsequently walks forward past it.
+      endlessPruneCursor = Math.min(endlessPruneCursor, pruneBefore);
+
+      const targetIndex = currentIndex + 3;
+      while (biomeSegments.length <= targetIndex) {
+        extendEndlessWorld();
+        changed = true;
+      }
+      // The current and previous stretches are checked every frame. The full
+      // forward scan is only needed when the window moves (or grew), avoiding an
+      // ever-longer route scan on every animation frame.
+      if (windowChanged || changed) {
+        for (let i = Math.max(0, currentIndex - 1); i < biomeSegments.length; i++) {
+          if (!biomeSegments[i].loaded) {
+            loadEndlessSegment(i, endlessSeedBase());
+            changed = true;
+          }
+        }
+      } else {
+        for (let i = Math.max(0, currentIndex - 1); i <= currentIndex; i++) {
+          if (!biomeSegments[i].loaded) {
+            loadEndlessSegment(i, endlessSeedBase());
+            changed = true;
+          }
+        }
+      }
+
+      for (let i = endlessPruneCursor; i < pruneBefore; i++) {
+        if (!biomeSegments[i].loaded) continue;
+        captureEndlessCollectedState(i);
+        biomeSegments[i].loaded = false;
+        removeEndlessSegmentContent(i);
+        changed = true;
+      }
+      endlessPruneCursor = Math.max(endlessPruneCursor, pruneBefore);
+      endlessLastWindowIndex = currentIndex;
+      if (changed) {
+        sortEndlessLoadedContent();
+        trenches.sort((a, b) => a.x - b.x);
+        baubles.sort((a, b) => a.x - b.x);
+        rebuildGroundSegments();
+      }
     }
 
     // Extra content for the run's effects. It has its own random stream and only
