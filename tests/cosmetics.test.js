@@ -42,28 +42,38 @@ function makeBaubleRecorder() {
 }
 
 test('the cosmetic catalog covers outfits, trees, and companions priced by rarity', () => {
-  assert.equal(Cosmetics.OUTFITS.length, 8);
-  assert.equal(Cosmetics.TREES.length, 8);
-  assert.equal(Cosmetics.COMPANIONS.length, 8);
+  assert.equal(Cosmetics.OUTFITS.length, 12);
+  assert.equal(Cosmetics.TREES.length, 12);
+  assert.equal(Cosmetics.COMPANIONS.length, 12);
   assert.equal(Cosmetics.COMPANIONS[0].id, Cosmetics.DEFAULT_COMPANION_ID);
   assert.equal(Cosmetics.COMPANIONS[0].render.species, 'dog');
   assert.equal(Cosmetics.COMPANIONS[0].render.body, '#1f2937');
   assert.equal(Cosmetics.COMPANIONS[0].render.belly, '#f8fafc');
   for (const category of ['TOPPERS', 'BAUBLE_SETS', 'COMPANION_ACCESSORIES']) {
-    assert.equal(Cosmetics[category].length, 8, `${category} has eight choices`);
+    assert.equal(Cosmetics[category].length, 12, `${category} has twelve choices`);
     assert.equal(Cosmetics[category][0].cost, 0);
   }
 
   const allCatalogs = Object.values(Cosmetics.CATALOGS);
   for (const [category, catalog] of Object.entries(Cosmetics.CATALOGS)) {
-    assert.equal(catalog.length, 8, `${category} has eight choices`);
+    assert.equal(catalog.length, 12, `${category} has twelve choices`);
   }
   const ids = allCatalogs.flat().map(item => item.id);
   assert.equal(new Set(ids).size, ids.length, 'cosmetic ids must be unique');
 
-  const rarityRank = { Free: 0, Common: 1, Uncommon: 2, Rare: 3, Epic: 4 };
+  const rarityRank = { Free: 0, Common: 1, Uncommon: 2, Rare: 3, Epic: 4, Legendary: 5 };
   for (const catalog of allCatalogs) {
     assert.equal(catalog[0].cost, 0, 'the default look is free');
+    // Every category sells exactly four items above the old Epic ceiling.
+    assert.equal(
+      catalog.filter(item => item.rarity === 'Legendary').length,
+      4,
+      'four Legendary unlocks per category'
+    );
+    const epicMax = Math.max(...catalog.filter(item => item.rarity === 'Epic').map(item => item.cost));
+    for (const item of catalog.filter(entry => entry.rarity === 'Legendary')) {
+      assert.ok(item.cost > epicMax, `${item.id} costs more than every Epic item`);
+    }
     for (const item of catalog) {
       assert.ok(item.name && item.blurb, `${item.id} needs a name and blurb`);
       assert.ok(rarityRank[item.rarity] !== undefined, `${item.id} has a known rarity`);

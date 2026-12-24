@@ -2409,6 +2409,56 @@
           c.quadraticCurveTo(-r * 0.12, -r * 0.12, 0, -r);
           c.closePath();
           break;
+        case 'crystal':
+          // A faceted pendant: flat table on top, pointed pavilion below.
+          c.moveTo(-r * 0.5, -r * 0.55);
+          c.lineTo(r * 0.5, -r * 0.55);
+          c.lineTo(r * 0.78, -r * 0.05);
+          c.lineTo(0, r);
+          c.lineTo(-r * 0.78, -r * 0.05);
+          c.closePath();
+          break;
+        case 'acorn':
+          // One outline joins the cupule dome and the nut beneath it.
+          c.moveTo(-r * 0.86, -r * 0.28);
+          c.quadraticCurveTo(-r * 0.86, -r * 0.95, 0, -r * 0.95);
+          c.quadraticCurveTo(r * 0.86, -r * 0.95, r * 0.86, -r * 0.28);
+          c.lineTo(r * 0.7, -r * 0.14);
+          c.quadraticCurveTo(r * 0.6, r * 0.6, 0, r * 0.98);
+          c.quadraticCurveTo(-r * 0.6, r * 0.6, -r * 0.7, -r * 0.14);
+          c.closePath();
+          break;
+        case 'pinecone':
+          // Scalloped scales down both sides to a blunt tip at the bottom.
+          c.moveTo(0, -r);
+          c.quadraticCurveTo(r * 0.55, -r * 0.72, r * 0.42, -r * 0.5);
+          c.quadraticCurveTo(r * 0.72, -r * 0.32, r * 0.5, -r * 0.1);
+          c.quadraticCurveTo(r * 0.78, r * 0.1, r * 0.52, r * 0.32);
+          c.quadraticCurveTo(r * 0.7, r * 0.55, r * 0.4, r * 0.72);
+          c.quadraticCurveTo(r * 0.5, r * 0.9, 0, r);
+          c.quadraticCurveTo(-r * 0.5, r * 0.9, -r * 0.4, r * 0.72);
+          c.quadraticCurveTo(-r * 0.7, r * 0.55, -r * 0.52, r * 0.32);
+          c.quadraticCurveTo(-r * 0.78, r * 0.1, -r * 0.5, -r * 0.1);
+          c.quadraticCurveTo(-r * 0.72, -r * 0.32, -r * 0.42, -r * 0.5);
+          c.quadraticCurveTo(-r * 0.55, -r * 0.72, 0, -r);
+          c.closePath();
+          break;
+        case 'duck':
+          // A bath duck in profile: round head, a chunky bill jutting right,
+          // plump body and a tail flicked up at the back.
+          c.moveTo(r * 0.15, -r);
+          c.quadraticCurveTo(r * 0.66, -r * 0.96, r * 0.56, -r * 0.78);
+          c.lineTo(r * 1.02, -r * 0.74);
+          c.quadraticCurveTo(r * 1.06, -r * 0.5, r * 0.9, -r * 0.42);
+          c.lineTo(r * 0.5, -r * 0.42);
+          c.quadraticCurveTo(r * 0.68, -r * 0.12, r * 0.56, r * 0.2);
+          c.quadraticCurveTo(r * 0.72, r * 0.75, r * 0.15, r * 0.88);
+          c.quadraticCurveTo(-r * 0.4, r * 0.92, -r * 0.55, r * 0.6);
+          c.lineTo(-r, r * 0.18);
+          c.lineTo(-r * 0.6, -r * 0.02);
+          c.quadraticCurveTo(-r * 0.42, -r * 0.7, r * 0.15, -r);
+          c.closePath();
+          break;
         default:
           // Vintage keeps the original round bauble silhouette.
           c.arc(0, 0, r, 0, Math.PI * 2);
@@ -2483,6 +2533,61 @@
         c.fillStyle = '#f8fafc';
         c.beginPath();
         c.arc(0, 0, r * 0.16, 0, Math.PI * 2);
+        c.fill();
+      } else if (shape === 'crystal') {
+        // Girdle line and two crown facets catch the winter light.
+        c.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+        c.lineWidth = Math.max(0.6, r * 0.07);
+        c.beginPath();
+        c.moveTo(-r * 0.78, -r * 0.05);
+        c.lineTo(r * 0.78, -r * 0.05);
+        c.moveTo(-r * 0.5, -r * 0.55);
+        c.lineTo(0, r);
+        c.moveTo(r * 0.5, -r * 0.55);
+        c.lineTo(0, r);
+        c.stroke();
+      } else if (shape === 'acorn') {
+        // Cross-hatched cupule above a lip where the nut begins.
+        c.strokeStyle = '#78350f';
+        c.lineWidth = Math.max(0.6, r * 0.07);
+        c.beginPath();
+        for (const t of [-0.62, -0.46]) {
+          c.moveTo(-r * 0.6, r * t + r * 0.18);
+          c.lineTo(r * 0.6, r * t);
+        }
+        c.moveTo(-r * 0.74, -r * 0.2);
+        c.lineTo(r * 0.74, -r * 0.2);
+        c.stroke();
+        // Little stem nub on top of the cap.
+        c.fillStyle = '#78350f';
+        c.beginPath();
+        c.roundRect(-r * 0.08, -r * 1.12, r * 0.16, r * 0.22, r * 0.06);
+        c.fill();
+      } else if (shape === 'pinecone') {
+        // Rows of open scales stacked down the cone.
+        c.strokeStyle = 'rgba(60, 30, 10, 0.55)';
+        c.lineWidth = Math.max(0.6, r * 0.08);
+        for (const [cy, cx, rr] of [[-0.5, 0, 0.24], [-0.1, 0, 0.3], [0.3, 0, 0.28], [0.66, 0, 0.2]]) {
+          c.beginPath();
+          c.arc(cx * r, cy * r, rr * r, Math.PI * 0.12, Math.PI * 0.88);
+          c.stroke();
+        }
+      } else if (shape === 'duck') {
+        // Bead eye on the head and a folded-wing arc on the body.
+        c.fillStyle = '#1f2937';
+        c.beginPath();
+        c.arc(r * 0.32, -r * 0.78, Math.max(0.8, r * 0.11), 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+        c.lineWidth = Math.max(0.6, r * 0.07);
+        c.beginPath();
+        c.moveTo(-r * 0.3, r * 0.1);
+        c.quadraticCurveTo(r * 0.05, r * 0.55, r * 0.4, r * 0.25);
+        c.stroke();
+        // Nostril on the bill.
+        c.fillStyle = 'rgba(30, 41, 59, 0.55)';
+        c.beginPath();
+        c.arc(r * 0.74, -r * 0.62, Math.max(0.5, r * 0.06), 0, Math.PI * 2);
         c.fill();
       }
       c.restore();
@@ -2637,6 +2742,147 @@
         c.beginPath();
         c.arc(0, -7, 4, Math.PI, 0);
         c.stroke();
+      } else if (style === 'snow-globe') {
+        // Wooden base under a glass dome with its own little blizzard.
+        c.fillStyle = mainPaint('#92400e');
+        c.strokeStyle = color('#5f3711', '#9a5b13');
+        c.lineWidth = 1;
+        c.beginPath();
+        c.roundRect(-6.5, 2, 13, 5, 1.6);
+        c.fill();
+        c.stroke();
+        c.fillStyle = color('rgba(224, 242, 254, 0.85)', 'rgba(253, 224, 71, 0.65)');
+        c.beginPath();
+        c.arc(0, -4, 8.5, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = color('#64748b', '#9a5b13');
+        c.lineWidth = 1.1;
+        c.stroke();
+        // Snow floor, a tiny tree, and three drifting flakes inside the glass.
+        c.fillStyle = color('#f8fafc', '#fff3b0');
+        c.beginPath();
+        c.arc(0, -1.5, 7, Math.PI, 0);
+        c.fill();
+        c.fillStyle = color('#16a34a', '#b45309');
+        c.beginPath();
+        c.moveTo(0, -10.5);
+        c.lineTo(3, -4.5);
+        c.lineTo(-3, -4.5);
+        c.closePath();
+        c.fill();
+        c.fillStyle = color('#ffffff', '#fef9c3');
+        for (const [fx, fy] of [[-3.5, -7], [3, -8.5], [4.5, -4]]) {
+          c.beginPath();
+          c.arc(fx, fy, 0.9, 0, Math.PI * 2);
+          c.fill();
+        }
+        // A glassy catch-light arc keeps the dome reading as glass.
+        c.strokeStyle = color('rgba(255, 255, 255, 0.85)', 'rgba(255, 243, 176, 0.9)');
+        c.lineWidth = 1.2;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.arc(0, -4, 6, Math.PI * 1.1, Math.PI * 1.45);
+        c.stroke();
+      } else if (style === 'ice-crown') {
+        // Jagged glacier spikes on a frozen band.
+        c.fillStyle = mainPaint('#a5f3fc');
+        c.strokeStyle = color('#38bdf8', '#9a5b13');
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(-8, 4);
+        c.lineTo(-8, -4);
+        c.lineTo(-4, 1);
+        c.lineTo(0, -7);
+        c.lineTo(4, 1);
+        c.lineTo(8, -4);
+        c.lineTo(8, 4);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        // Icicle drips along the band and a white glint on the tall spike.
+        c.strokeStyle = color('#e0f2fe', '#fff3b0');
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(-6.5, 4);
+        c.lineTo(-6.5, 6.4);
+        c.moveTo(0, 4);
+        c.lineTo(0, 6.8);
+        c.moveTo(6.5, 4);
+        c.lineTo(6.5, 6.4);
+        c.stroke();
+        c.fillStyle = color('#f8fafc', '#fef9c3');
+        c.beginPath();
+        c.arc(0, -4.4, 1.3, 0, Math.PI * 2);
+        c.fill();
+      } else if (style === 'starburst') {
+        // A firework frozen at the exact moment of maximum joy.
+        c.strokeStyle = mainPaint('#fde047');
+        c.lineCap = 'round';
+        for (let i = 0; i < 8; i++) {
+          const angle = i * Math.PI / 4;
+          const dx = Math.cos(angle);
+          const dy = Math.sin(angle);
+          const inner = i % 2 === 0 ? 3.5 : 4.5;
+          const outer = i % 2 === 0 ? 12 : 8.5;
+          c.lineWidth = i % 2 === 0 ? 1.8 : 1.2;
+          c.beginPath();
+          c.moveTo(dx * inner, dy * inner - 1);
+          c.lineTo(dx * outer, dy * outer - 1);
+          c.stroke();
+        }
+        // Four-point core sparkle over the spoke hub.
+        c.fillStyle = mainPaint('#fef9c3');
+        c.beginPath();
+        c.moveTo(0, -6.5);
+        c.quadraticCurveTo(0.9, -0.9, 6, -1);
+        c.quadraticCurveTo(0.9, -0.1, 0, 5.5);
+        c.quadraticCurveTo(-0.9, -0.1, -6, -1);
+        c.quadraticCurveTo(-0.9, -0.9, 0, -6.5);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = color('#b45309', '#9a5b13');
+        c.lineWidth = 0.7;
+        c.stroke();
+        // Ember tips floating off the burst.
+        c.fillStyle = color('#fca5a5', '#fff3b0');
+        for (const [ex, ey] of [[-10.5, -6], [11, -5.5], [-9, 7.5], [9.5, 7]]) {
+          c.beginPath();
+          c.arc(ex, ey, 1, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else if (style === 'trophy') {
+        // A self-awarded cup with tiny handles and a '1' engraved on the base.
+        c.fillStyle = mainPaint('#fde047');
+        c.strokeStyle = color('#b45309', '#9a5b13');
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(-6, -10);
+        c.lineTo(6, -10);
+        c.quadraticCurveTo(6, -2.5, 2.2, -1);
+        c.lineTo(-2.2, -1);
+        c.quadraticCurveTo(-6, -2.5, -6, -10);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        // Handles.
+        c.beginPath();
+        c.arc(-6.6, -7, 2.6, Math.PI * 0.5, Math.PI * 1.5);
+        c.stroke();
+        c.beginPath();
+        c.arc(6.6, -7, 2.6, -Math.PI * 0.5, Math.PI * 0.5);
+        c.stroke();
+        // Stem and plinth.
+        c.fillStyle = mainPaint('#fbbf24');
+        c.fillRect(-1.4, -1, 2.8, 4);
+        c.fillStyle = mainPaint('#92400e');
+        c.beginPath();
+        c.roundRect(-5.5, 3, 11, 4, 1.4);
+        c.fill();
+        c.stroke();
+        c.fillStyle = color('#fde047', '#fff3b0');
+        c.font = '900 5px sans-serif';
+        c.textAlign = 'center';
+        c.fillText('1', 0, 6.4);
       } else {
         // Unknown or legacy topper ids retain the original star silhouette.
         c.fillStyle = mainPaint('#fde047');
@@ -2657,6 +2903,10 @@
       rabbit:   [-0.60, 0.80, -0.71, 0.76],
       fox:      [-0.74, 0.93, -0.60, 0.73],
       reindeer: [-0.76, 0.87, -0.55, 0.63],
+      // The owl's round body and the bear's chunky barrel each get their own
+      // neck/hem line so the knit hugs the torso instead of hovering.
+      owl:      [-0.72, 0.9, -0.52, 0.74],
+      bear:     [-0.82, 0.93, -0.66, 0.84],
       penguin:  [-1.05, 1.05, -0.14, 0.86]
     };
 
@@ -2719,7 +2969,12 @@
         collar: { x: 14, y: -16, rx: 8, ry: 3, bellX: 19, bellY: -11.2 },
         bow: { x: 13, y: -29, dx: 3 },
         earCups: { left: [7, -26], right: [21, -26], r: 3.6 },
-        antlerBases: [[6, -31], [17, -31]]
+        antlerBases: [[6, -31], [17, -31]],
+        // The sock puppet (long: true) inherits this fit: same head plan.
+        crown: { x: 14, y: -31, w: 12 },
+        garland: { from: [-17, -19], to: [12, -10], sag: 4 },
+        wings: { x: -7, y: -23 },
+        monocle: { x: 17, y: -24, r: 3.4, chainX: 15, chainY: -13 }
       },
       // Pointed-ear pals: cups sit on the ear bases, bow/antlers between them.
       cat: {
@@ -2727,7 +2982,12 @@
         collar: { x: 13, y: -16, rx: 7, ry: 2.8, bellX: 17, bellY: -11.2 },
         bow: { x: 15, y: -29, dx: 5 },
         earCups: { left: [9, -27], right: [21, -27], r: 3.5 },
-        antlerBases: [[11, -29], [19, -29]]
+        antlerBases: [[11, -29], [19, -29]],
+        // Crown rests in the notch between the two ear triangles.
+        crown: { x: 15.5, y: -32, w: 9 },
+        garland: { from: [-16, -19], to: [12, -10], sag: 4 },
+        wings: { x: -7, y: -23 },
+        monocle: { x: 17, y: -24, r: 3.3, chainX: 15, chainY: -13 }
       },
       // Long ears rise from (9,-27) and (17,-27): everything tucks between them.
       rabbit: {
@@ -2737,7 +2997,12 @@
         // Cups grip the long ears partway up: at their bases they'd sit at
         // forehead height and cover the rabbit's eye.
         earCups: { left: [8, -33], right: [18, -33], r: 3 },
-        antlerBases: [[11, -29], [16, -29]]
+        antlerBases: [[11, -29], [16, -29]],
+        // The crown sits low over the ear bases, between the two long ears.
+        crown: { x: 13, y: -31, w: 8 },
+        garland: { from: [-15, -19], to: [11, -10], sag: 4 },
+        wings: { x: -7, y: -23 },
+        monocle: { x: 17, y: -24, r: 3.2, chainX: 15, chainY: -13 }
       },
       // The calf's own antlers rise from (10,-25) and (19,-25). The accessory
       // pair retraces those exact shafts and extends past the natural tips,
@@ -2752,7 +3017,53 @@
           leftTwig: [[6, -38], [10, -42], [11, -46]],
           right: [[19, -25], [22, -38], [25, -40], [27, -44]],
           rightTwig: [[22, -38], [18, -42], [17, -46]]
-        }
+        },
+        // The crown nests between the natural antler shafts.
+        crown: { x: 14.5, y: -31, w: 8 },
+        garland: { from: [-15, -19], to: [11, -10], sag: 4 },
+        wings: { x: -7, y: -23 },
+        monocle: { x: 17, y: -24, r: 3.3, chainX: 15, chainY: -13 }
+      },
+      // The owl shares the standard head/torso plan but has no ears: cups sit
+      // on the sides of the head where ear bases would be, and the crown,
+      // bow and antlers balance on the flat crown of the head.
+      owl: {
+        scarf: { x: 5, y: -24, w: 14, h: 4, tailX: 15, tailY: -21, tailW: 4, tailH: 10 },
+        collar: { x: 13, y: -16, rx: 7, ry: 2.8, bellX: 17, bellY: -11.2 },
+        bow: { x: 14, y: -30, dx: 4.5 },
+        earCups: { left: [8, -26], right: [21, -26], r: 3.4 },
+        antlerBases: [[10, -30], [18, -30]],
+        crown: { x: 14.5, y: -31, w: 10 },
+        garland: { from: [-15, -19], to: [11, -10], sag: 4 },
+        wings: { x: -7, y: -23 },
+        monocle: { x: 17, y: -24, r: 3.3, chainX: 15, chainY: -13 }
+      },
+      // The sock puppet has the dog's head plan but yarn hair on top: the
+      // bow, crown and antlers sit forward of the hair, and the muff cups
+      // grip the sides of the head below the strands.
+      sock: {
+        scarf: { x: 5, y: -24, w: 15, h: 4, tailX: 16, tailY: -21, tailW: 4, tailH: 10 },
+        collar: { x: 14, y: -16, rx: 8, ry: 3, bellX: 19, bellY: -11.2 },
+        bow: { x: 16, y: -30, dx: 3.5 },
+        earCups: { left: [7.5, -25.5], right: [21, -25.5], r: 3.4 },
+        antlerBases: [[9, -32], [19, -32]],
+        crown: { x: 14.5, y: -33, w: 10 },
+        garland: { from: [-22, -19], to: [12, -10], sag: 4 },
+        wings: { x: -9, y: -23 },
+        monocle: { x: 17, y: -24, r: 3.4, chainX: 15, chainY: -13 }
+      },
+      // The bear's round ears sit low and wide: muff cups hug their bases,
+      // the crown wedges between them, and the monocle clears the muzzle.
+      bear: {
+        scarf: { x: 5, y: -24, w: 15, h: 4, tailX: 16, tailY: -21, tailW: 4, tailH: 10 },
+        collar: { x: 14, y: -16, rx: 8, ry: 3, bellX: 19, bellY: -11.2 },
+        bow: { x: 13.5, y: -31, dx: 3.5 },
+        earCups: { left: [7.5, -27], right: [20.5, -27], r: 3.6 },
+        antlerBases: [[6, -32], [21, -32]],
+        crown: { x: 13.5, y: -32, w: 11 },
+        garland: { from: [-16, -19], to: [11, -10], sag: 4 },
+        wings: { x: -7, y: -23 },
+        monocle: { x: 17, y: -24, r: 3.4, chainX: 15, chainY: -13 }
       },
       // Upright body oval (0,-17,12.5x16): rings sit under the beak, earmuff
       // cups on the upper body sides, bow/antlers on top of the body curve.
@@ -2763,7 +3074,12 @@
         earCups: { left: [-9.5, -26], right: [9.5, -26], r: 3.5 },
         antlerBases: [[-6, -31], [6, -31]],
         capeBehind: [[-7, -27], [7, -27], [15, -2], [5, -5], [-5, -5], [-15, -2]],
-        clasp: { x: 1, y: -21 }
+        clasp: { x: 1, y: -21 },
+        // Front-facing: the crown tops the head-body, the garland rings the
+        // belly below the beak, and the monocle chain dangles down the bib.
+        crown: { x: 0, y: -34, w: 11 },
+        garland: { from: [-11, -13], to: [11, -13], sag: 5 },
+        monocle: { x: 5, y: -26, r: 3.2, chainX: 1, chainY: -17 }
       }
     };
     // The dachshund's head and neck are drawn exactly like the dog's (only
@@ -2982,6 +3298,119 @@
           c.stroke();
         }
         drawAccessoryBell(c, col.bellX, col.bellY);
+      } else if (accessory === 'crown') {
+        const cr = fit.crown;
+        const halfW = cr.w / 2;
+        // Three soft points on a band, sized to this pal's head.
+        c.beginPath();
+        c.moveTo(cr.x - halfW, cr.y + 4);
+        c.lineTo(cr.x - halfW, cr.y - 1.5);
+        c.lineTo(cr.x - halfW * 0.5, cr.y + 1.5);
+        c.lineTo(cr.x, cr.y - 5);
+        c.lineTo(cr.x + halfW * 0.5, cr.y + 1.5);
+        c.lineTo(cr.x + halfW, cr.y - 1.5);
+        c.lineTo(cr.x + halfW, cr.y + 4);
+        c.closePath();
+        c.fillStyle = '#fde047';
+        c.fill();
+        c.strokeStyle = ACCESSORY_OUTLINE;
+        c.lineWidth = 1.1;
+        c.stroke();
+        // Band seam, a red jewel at the centre, and two catch-lights.
+        c.strokeStyle = '#b45309';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(cr.x - halfW + 1, cr.y + 2.4);
+        c.lineTo(cr.x + halfW - 1, cr.y + 2.4);
+        c.stroke();
+        c.fillStyle = '#ef4444';
+        c.beginPath();
+        c.arc(cr.x, cr.y + 0.6, 1.3, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = ACCESSORY_OUTLINE;
+        c.lineWidth = 0.8;
+        c.stroke();
+        c.fillStyle = '#fef9c3';
+        c.beginPath();
+        c.arc(cr.x - halfW * 0.6, cr.y + 3.4, 0.6, 0, Math.PI * 2);
+        c.arc(cr.x + halfW * 0.6, cr.y + 3.4, 0.6, 0, Math.PI * 2);
+        c.fill();
+      } else if (accessory === 'garland') {
+        const g = fit.garland;
+        const [gx1, gy1] = g.from;
+        const [gx2, gy2] = g.to;
+        // Control point placed so the wire dips by exactly `sag` at its middle.
+        const ctrlX = (gx1 + gx2) / 2;
+        const ctrlY = (gy1 + gy2) / 2 + 2 * g.sag;
+        const pointAt = t => ({
+          x: (1 - t) * (1 - t) * gx1 + 2 * (1 - t) * t * ctrlX + t * t * gx2,
+          y: (1 - t) * (1 - t) * gy1 + 2 * (1 - t) * t * ctrlY + t * t * gy2
+        });
+        // The dark wire first…
+        c.strokeStyle = ACCESSORY_OUTLINE;
+        c.lineWidth = 1.6;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(gx1, gy1);
+        c.quadraticCurveTo(ctrlX, ctrlY, gx2, gy2);
+        c.stroke();
+        // …then flat little bulbs strung along it.
+        const bulbColors = ['#ef4444', '#fde047', '#60a5fa', '#4ade80', '#c084fc'];
+        for (let i = 0; i < 5; i++) {
+          const p = pointAt(0.12 + i * 0.19);
+          const tone = bulbColors[i];
+          c.globalAlpha = 0.3;
+          c.fillStyle = tone;
+          c.beginPath();
+          c.arc(p.x, p.y, 3.4, 0, Math.PI * 2);
+          c.fill();
+          c.globalAlpha = 1;
+          c.fillStyle = tone;
+          c.beginPath();
+          c.arc(p.x, p.y, 1.9, 0, Math.PI * 2);
+          c.fill();
+          c.strokeStyle = ACCESSORY_OUTLINE;
+          c.lineWidth = 0.9;
+          c.stroke();
+          c.fillStyle = '#f8fafc';
+          c.beginPath();
+          c.arc(p.x - 0.6, p.y - 0.7, 0.55, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else if (accessory === 'wings') {
+        // Front-facing pals wear their wings in the behind pass instead.
+        if (!fit.capeBehind) {
+          const w = fit.wings;
+          // Far wing first, then the near wing over its shoulder.
+          drawCompanionWingShape(c, w.x + 4, w.y + 1, 0.88, '#e2e8f0');
+          drawCompanionWingShape(c, w.x, w.y, 1, '#f8fafc');
+        }
+      } else if (accessory === 'monocle') {
+        const mo = fit.monocle;
+        // A short gold chain dangling from the rim toward the collar.
+        c.strokeStyle = '#b45309';
+        c.lineWidth = 1.1;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(mo.x + mo.r * 0.55, mo.y + mo.r * 0.8);
+        c.quadraticCurveTo(mo.chainX + 2, (mo.y + mo.chainY) / 2, mo.chainX, mo.chainY);
+        c.stroke();
+        // Glass disc, gold rim, and a catch-light — the eye shows through.
+        c.fillStyle = 'rgba(226, 232, 240, 0.55)';
+        c.beginPath();
+        c.arc(mo.x, mo.y, mo.r, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = ACCESSORY_OUTLINE;
+        c.lineWidth = 1.7;
+        c.stroke();
+        c.strokeStyle = '#fde047';
+        c.lineWidth = 1;
+        c.stroke();
+        c.strokeStyle = 'rgba(248, 250, 252, 0.95)';
+        c.lineWidth = 0.9;
+        c.beginPath();
+        c.arc(mo.x, mo.y, mo.r * 0.68, Math.PI * 1.1, Math.PI * 1.5);
+        c.stroke();
       } else {
         const bow = fit.bow;
         // Two pinched loops, not ellipses: each lobe sweeps from the knot out
@@ -3007,6 +3436,47 @@
         c.strokeStyle = ACCESSORY_OUTLINE; c.lineWidth = 1.1; c.stroke();
       }
       c.restore();
+    }
+
+    // One angel wing sweeping up and back from a shoulder anchor, with three
+    // feather scallops along the trailing edge. `tone` shades the far wing.
+    function drawCompanionWingShape(c, x, y, scale, tone) {
+      c.save();
+      c.translate(x, y);
+      c.scale(scale, scale);
+      c.beginPath();
+      c.moveTo(0, 1);
+      c.quadraticCurveTo(-2, -12, -14, -13);
+      c.quadraticCurveTo(-11.5, -8.5, -9, -8.5);
+      c.quadraticCurveTo(-8, -4, -5, -4.5);
+      c.quadraticCurveTo(-3, -1.5, 0, 1);
+      c.closePath();
+      c.fillStyle = tone;
+      c.fill();
+      c.strokeStyle = ACCESSORY_OUTLINE;
+      c.lineWidth = 1.1;
+      c.stroke();
+      // Two feather shafts inside the wing.
+      c.strokeStyle = '#cbd5e1';
+      c.lineWidth = 0.9;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(-1.5, -0.5);
+      c.quadraticCurveTo(-6, -6, -11.5, -11);
+      c.moveTo(-3.5, -2);
+      c.quadraticCurveTo(-7, -6.5, -9, -9.5);
+      c.stroke();
+      c.restore();
+    }
+
+    // Front-facing pals (the penguin) wear their wings in the behind pass so
+    // the body and flippers stay in front of the cloth — same as the cape.
+    function drawCompanionWingsBehind(c, fit) {
+      const pts = fit.capeBehind;
+      const [shoulderL, shoulderR] = [pts[0], pts[1]];
+      // The left wing sweeps out to the left, the right wing mirrors it.
+      drawCompanionWingShape(c, shoulderL[0] - 1, shoulderL[1] + 2, 1, '#e2e8f0');
+      drawCompanionWingShape(c, shoulderR[0] + 1, shoulderR[1] + 2, -1, '#f8fafc');
     }
 
     // The penguin faces the viewer, so its cape hangs behind the body and
@@ -3188,7 +3658,11 @@
     function drawCompanion(c, pose, skin) {
       const kind = skin.species;
       const accessory = getCompanionAccessorySkin().render;
-      const accessoryFit = companionAccessoryFits[skin.long ? 'longDog' : kind] || companionAccessoryFits.dog;
+      // A species with its own fit wins; otherwise long-bodied pals (the
+      // dachshund) fall back to the shared dog head plan.
+      const accessoryFit = companionAccessoryFits[kind]
+        || (skin.long ? companionAccessoryFits.longDog : null)
+        || companionAccessoryFits.dog;
       const stride = pose.moving ? Math.sin(pose.step) * 3 : 0;
       const bob = pose.moving
         ? (kind === 'rabbit' ? Math.abs(Math.sin(pose.step * 0.5)) * 4 : Math.abs(Math.sin(pose.step)) * 1.5)
@@ -3220,6 +3694,7 @@
       if (kind === 'penguin') {
         // Waddling feet, flippers, rounded dark body, white bib and orange beak.
         if (accessory === 'cape') drawCompanionCapeBehind(c, accessoryFit);
+        else if (accessory === 'wings') drawCompanionWingsBehind(c, accessoryFit);
         oval(-8 + stride * 0.3, -1, 7, 2.5, skin.accent);
         oval(8 - stride * 0.3, -1, 7, 2.5, skin.accent);
         c.fillStyle = skin.body;
@@ -3252,6 +3727,28 @@
       // legible even at a small size on a portrait phone.
       if (kind === 'rabbit') {
         oval(-20, -15, 5, 5, skin.tail, true);
+      } else if (kind === 'owl') {
+        // Two short feather tips peeking out behind the folded wings.
+        oval(-16, -16, 5, 3, skin.tail, true);
+        oval(-14.5, -12.5, 3.5, 2.4, skin.tail, true);
+      } else if (kind === 'bear') {
+        // A stubby round cub tail.
+        oval(-19, -17, 3.6, 3.4, skin.tail, true);
+      } else if (kind === 'sock') {
+        // The puppet's floppy heel cuff, hemmed with a single seam line.
+        c.fillStyle = skin.tail;
+        c.beginPath();
+        c.roundRect(-31, -21, 8, 10, 3.5);
+        c.fill();
+        c.strokeStyle = outline;
+        c.lineWidth = 1.2;
+        c.stroke();
+        c.strokeStyle = '#94a3b8';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(-28.5, -19.5);
+        c.lineTo(-28.5, -12.5);
+        c.stroke();
       } else if (kind === 'fox') {
         c.save();
         c.translate(-14, -17);
@@ -3276,15 +3773,39 @@
       }
 
       const legColor = kind === 'reindeer' ? '#3b2617' : skin.body;
-      for (const [x, swing] of [[skin.long ? -18 : -12, 1], [8, -1]]) {
-        c.fillStyle = legColor;
-        c.beginPath();
-        c.roundRect(x + stride * swing * 0.45, -11, 5, 11, 2);
-        c.fill();
-        oval(x + 2.5 + stride * swing * 0.6, -1, 4, 2, skin.whitePaws ? skin.belly : legColor);
+      if (kind === 'owl') {
+        // Short feathered legs ending in grasping talons, not round paws.
+        c.lineCap = 'round';
+        for (const [x, swing] of [[-8, 1], [3, -1]]) {
+          const px = x + stride * swing * 0.4;
+          c.strokeStyle = skin.accent;
+          c.lineWidth = 2.6;
+          c.beginPath();
+          c.moveTo(px, -7);
+          c.lineTo(px + stride * swing * 0.2, -2.2);
+          c.stroke();
+          // Two long toes forward, one short heel back — talons, not webbing.
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.moveTo(px, -2.2);
+          c.lineTo(px + 3.2, -0.5);
+          c.moveTo(px, -2.2);
+          c.lineTo(px - 2.2, -0.6);
+          c.moveTo(px + 0.6, -1.8);
+          c.lineTo(px + 1.9, -0.3);
+          c.stroke();
+        }
+      } else {
+        for (const [x, swing] of [[skin.long ? -18 : -12, 1], [8, -1]]) {
+          c.fillStyle = legColor;
+          c.beginPath();
+          c.roundRect(x + stride * swing * 0.45, -11, 5, 11, 2);
+          c.fill();
+          oval(x + 2.5 + stride * swing * 0.6, -1, 4, 2, skin.whitePaws ? skin.belly : legColor);
+        }
       }
       const torsoX = skin.long ? -6 : -3;
-      const torsoRx = kind === 'dog' ? (skin.long ? 22 : 18) : 16;
+      const torsoRx = (kind === 'dog' || kind === 'sock') ? (skin.long ? 22 : 18) : 16;
       oval(torsoX, -15, torsoRx, 9, skin.body, true);
       oval(skin.long ? -3 : 0, -11, skin.long ? 14 : 11, 4.5, skin.belly);
       if (accessory === 'jumper') drawCompanionJumper(c, skin.long ? 'longDog' : kind, torsoX, -15, torsoRx, 9);
@@ -3319,6 +3840,21 @@
         c.moveTo(7, -24); c.lineTo(8, -36); c.lineTo(16, -29);
         c.moveTo(16, -28); c.lineTo(22, -36); c.lineTo(23, -22);
         c.fill();
+      } else if (kind === 'bear') {
+        // Round teddy ears; the head oval painted next covers their bottoms.
+        for (const ex of [8, 19.5]) {
+          c.fillStyle = skin.body;
+          c.beginPath();
+          c.arc(ex, -30, 3.6, 0, Math.PI * 2);
+          c.fill();
+          c.strokeStyle = outline;
+          c.lineWidth = 1.2;
+          c.stroke();
+          c.fillStyle = skin.ear;
+          c.beginPath();
+          c.arc(ex, -29.6, 1.7, 0, Math.PI * 2);
+          c.fill();
+        }
       }
 
       oval(14, -21, kind === 'rabbit' ? 8 : 9, 9, skin.body, true);
@@ -3360,6 +3896,95 @@
       } else if (kind === 'reindeer') {
         oval(21, -17, 7, 4, skin.belly);
         oval(27, -18, 2.5, 2.5, skin.accent);
+      } else if (kind === 'owl') {
+        // A pale facial disc rings the face; the shared eye below lands on
+        // the amber iris ring drawn here, making one big owl eye.
+        c.fillStyle = skin.ear;
+        c.beginPath();
+        c.ellipse(16.5, -22.5, 7.5, 8, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = skin.accent;
+        c.beginPath();
+        c.arc(17, -24, 3.1, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#92400e';
+        c.lineWidth = 0.9;
+        c.stroke();
+        // Short hooked beak, tucked against the front of the disc.
+        c.fillStyle = skin.accent;
+        c.beginPath();
+        c.moveTo(21.8, -22.8);
+        c.lineTo(26.2, -21.2);
+        c.quadraticCurveTo(25.4, -18.8, 23.4, -18.4);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = outline;
+        c.lineWidth = 1;
+        c.stroke();
+        // A couple of barring flecks sell the snowy plumage.
+        c.strokeStyle = 'rgba(148, 163, 184, 0.85)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(9, -19);
+        c.lineTo(13, -19.8);
+        c.moveTo(8.5, -15.5);
+        c.lineTo(12.5, -16.2);
+        c.stroke();
+      } else if (kind === 'bear') {
+        // Wide round muzzle with a dark nose, clear of the monocle line.
+        c.fillStyle = skin.belly;
+        c.beginPath();
+        c.ellipse(21.5, -16.5, 5, 4, 0, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = outline;
+        c.lineWidth = 1;
+        c.stroke();
+        c.fillStyle = skin.accent;
+        c.beginPath();
+        c.ellipse(25, -17.5, 1.8, 1.5, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = 'rgba(248, 250, 252, 0.65)';
+        c.beginPath();
+        c.arc(24.5, -18.1, 0.55, 0, Math.PI * 2);
+        c.fill();
+      } else if (kind === 'sock') {
+        // Margaret's stitched mouth and her one true button eye.
+        c.fillStyle = skin.accent;
+        c.beginPath();
+        c.moveTo(14.5, -17.5);
+        c.quadraticCurveTo(21, -14.8, 26.5, -18);
+        c.quadraticCurveTo(21, -18.6, 14.5, -18.8);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = outline;
+        c.lineWidth = 0.9;
+        c.stroke();
+        // The button sits under the shared eye, which becomes its pupil.
+        c.fillStyle = '#f8fafc';
+        c.beginPath();
+        c.arc(17, -24, 3.2, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = outline;
+        c.lineWidth = 1.1;
+        c.stroke();
+        c.fillStyle = outline;
+        for (const [hx, hy] of [[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]]) {
+          c.beginPath();
+          c.arc(17 + hx, -24 + hy, 0.55, 0, Math.PI * 2);
+          c.fill();
+        }
+        // Loose yarn hair, one strand per colour of the craft drawer.
+        c.strokeStyle = skin.ear;
+        c.lineWidth = 1.6;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(11, -29.5);
+        c.quadraticCurveTo(10, -34, 12.5, -35.5);
+        c.moveTo(14, -30.5);
+        c.quadraticCurveTo(14, -35.5, 16.5, -36.5);
+        c.moveTo(17.5, -29.8);
+        c.quadraticCurveTo(19, -34, 17.5, -36);
+        c.stroke();
       } else {
         oval(21, -17, 4, 3, skin.belly);
         oval(23, -18, 1.3, 1.3, '#f472b6');
@@ -3466,6 +4091,9 @@
           { offset: 54, halfH: 14, len: 24 },
           { offset: 70, halfH: 10, len: 20, isTip: true }
         ];
+        // Decorations painted per tier: fiber-optic bulbs and the printed
+        // baubles of the cardboard cutout collect their positions here.
+        const tierDots = [];
         for (let i = 0; i < tiers.length; i++) {
           const t = tiers[i];
           const halfH = t.halfH * fullnessRatio * halfScale * (1 + wonkJitter[i]);
@@ -3495,6 +4123,46 @@
             c.stroke();
             c.restore();
           }
+
+          // Glacier variety: a cold outline and two facet glints per tier.
+          if (treeSkin.ice) {
+            c.save();
+            c.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+            c.lineWidth = 1;
+            c.stroke();
+            c.globalAlpha = 0.8;
+            c.strokeStyle = '#e0f2fe';
+            c.lineWidth = 1.3;
+            c.lineCap = 'round';
+            c.beginPath();
+            c.moveTo(lx + len * 0.3, shift - halfH * 0.45);
+            c.lineTo(lx + len * 0.55, shift + halfH * 0.25);
+            c.moveTo(lx + len * 0.55, shift - halfH * 0.3);
+            c.lineTo(lx + len * 0.75, shift + halfH * 0.1);
+            c.stroke();
+            c.restore();
+          }
+
+          // Cardboard variety: kraft-brown edge printed around each tier.
+          if (treeSkin.cardboard) {
+            c.save();
+            c.strokeStyle = '#92400e';
+            c.lineWidth = 1.4;
+            c.stroke();
+            c.restore();
+            tierDots.push(
+              { x: lx + len * 0.35, y: shift - halfH * 0.2, r: 1.7, tone: i % 2 ? '#fde047' : '#ef4444' },
+              { x: lx + len * 0.7, y: shift + (tipY - shift) * 0.4 + halfH * 0.25, r: 1.5, tone: i % 2 ? '#ef4444' : '#38bdf8' }
+            );
+          }
+
+          // Fiber-optic variety: two glowing bulbs embedded in each tier.
+          if (treeSkin.lights) {
+            tierDots.push(
+              { x: lx + len * 0.4, y: shift - halfH * 0.3, r: 1.6 },
+              { x: lx + len * 0.75, y: shift + halfH * 0.3, r: 1.6 }
+            );
+          }
         }
 
         // Golden luxury variety twinkles along the carried tree.
@@ -3519,6 +4187,81 @@
             c.closePath();
             c.fill();
           }
+          c.restore();
+        }
+
+        // Fiber-optic and cardboard bulbs/prints collected per tier above.
+        if (tierDots.length) {
+          c.save();
+          const bulbColors = ['#fb7185', '#fde047', '#60a5fa', '#4ade80', '#c084fc'];
+          tierDots.forEach((dot, k) => {
+            if (treeSkin.lights) {
+              // Bright core with a soft halo that breathes on its own phase.
+              const glow = 0.55 + 0.45 * Math.sin(globalTime * 6 + k * 1.9);
+              c.globalAlpha = 0.3 * glow;
+              c.fillStyle = bulbColors[k % bulbColors.length];
+              c.beginPath();
+              c.arc(dot.x, dot.y, dot.r * 2.4, 0, Math.PI * 2);
+              c.fill();
+              c.globalAlpha = glow;
+              c.fillStyle = bulbColors[k % bulbColors.length];
+              c.beginPath();
+              c.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
+              c.fill();
+              c.globalAlpha = 1;
+              c.fillStyle = '#fff7d6';
+              c.beginPath();
+              c.arc(dot.x - 0.5, dot.y - 0.6, 0.5, 0, Math.PI * 2);
+              c.fill();
+            } else {
+              // Flat printed circles for the cardboard cutout — ink, not light.
+              c.fillStyle = dot.tone;
+              c.beginPath();
+              c.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
+              c.fill();
+              c.strokeStyle = 'rgba(146, 64, 14, 0.8)';
+              c.lineWidth = 0.7;
+              c.stroke();
+            }
+          });
+          c.restore();
+        }
+
+        // Aurora ribbons ripple along the crown while the carriers walk.
+        if (treeSkin.aurora) {
+          c.save();
+          c.lineCap = 'round';
+          for (const [bandY, tint, phase, alpha] of [
+            [-8, '#34d399', 0, 0.42],
+            [3, '#a78bfa', 1.7, 0.36],
+            [-2, '#5eead4', 3.4, 0.3]
+          ]) {
+            c.globalAlpha = alpha;
+            c.strokeStyle = tint;
+            c.lineWidth = 3;
+            c.beginPath();
+            // The crown's tiers run from x -30 to the tip near x 40.
+            for (let sx = -30; sx <= 40; sx += 7) {
+              const sy = bandY + Math.sin(sx * 0.085 + globalTime * 1.7 + phase) * 3.6;
+              if (sx === -30) c.moveTo(sx, sy);
+              else c.lineTo(sx, sy);
+            }
+            c.stroke();
+          }
+          c.restore();
+        }
+
+        // Cardboard cutout: a fold crease down the middle, like flat-pack art.
+        if (treeSkin.cardboard) {
+          c.save();
+          c.strokeStyle = 'rgba(146, 64, 14, 0.65)';
+          c.lineWidth = 1.2;
+          c.setLineDash([4, 3]);
+          c.beginPath();
+          c.moveTo(-36, 0);
+          c.lineTo(42, 0);
+          c.stroke();
+          c.setLineDash([]);
           c.restore();
         }
       }
@@ -4052,6 +4795,76 @@
             c.beginPath();
             c.ellipse(facing * 2.5, parkaTop + parkaH - 6, 4.2, 3.2, 0, 0, Math.PI * 2);
             c.fill();
+            break;
+          }
+          case 'nutcracker-uniform': {
+            // Two white braid straps and a row of brass buttons.
+            c.fillStyle = '#f8fafc';
+            c.fillRect(-9, parkaTop + 4, 18, 2);
+            c.fillRect(-9, parkaTop + 8, 18, 2);
+            c.fillStyle = '#fde047';
+            for (let b = 0; b < 3; b++) {
+              c.beginPath();
+              c.arc(3, parkaTop + 12.5 + b * 3.5, 1.3, 0, Math.PI * 2);
+              c.fill();
+            }
+            break;
+          }
+          case 'tinsel-disco-suit': {
+            // Flat tinsel sparkles that twinkle as the carriers walk.
+            c.save();
+            for (const [sx, sy] of [[-5, parkaTop + 5], [4, parkaTop + 9], [-2, parkaTop + 14], [6, parkaTop + 4.5]]) {
+              c.globalAlpha = 0.5 + 0.5 * Math.sin(globalTime * 5 + sx * 2 + sy);
+              c.fillStyle = '#fef9c3';
+              const r = 2;
+              c.beginPath();
+              c.moveTo(sx, sy - r);
+              c.lineTo(sx + r * 0.28, sy - r * 0.28);
+              c.lineTo(sx + r, sy);
+              c.lineTo(sx + r * 0.28, sy + r * 0.28);
+              c.lineTo(sx, sy + r);
+              c.lineTo(sx - r * 0.28, sy + r * 0.28);
+              c.lineTo(sx - r, sy);
+              c.lineTo(sx - r * 0.28, sy - r * 0.28);
+              c.closePath();
+              c.fill();
+            }
+            c.restore();
+            break;
+          }
+          case 'inflatable-snowman': {
+            // Three coal buttons down the belly, with one icy glint.
+            c.fillStyle = '#0f172a';
+            for (let b = 0; b < 3; b++) {
+              c.beginPath();
+              c.arc(0, parkaTop + 5 + b * 5, 1.9, 0, Math.PI * 2);
+              c.fill();
+            }
+            c.fillStyle = 'rgba(248, 250, 252, 0.7)';
+            c.beginPath();
+            c.arc(-0.6, parkaTop + 4.4, 0.6, 0, Math.PI * 2);
+            c.fill();
+            break;
+          }
+          case 'aurora-parkas': {
+            // Two northern-light ribbons waving across the parka.
+            c.save();
+            const wave = Math.sin(globalTime * 3) * 1.6;
+            c.globalAlpha = 0.85;
+            c.lineCap = 'round';
+            c.strokeStyle = '#5eead4';
+            c.lineWidth = 2.2;
+            c.beginPath();
+            c.moveTo(-8, parkaTop + 6);
+            c.quadraticCurveTo(0, parkaTop + 6 + wave, 8, parkaTop + 5);
+            c.stroke();
+            c.strokeStyle = '#a78bfa';
+            c.lineWidth = 2.2;
+            c.beginPath();
+            c.moveTo(-8, parkaTop + 10.5);
+            c.quadraticCurveTo(0, parkaTop + 11.5 - wave, 8, parkaTop + 9.5);
+            c.stroke();
+            c.restore();
             break;
           }
           default:
