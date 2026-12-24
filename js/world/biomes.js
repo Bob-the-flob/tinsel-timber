@@ -266,11 +266,21 @@
     // --- Biome lookups & blended palettes (backgrounds blend at biome borders) ---
 
     function biomeIndexAt(x) {
-      let idx = 0;
-      for (let i = 0; i < biomeSegments.length; i++) {
-        if (x >= biomeSegments[i].startX) idx = i;
+      // Route descriptors stay sorted even when endless entities are unloaded.
+      // Binary search keeps sky/ground lookups cheap as the endless route grows.
+      let low = 0;
+      let high = biomeSegments.length - 1;
+      let index = 0;
+      while (low <= high) {
+        const middle = (low + high) >> 1;
+        if (x >= biomeSegments[middle].startX) {
+          index = middle;
+          low = middle + 1;
+        } else {
+          high = middle - 1;
+        }
       }
-      return idx;
+      return index;
     }
 
     function biomeAt(x) {

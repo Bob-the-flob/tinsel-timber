@@ -71,6 +71,10 @@
         return;
       }
 
+      // Load before collision as well as after movement. This covers a respawn
+      // or a large backtrack into a stretch that was unloaded on an earlier frame.
+      if (isEndlessRun()) updateEndlessWorld();
+
       const gy = getGroundY();
 
       // Timers & Screen Shake
@@ -262,6 +266,11 @@
         player.vx = 0;
       }
 
+      // A large step can cross more than one biome boundary. Refresh the window
+      // before collision and pickups so a backward step never runs on a hole in
+      // the loaded world; the end-of-frame call still handles the final camera.
+      if (isEndlessRun()) updateEndlessWorld();
+
       // --------------------------------------------------------------------------
       // GROUND, ICE & ONE-WAY PLATFORM COLLISIONS
       // --------------------------------------------------------------------------
@@ -349,6 +358,7 @@
       for (const stand of cocoaStands) {
         if (!stand.used && Math.abs((player.x + player.w * 0.5) - (stand.x + 32)) < 58) {
           stand.used = true;
+          recordEndlessCollected(stand, 'cocoaStands');
           const healed = restoreTree(15, hasEffect('cocoafest') || hasEffect('cocoaless'));
           player.bonusPoints += 100;
           sfx.sfxCocoaHeal();
@@ -619,6 +629,7 @@
         if (helper.used) continue;
         if (Math.abs((player.x + player.w * 0.5) - (helper.x + 18)) < 64) {
           helper.used = true;
+          recordEndlessCollected(helper, 'helpers');
           const healed = restoreTree(8);
           player.bonusPoints += 50;
           sfx.sfxCocoaHeal();
@@ -644,6 +655,7 @@
         const by = gy - b.yOffset + Math.sin(globalTime * 3.4 + b.bobPhase) * 5;
         if (rectsOverlap(player.x, player.y, player.w, player.h, b.x - b.r, by - b.r, b.r * 2, b.r * 2)) {
           b.collected = true;
+          recordEndlessCollected(b, 'baubles');
           player.collectedBaubles.push(b.color);
           const combo = gameLogic.registerBaubleCombo(
             player.baubleCombo, player.baubleComboTimer, hasEffect('shortstreak') ? 2.5 : undefined);
@@ -669,6 +681,7 @@
         const py = gy - pickup.yOffset + Math.sin(globalTime * 3 + pickup.bobPhase) * 5;
         if (rectsOverlap(player.x, player.y, player.w, player.h, pickup.x - pickup.r, py - pickup.r, pickup.r * 2, pickup.r * 2)) {
           pickup.collected = true;
+          recordEndlessCollected(pickup, 'candyCanePickups');
           player.candyCaneCharges += 1;
           sfx.sfxShield();
           spawnParticles(pickup.x, py, 12, '#ef4444', 130, false);
@@ -684,6 +697,7 @@
         const py = gy - pickup.yOffset + Math.sin(globalTime * 3 + pickup.bobPhase) * 5;
         if (rectsOverlap(player.x, player.y, player.w, player.h, pickup.x - pickup.r, py - pickup.r, pickup.r * 2, pickup.r * 2)) {
           pickup.collected = true;
+          recordEndlessCollected(pickup, 'shieldPickups');
           player.shieldCharges += 1;
           sfx.sfxShield();
           spawnParticles(pickup.x, py, 18, '#67e8f9', 170, false);
@@ -766,11 +780,10 @@
       cameraX += (targetCamX - cameraX) * Math.min(1, 8 * dt);
 
       if (isEndlessRun()) {
-        // 1 last street: remember how far the run got, and grow the next
-        // stretch while the current end is still a couple of screens away,
-        // so the street never runs out mid-jump. It has no gate to finish.
+        // Remember the furthest point for the results card, then maintain the
+        // sliding window: one behind, the current stretch, and three ahead.
         if (player.x > endlessMaxX) endlessMaxX = player.x;
-        if (worldWidth - player.x < Math.max(1400, viewWidth)) extendEndlessWorld();
+        updateEndlessWorld();
       } else if (gameLogic.canEndRun(gameState) && player.x + player.w >= activeLevels[levelIndex].endX) {
         completeCurrentLevel();
       }
