@@ -20,7 +20,10 @@
       });
       renderEffectList('pauseEffects', activeEffects, activeCustom);
       document.getElementById('pauseTree').textContent = `${player.treeFullness}%`;
-      document.getElementById('pauseBaubles').textContent = `${player.collectedBaubles.length}/${baubles.length}`;
+      // 1 last street has no total: the street — and its baubles — are endless.
+      document.getElementById('pauseBaubles').textContent = isEndlessRun()
+        ? String(player.collectedBaubles.length)
+        : `${player.collectedBaubles.length}/${baubles.length}`;
       document.getElementById('pauseTime').textContent = formatRunTime(player.elapsedTime);
     }
 
@@ -99,8 +102,13 @@
       if (!runExit) return;
       const { restart } = runExit;
       closeRunExitPrompt();
-      // Leaving is a valid end of a 1 last street run: the score counts.
-      if (isEndlessRun()) recordEndlessRunScore();
+      if (isEndlessRun()) {
+        // Leaving ends the run on its score screen; the card's own buttons
+        // then restart (Try Again) or return to the menu, so either choice
+        // from the prompt still finishes the way the player intended.
+        triggerEndlessQuitScreen();
+        return;
+      }
       bankRunBaubles();
       if (restart) restartCurrentRun();
       else returnToMainMenu();

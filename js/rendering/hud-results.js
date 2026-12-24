@@ -36,7 +36,14 @@
 
       c.fillStyle = '#fde047';
       c.font = isCompact ? '800 11px sans-serif' : '800 12px sans-serif';
-      c.fillText(`🔮 ${player.collectedBaubles.length}/${baubles.length}`, pad + 10, pad + (isCompact ? 53 : 59));
+      // 1 last street has no total to show: the street — and the baubles
+      // scattered along it — are endless, so only the count is drawn.
+      c.fillText(
+        isEndlessRun()
+          ? `🔮 ${player.collectedBaubles.length}`
+          : `🔮 ${player.collectedBaubles.length}/${baubles.length}`,
+        pad + 10, pad + (isCompact ? 53 : 59)
+      );
 
       c.fillStyle = '#93c5fd';
       c.textAlign = 'right';
