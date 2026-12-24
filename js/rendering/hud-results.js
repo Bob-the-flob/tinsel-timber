@@ -425,6 +425,8 @@
         ];
         const wonkWidth = skin.wonk ? [1.12, 0.8, 1.16, 0.86] : [1, 1, 1, 1];
         const wonkShiftX = skin.wonk ? [0, 7, -5, 4] : [0, 0, 0, 0];
+        // Fiber-optic bulbs and cardboard prints collect positions per layer.
+        const layerDots = [];
         for (let i = 0; i < layers.length; i++) {
           const layer = layers[i];
           const halfW = layer.halfW * ratio * skinW * wonkWidth[i];
@@ -462,6 +464,46 @@
             c.closePath();
             c.fill();
           }
+
+          // Glacier variety: cold edge, then two facet glints across the tier.
+          if (skin.ice) {
+            c.save();
+            c.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+            c.lineWidth = 1;
+            c.stroke();
+            c.globalAlpha = 0.8;
+            c.strokeStyle = '#e0f2fe';
+            c.lineWidth = 1.4;
+            c.lineCap = 'round';
+            c.beginPath();
+            c.moveTo(cx - halfW * 0.35, layer.y - height * 0.35);
+            c.lineTo(cx + halfW * 0.1, layer.y - height * 0.12);
+            c.moveTo(cx + halfW * 0.15, layer.y - height * 0.45);
+            c.lineTo(cx + halfW * 0.5, layer.y - height * 0.2);
+            c.stroke();
+            c.restore();
+          }
+
+          // Cardboard variety: kraft-brown edge around each cut layer.
+          if (skin.cardboard) {
+            c.save();
+            c.strokeStyle = '#92400e';
+            c.lineWidth = 1.4;
+            c.stroke();
+            c.restore();
+            layerDots.push(
+              { x: cx - halfW * 0.4, y: layer.y - height * 0.3, r: 3, tone: i % 2 ? '#fde047' : '#ef4444' },
+              { x: cx + halfW * 0.45, y: layer.y - height * 0.55, r: 2.7, tone: i % 2 ? '#ef4444' : '#38bdf8' }
+            );
+          }
+
+          // Fiber-optic variety: two glowing bulbs embedded in each layer.
+          if (skin.lights) {
+            layerDots.push(
+              { x: cx - halfW * 0.35, y: layer.y - height * 0.55 },
+              { x: cx + halfW * 0.4, y: layer.y - height * 0.25 }
+            );
+          }
         }
 
         // Golden luxury variety sparkles through the foliage.
@@ -488,6 +530,81 @@
             c.closePath();
             c.fill();
           }
+          c.restore();
+        }
+
+        // Fiber-optic bulbs breathe; cardboard prints stay flat ink.
+        if (layerDots.length) {
+          c.save();
+          const bulbColors = ['#fb7185', '#fde047', '#60a5fa', '#4ade80', '#c084fc'];
+          layerDots.forEach((dot, k) => {
+            if (skin.lights) {
+              const glow = 0.55 + 0.45 * Math.sin((options.lightTime || 0) * 6 + k * 1.9);
+              c.globalAlpha = 0.3 * glow;
+              c.fillStyle = bulbColors[k % bulbColors.length];
+              c.beginPath();
+              c.arc(dot.x, dot.y, 6.4, 0, Math.PI * 2);
+              c.fill();
+              c.globalAlpha = glow;
+              c.fillStyle = bulbColors[k % bulbColors.length];
+              c.beginPath();
+              c.arc(dot.x, dot.y, 2.7, 0, Math.PI * 2);
+              c.fill();
+              c.globalAlpha = 1;
+              c.fillStyle = '#fff7d6';
+              c.beginPath();
+              c.arc(dot.x - 0.9, dot.y - 1, 0.9, 0, Math.PI * 2);
+              c.fill();
+            } else {
+              c.fillStyle = dot.tone;
+              c.beginPath();
+              c.arc(dot.x, dot.y, dot.r, 0, Math.PI * 2);
+              c.fill();
+              c.strokeStyle = 'rgba(146, 64, 14, 0.8)';
+              c.lineWidth = 1.1;
+              c.stroke();
+            }
+          });
+          c.restore();
+        }
+
+        // Aurora ribbons ripple across the crown on the results screen too.
+        if (skin.aurora) {
+          c.save();
+          c.lineCap = 'round';
+          for (const [bandY, tint, phase, alpha] of [
+            [104, '#34d399', 0, 0.42],
+            [158, '#a78bfa', 1.7, 0.36],
+            [210, '#5eead4', 3.4, 0.3]
+          ]) {
+            // Each band stops at the crown's edge: the silhouette is a
+            // triangle from the apex (115, 58) to the base at y = 224.
+            const half = Math.max(16, 86 * ((bandY - 58) / 166) + 4);
+            c.globalAlpha = alpha;
+            c.strokeStyle = tint;
+            c.lineWidth = 5;
+            c.beginPath();
+            for (let sx = cx - half; sx <= cx + half; sx += 9) {
+              const sy = bandY + Math.sin((sx - cx) * 0.07 + (options.lightTime || 0) * 1.7 + phase) * 6;
+              if (sx === cx - half) c.moveTo(sx, sy);
+              else c.lineTo(sx, sy);
+            }
+            c.stroke();
+          }
+          c.restore();
+        }
+
+        // Cardboard cutout: the fold crease runs down the middle of the print.
+        if (skin.cardboard) {
+          c.save();
+          c.strokeStyle = 'rgba(146, 64, 14, 0.65)';
+          c.lineWidth = 1.6;
+          c.setLineDash([7, 5]);
+          c.beginPath();
+          c.moveTo(cx, 58);
+          c.lineTo(cx, baseY - 34);
+          c.stroke();
+          c.setLineDash([]);
           c.restore();
         }
       }

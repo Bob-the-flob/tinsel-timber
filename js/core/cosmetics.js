@@ -102,6 +102,51 @@
         Object.freeze({ jacket: '#dc2626', trim: '#f8fafc', scarf: '#f8fafc', glove: '#f8fafc', legs: '#1f2937' }),
         Object.freeze({ jacket: '#ef4444', trim: '#f8fafc', scarf: '#f8fafc', glove: '#f8fafc', legs: '#1f2937' })
       ])
+    }),
+    Object.freeze({
+      id: 'aurora-parkas',
+      name: 'Aurora Borealis Parkas',
+      blurb: 'Northern lights stitched into the fabric — they shimmer when you walk.',
+      cost: 145,
+      rarity: 'Legendary',
+      carriers: Object.freeze([
+        Object.freeze({ jacket: '#312e81', trim: '#5eead4', scarf: '#a78bfa', glove: '#5eead4', legs: '#1e1b4b' }),
+        Object.freeze({ jacket: '#4c1d95', trim: '#67e8f9', scarf: '#34d399', glove: '#67e8f9', legs: '#1e1b4b' })
+      ])
+    }),
+    Object.freeze({
+      id: 'nutcracker-uniform',
+      name: 'Nutcracker Uniforms',
+      blurb: 'Brass buttons and white braid for the tree’s honor guard.',
+      cost: 175,
+      rarity: 'Legendary',
+      coat: true,
+      carriers: Object.freeze([
+        Object.freeze({ jacket: '#b91c1c', trim: '#fde047', scarf: '#f8fafc', glove: '#fde047', legs: '#1e293b' }),
+        Object.freeze({ jacket: '#dc2626', trim: '#f8fafc', scarf: '#fde047', glove: '#f8fafc', legs: '#111827' })
+      ])
+    }),
+    Object.freeze({
+      id: 'tinsel-disco-suit',
+      name: 'Tinsel Disco Suits',
+      blurb: 'Every step catches the light. Neighbours have filed complaints.',
+      cost: 210,
+      rarity: 'Legendary',
+      carriers: Object.freeze([
+        Object.freeze({ jacket: '#d97706', trim: '#f0abfc', scarf: '#22d3ee', glove: '#f0abfc', legs: '#3b0764' }),
+        Object.freeze({ jacket: '#f59e0b', trim: '#e879f9', scarf: '#818cf8', glove: '#e879f9', legs: '#3b0764' })
+      ])
+    }),
+    Object.freeze({
+      id: 'inflatable-snowman',
+      name: 'Inflatable Snowman Suits',
+      blurb: 'They only stay inflated going downhill. Do not ask about the zipper.',
+      cost: 250,
+      rarity: 'Legendary',
+      carriers: Object.freeze([
+        Object.freeze({ jacket: '#f8fafc', trim: '#fb923c', scarf: '#dc2626', glove: '#f97316', legs: '#1e293b' }),
+        Object.freeze({ jacket: '#f1f5f9', trim: '#fdba74', scarf: '#ef4444', glove: '#f97316', legs: '#1e293b' })
+      ])
     })
   ]);
 
@@ -206,6 +251,58 @@
         trunk: '#854d0e',
         size: 1,
         gold: true
+      })
+    }),
+    Object.freeze({
+      id: 'glacier-ice-tree',
+      name: 'Glacier Ice Sculpture Tree',
+      blurb: 'Carved from a single block of lake ice — melting is part of the charm.',
+      cost: 145,
+      rarity: 'Legendary',
+      render: Object.freeze({
+        foliage: Object.freeze(['#164e63', '#0e7490', '#22d3ee', '#a5f3fc']),
+        trunk: '#64748b',
+        size: 1,
+        ice: true
+      })
+    }),
+    Object.freeze({
+      id: 'fiber-optic-tree',
+      name: 'Fiber-Optic Magic Tree',
+      blurb: 'Thousands of tiny lights, one very smug extension cord.',
+      cost: 175,
+      rarity: 'Legendary',
+      render: Object.freeze({
+        foliage: Object.freeze(['#022c22', '#064e3b', '#115e59', '#14b8a6']),
+        trunk: '#78350f',
+        size: 1,
+        lights: true
+      })
+    }),
+    Object.freeze({
+      id: 'aurora-spruce',
+      name: 'Aurora Spruce',
+      blurb: 'Needles that ripple green and violet under the winter sky.',
+      cost: 210,
+      rarity: 'Legendary',
+      render: Object.freeze({
+        foliage: Object.freeze(['#1e1b4b', '#6d28d9', '#0f766e', '#5eead4']),
+        trunk: '#78350f',
+        size: 1,
+        aurora: true
+      })
+    }),
+    Object.freeze({
+      id: 'cardboard-tree',
+      name: 'Cardboard Cutout Tree',
+      blurb: 'Two-dimensional from the side, 100% festive from the front. Some assembly required.',
+      cost: 250,
+      rarity: 'Legendary',
+      render: Object.freeze({
+        foliage: Object.freeze(['#14532d', '#166534', '#15803d', '#22c55e']),
+        trunk: '#a16207',
+        size: 1,
+        cardboard: true
       })
     })
   ]);
@@ -345,6 +442,72 @@
         accent: '#dc2626',
         size: 1.1
       })
+    }),
+    Object.freeze({
+      id: 'arctic-fox',
+      name: 'Arctic Fox Cub',
+      blurb: 'Snow-white and entirely too pleased with herself.',
+      cost: 145,
+      rarity: 'Legendary',
+      render: Object.freeze({
+        species: 'fox',
+        whitePaws: true,
+        body: '#f8fafc',
+        belly: '#e2e8f0',
+        ear: '#cbd5e1',
+        tail: '#ffffff',
+        accent: '#38bdf8',
+        size: 0.95
+      })
+    }),
+    Object.freeze({
+      id: 'snowy-owl',
+      name: 'Snowy Owl',
+      blurb: 'Silent, judgmental, and an excellent navigator.',
+      cost: 180,
+      rarity: 'Legendary',
+      render: Object.freeze({
+        species: 'owl',
+        body: '#e2e8f0',
+        belly: '#f8fafc',
+        ear: '#94a3b8',
+        tail: '#cbd5e1',
+        accent: '#f59e0b',
+        size: 0.95
+      })
+    }),
+    Object.freeze({
+      id: 'polar-bear',
+      name: 'Polar Bear Cub',
+      blurb: 'Big paws, bigger heart, surprisingly fast on ice.',
+      cost: 215,
+      rarity: 'Legendary',
+      render: Object.freeze({
+        species: 'bear',
+        body: '#f8fafc',
+        belly: '#e2e8f0',
+        ear: '#cbd5e1',
+        tail: '#e2e8f0',
+        accent: '#0f172a',
+        size: 1.05
+      })
+    }),
+    Object.freeze({
+      id: 'sock-puppet',
+      name: 'Sock Puppet',
+      blurb: 'A loyal sock puppet who is absolutely certain she is a real dog. Her name is Margaret.',
+      cost: 255,
+      rarity: 'Legendary',
+      render: Object.freeze({
+        species: 'sock',
+        long: true,
+        body: '#e2e8f0',
+        belly: '#f8fafc',
+        ear: '#f472b6',
+        tail: '#cbd5e1',
+        accent: '#dc2626',
+        size: 1
+      })
     })
   ]);
 
@@ -358,10 +521,14 @@
     { id: 'traffic-cone', name: 'Traffic Cone', blurb: 'Metro Dig says this is absolutely not an approved topper.', cost: 90, rarity: 'Epic', render: 'cone' },
     { id: 'candy-cane-topper', name: 'Candy Cane', blurb: 'A peppermint-striped hook for the topmost branch.', cost: 115, rarity: 'Epic', render: 'candy-cane' },
     { id: 'snowflake-topper', name: 'Silver Snowflake', blurb: 'A delicate frost-kissed snowflake catches the light.', cost: 140, rarity: 'Epic', render: 'snowflake' },
-    { id: 'lantern-topper', name: 'Little Christmas Lantern', blurb: 'A warm glowing lantern to guide the way home.', cost: 170, rarity: 'Epic', render: 'lantern' }
+    { id: 'lantern-topper', name: 'Little Christmas Lantern', blurb: 'A warm glowing lantern to guide the way home.', cost: 170, rarity: 'Epic', render: 'lantern' },
+    { id: 'snow-globe-topper', name: 'Glowing Snow Globe', blurb: 'A whole blizzard in a bauble — do not shake the tree.', cost: 195, rarity: 'Legendary', render: 'snow-globe' },
+    { id: 'ice-crown-topper', name: 'Crown of Ice', blurb: 'Fit for the monarch of the street.', cost: 230, rarity: 'Legendary', render: 'ice-crown' },
+    { id: 'starburst-topper', name: 'Starburst Firework', blurb: 'Frozen mid-explosion at the exact moment of maximum joy.', cost: 270, rarity: 'Legendary', render: 'starburst' },
+    { id: 'trophy-topper', name: '“Best Tree” Trophy', blurb: 'First place, every year, self-awarded.', cost: 310, rarity: 'Legendary', render: 'trophy' }
   ].map(Object.freeze));
   // This free, non-catalog choice lets players deliberately leave the tip bare.
-  // Keeping it outside TOPPERS preserves the eight unlockable toppers and old saves.
+  // Keeping it outside TOPPERS preserves the unlockable toppers and old saves.
   const NO_TOPPER_ID = 'no-topper';
   const NO_TOPPER = Object.freeze({
     id: NO_TOPPER_ID,
@@ -379,7 +546,11 @@
     { id: 'paper-set', name: 'Handmade Paper Decorations', blurb: 'Folded, cut, and lovingly mismatched.', cost: 70, rarity: 'Rare', render: 'paper' },
     { id: 'candy-set', name: 'Peppermint Swirls', blurb: 'Red and white peppermint decorations for a sweet tree.', cost: 85, rarity: 'Rare', render: 'candy' },
     { id: 'snowflake-set', name: 'Frosted Snowflakes', blurb: 'Tiny white snowflakes sparkle among the branches.', cost: 110, rarity: 'Epic', render: 'snowflakes' },
-    { id: 'star-set', name: 'Golden Star Ornaments', blurb: 'A constellation of little gold stars for every branch.', cost: 140, rarity: 'Epic', render: 'stars' }
+    { id: 'star-set', name: 'Golden Star Ornaments', blurb: 'A constellation of little gold stars for every branch.', cost: 140, rarity: 'Epic', render: 'stars' },
+    { id: 'crystal-set', name: 'Cut Crystal Pendants', blurb: 'Faceted glass drops that scatter rainbows on the snow.', cost: 165, rarity: 'Legendary', render: 'crystal' },
+    { id: 'acorn-set', name: 'Acorn Cap Ornaments', blurb: 'For the tree that remembers being a forest.', cost: 195, rarity: 'Legendary', render: 'acorn' },
+    { id: 'pinecone-set', name: 'Pinecone Baubles', blurb: 'Cones from the very tree these ornaments came from. Recursive.', cost: 235, rarity: 'Legendary', render: 'pinecone' },
+    { id: 'rubber-duck-set', name: 'Rubber Duck Ornaments', blurb: 'Nobody remembers putting them there. Nobody will admit to it.', cost: 275, rarity: 'Legendary', render: 'duck' }
   ].map(Object.freeze));
   const COMPANION_ACCESSORIES = Object.freeze([
     { id: 'no-accessory', name: 'Just Their Lovely Self', blurb: 'The original look, as nature intended.', cost: 0, rarity: 'Free', render: 'none' },
@@ -389,7 +560,11 @@
     { id: 'pal-jumper', name: 'Companion-Sized Christmas Jumper', blurb: 'A tiny knit with a very silly snowflake.', cost: 80, rarity: 'Epic', render: 'jumper' },
     { id: 'pal-earmuffs', name: 'Fluffy Earmuffs', blurb: 'Soft earmuffs keep little ears warm on the winter walk.', cost: 95, rarity: 'Epic', render: 'earmuffs' },
     { id: 'pal-antlers', name: 'Tiny Reindeer Antlers', blurb: 'A festive pair of antlers, even for the most unlikely reindeer.', cost: 120, rarity: 'Epic', render: 'antlers' },
-    { id: 'pal-cape', name: 'Heroic Winter Cape', blurb: 'A little cape for a very brave travelling companion.', cost: 150, rarity: 'Epic', render: 'cape' }
+    { id: 'pal-cape', name: 'Heroic Winter Cape', blurb: 'A little cape for a very brave travelling companion.', cost: 150, rarity: 'Epic', render: 'cape' },
+    { id: 'pal-crown', name: 'Tiny Golden Crown', blurb: 'They know they’re royalty. They’ve always known.', cost: 180, rarity: 'Legendary', render: 'crown' },
+    { id: 'pal-garland', name: 'Fairy-Light Garland', blurb: 'A twinkling string that never quite stays untangled.', cost: 215, rarity: 'Legendary', render: 'garland' },
+    { id: 'pal-wings', name: 'Angel Wings', blurb: 'Small wings, enormous aspirations.', cost: 260, rarity: 'Legendary', render: 'wings' },
+    { id: 'pal-monocle', name: 'Distinguished Monocle', blurb: 'One does not simply trot without a monocle. He insists.', cost: 305, rarity: 'Legendary', render: 'monocle' }
   ].map(Object.freeze));
 
   const DEFAULT_OUTFIT_ID = 'classic-jacket';
