@@ -18,6 +18,7 @@ function boot({ difficulty = 'helpless', start = 'startBtn', seed = '', helperMo
   game.layout = JSON.parse(game.context.__testLayout());
   game.collect = count => game.run(`for (let i = 0; i < ${count}; i++) player.collectedBaubles.push(BAUBLE_COLORS[0]);`);
   game.finish = () => {
+    game.context.__testEarnAllFeats();
     game.run('levelIndex = activeLevels.length - 1; player.x = activeLevels[levelIndex].endX - player.w + 1;');
     game.context.__testUpdate(0);
     assert.equal(game.context.__testState(), 'VICTORY');

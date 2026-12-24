@@ -53,6 +53,8 @@
       baubleCombo: 0,
       baubleComboTimer: 0,
       baubleComboPoints: 0,
+      maxBaubleCombo: 0, // best streak this run (feats)
+      hitsTaken: 0,      // unshielded hits this run (feats)
       shieldCharges: 0,
       candyCaneCharges: 0,
       candyCaneFlickTimer: 0,
@@ -153,6 +155,10 @@
         }
         if (isCalendarOpen()) {
           if (!e.repeat) closeCalendar();
+          return;
+        }
+        if (isFeatsOpen()) {
+          if (!e.repeat) closeFeatsScreen();
           return;
         }
         if (isCustomScreenOpen()) {

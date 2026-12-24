@@ -287,7 +287,9 @@ function createContext(helperMode, saved = {}, href = 'https://example.test/tins
     window.__testQrModules = createQrModules;
     window.__testUpdateVictorySequence = updateVictorySequence;
     window.__testRenderVictorySequence = renderVictorySequence;
-    window.__testParseStyled = text => JSON.stringify(parseStyledSegments(text));`, context, { timeout: 2000 });
+    window.__testParseStyled = text => JSON.stringify(parseStyledSegments(text));
+    // Pre-earn every feat so jar-arithmetic tests measure banking, not feats.
+    window.__testEarnAllFeats = () => { featsEarned = FEAT_DEFINITIONS.map(feat => feat.id); };`, context, { timeout: 2000 });
 
   return { elements, frameQueue, windowHandlers, documentHandlers, context };
 }

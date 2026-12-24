@@ -56,12 +56,14 @@
         </label>
         <div class="start-actions start-primary">
           <button id="startBtn" class="btn btn-green" type="button">▶ Start 5-Level Campaign</button>
+          <button id="remixBtn" class="btn" type="button">🔀 Remix Campaign</button>
           <button id="dailyChallengeBtn" class="btn daily-challenge-btn" type="button">📅 Daily Challenge</button>
         </div>
         <p class="daily-effect hidden" id="dailyEffectLine"></p>
         <div class="start-actions start-secondary">
           <button id="calendarBtn" class="btn settings-btn" type="button">🗓️ Calendar</button>
           <button id="customBtn" class="btn settings-btn" type="button">🎛️ Custom Challenge</button>
+          <button id="featsBtn" class="btn settings-btn" type="button">🏅 Feats · 0/7</button>
         </div>
         <ul class="start-goals">
           <li id="startGoalTree">🎄 Get the tree home before it loses all its needles.</li>
@@ -164,6 +166,26 @@
           <button id="calendarCloseBtn" class="btn settings-btn" type="button">⌂ Back to Main Menu</button>
         </div>
         <p class="seed-hint" id="calendarAllTime"></p>
+      </div>
+    </div>
+
+    <!-- Feats: one-time goals that pay baubles into the jar (js/core/feats.js) -->
+    <div id="featsOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="featsTitle">
+      <div class="card feats-card">
+        <h1 class="title" id="featsTitle" tabindex="-1">🏅 FEATS</h1>
+        <p class="subtitle" id="featsHint">One-time goals for your runs. Each one pays baubles into the wardrobe jar once, the first time you earn it.</p>
+        <div class="feats-list">
+          <div class="feat-row" id="featRow-homeSafe"><span><strong id="featName-homeSafe">🌲 Safe &amp; sound</strong><small id="featText-homeSafe">Bring the tree home with at least 80% of its needles.</small></span><strong class="feat-state" id="featState-homeSafe">+10 🔮</strong></div>
+          <div class="feat-row" id="featRow-bauble60"><span><strong id="featName-bauble60">🔮 Shiny haul</strong><small id="featText-bauble60">Collect at least 60 baubles in one run and bring the tree home.</small></span><strong class="feat-state" id="featState-bauble60">+15 🔮</strong></div>
+          <div class="feat-row" id="featRow-streak10"><span><strong id="featName-streak10">✨ Streak star</strong><small id="featText-streak10">Build a bauble streak of 10 in one run.</small></span><strong class="feat-state" id="featState-streak10">+15 🔮</strong></div>
+          <div class="feat-row" id="featRow-untouched"><span><strong id="featName-untouched">🛡️ Untouched</strong><small id="featText-untouched">Bring the tree home without taking a single hit. Shields may block for you.</small></span><strong class="feat-state" id="featState-untouched">+25 🔮</strong></div>
+          <div class="feat-row" id="featRow-nightOwl"><span><strong id="featName-nightOwl">🌙 Night owl</strong><small id="featText-nightOwl">Bring the tree home at Nightfall or Midnight.</small></span><strong class="feat-state" id="featState-nightOwl">+20 🔮</strong></div>
+          <div class="feat-row" id="featRow-goldenStar"><span><strong id="featName-goldenStar">⭐ Golden star</strong><small id="featText-goldenStar">Finish with a perfect tree and every bauble.</small></span><strong class="feat-state" id="featState-goldenStar">+30 🔮</strong></div>
+          <div class="feat-row" id="featRow-bank40"><span><strong id="featName-bank40">💪 So close</strong><small id="featText-bank40">Lose the tree with at least 40 baubles collected.</small></span><strong class="feat-state" id="featState-bank40">+10 🔮</strong></div>
+        </div>
+        <div class="start-actions">
+          <button id="featsCloseBtn" class="btn settings-btn" type="button">⌂ Back to Main Menu</button>
+        </div>
       </div>
     </div>
 
@@ -1124,6 +1146,7 @@
         <p class="game-over-tip hidden" id="gameOverTip" aria-live="polite"></p>
         <p class="effect-list" id="gameOverEffects"></p>
         <p class="subtitle" id="gameOverBankSummary" aria-live="polite"></p>
+        <p class="feat-awards hidden" id="gameOverFeats" aria-live="polite"></p>
         <div class="start-actions">
           <button id="retryBtn" class="btn btn-green" type="button">↻ Try Again</button>
           <button id="gameOverMenuBtn" class="btn settings-btn" type="button">⌂ Back to Main Menu</button>
@@ -1153,6 +1176,7 @@
             <p class="effect-list" id="victoryEffects"></p>
             <p class="subtitle" id="victoryBankSummary" aria-live="polite"></p>
             <p class="badge-perfect daily-challenge-notice hidden" id="victoryDailyNotice" aria-live="polite"></p>
+            <p class="feat-awards hidden" id="victoryFeats" aria-live="polite"></p>
 
           <div class="victory-layout">
             <canvas id="treeShowcaseCanvas" width="230" height="290" role="img" aria-label="Illustration of the delivered Christmas tree, scaled to its remaining fullness and decorated with collected baubles."></canvas>
@@ -1232,6 +1256,7 @@
   <script src="js/core/daily-challenge.js"></script>
   <script src="js/core/audio.js"></script>
   <script src="js/core/progress.js"></script>
+  <script src="js/core/feats.js"></script>
   <script src="js/core/setup.js"></script>
   <script src="js/core/music.js"></script>
   <script src="js/world/biomes.js"></script>

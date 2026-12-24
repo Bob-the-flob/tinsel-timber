@@ -22,7 +22,8 @@
     const BEST_SCORE_KEYS = Object.freeze({
       campaign: 'ttBestCampaignV1',
       daily: 'ttBestDailyV1',
-      seeded: 'ttBestSeededV1'
+      seeded: 'ttBestSeededV1',
+      remix: 'ttBestRemixV1'
     });
     // Earlier versions kept a single best for every mode. Which mode set it was not
     // recorded, so it carries over as the campaign best rather than being lost.
@@ -41,6 +42,7 @@
     // a daily challenge whose day is over.
     function currentScoreMode() {
       if (activeCustom || activeDailyPast) return '';
+      if (isRemixRun()) return 'remix';
       if (runMode !== 'seeded') return 'campaign';
       return activeDailyDate ? 'daily' : 'seeded';
     }
@@ -94,7 +96,9 @@
     let campaignLevelsCleared = Math.min(5, readSavedCount(CAMPAIGN_PROGRESS_KEY));
 
     function recordCampaignLevelCleared(count) {
-      if (runMode !== 'campaign' || activeCustom || count <= campaignLevelsCleared) return;
+      // A remix clears its own shuffled levels; the roadmap ticks only for the
+      // classic campaign route it describes.
+      if (runMode !== 'campaign' || activeCustom || activeRemix || count <= campaignLevelsCleared) return;
       campaignLevelsCleared = count;
       writeSaved(CAMPAIGN_PROGRESS_KEY, count);
       renderRoadmapProgress();
@@ -147,6 +151,7 @@
     function renderTitleLayout() {
       const hide = preferences.hideCampaign;
       document.getElementById('startBtn').classList.toggle('hidden', hide);
+      document.getElementById('remixBtn').classList.toggle('hidden', hide);
       document.getElementById('levelRoadmap').classList.toggle('hidden', hide);
       const picker = document.getElementById('seededLevelPicker');
       const anchor = document.getElementById(hide ? 'difficultyPicker' : 'dailyChallengeHint');

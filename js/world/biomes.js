@@ -116,6 +116,15 @@
     // True when that day had already ended (played from the calendar or a shared
     // link). It replays the same route but pays no bonus and saves no score.
     let activeDailyPast = false;
+    // A remix campaign: the five-level campaign played over a seeded route
+    // (the journey biomes shuffled, Home Stretch last), so no two remixes —
+    // and no remix and the classic campaign — are the route. Set in startRun
+    // when a campaign run carries a seed; the classic campaign has none.
+    let activeRemix = false;
+
+    function isRemixRun() {
+      return activeRemix;
+    }
 
     function hashLevelSeed(seed) {
       const text = String(seed);
@@ -158,8 +167,11 @@
     }
 
     // The current run's biome stretches, including any effect that changes them.
+    // A remix campaign plans its route from its seed exactly like a seeded run
+    // (same seed, same world), but buildCampaignLevels still splits it into
+    // the five gated mini-levels with carry-over between them.
     function planRoute() {
-      let plan = runMode === 'seeded' ? planBiomeSegments(activeSeed) : CAMPAIGN_ROUTE;
+      let plan = (runMode === 'seeded' || isRemixRun()) ? planBiomeSegments(activeSeed) : CAMPAIGN_ROUTE;
       if (hasEffect('onebiome')) {
         const rng = createSeededRandom(hashLevelSeed(`one-biome:${activeSeed}`));
         const { id } = BIOMES[Math.floor(rng() * 4)]; // never the Home Stretch, which still comes last

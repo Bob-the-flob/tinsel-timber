@@ -27,6 +27,7 @@ function startDailyRun(elements) {
 }
 
 function finishDailyRun(context) {
+  context.__testEarnAllFeats();
   const player = context.__testPlayer;
   player.x = context.__testActiveLevels()[0].endX - player.w + 1;
   context.__testUpdate(0);
