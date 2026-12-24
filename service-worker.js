@@ -2,7 +2,7 @@
 
 // Bump this name whenever the shell files below change. Old versions are cleaned
 // up on activation so installed players don't keep stale game code indefinitely.
-const CACHE_NAME = 'tinsel-timber-shell-v18';
+const CACHE_NAME = 'tinsel-timber-shell-v19';
 const APP_SHELL = [
   './',
   './index.html',

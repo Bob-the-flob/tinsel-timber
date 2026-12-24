@@ -103,6 +103,9 @@
     let lastDailyBonus = 0;
     // Whether the endless run's score set a new best, for the results card.
     let lastEndlessRecord = false;
+    // Set when this card follows a confirmed quit from 1 last street rather
+    // than the tree being stripped, so it words and paints itself accordingly.
+    let lastGameOverQuit = false;
 
     // Every way a run can end puts its baubles in the wardrobe jar here. Custom
     // challenges never do. Returns how many went in.
@@ -120,9 +123,17 @@
     }
 
     function renderGameOverScreen() {
+      // A confirmed quit from 1 last street shares this card with a defeat,
+      // but words it for a run that simply stopped, and paints the tree as
+      // it still stands instead of stripped bare.
+      const quit = lastGameOverQuit;
+      const titleEl = document.getElementById('gameOverTitle');
+      if (titleEl) titleEl.textContent = tr(quit ? 'gameOver.quitTitle' : 'gameOver.title');
       const reasonEl = document.getElementById('gameOverReason');
       if (reasonEl) {
-        reasonEl.textContent = tr('gameOver.reason', { reason: translateEnglish(lastGameOverReason) });
+        reasonEl.textContent = quit
+          ? tr('gameOver.quitReason', { fullness: player.treeFullness })
+          : tr('gameOver.reason', { reason: translateEnglish(lastGameOverReason) });
       }
       const tipEl = document.getElementById('gameOverTip');
       if (tipEl) {
@@ -131,9 +142,9 @@
         tipEl.classList.toggle('hidden', !tip);
       }
       drawCarrierScene(document.getElementById('gameOverScene'), {
-        treeFullness: 0,
+        treeFullness: quit ? player.treeFullness : 0,
         collectedBaubles: player.collectedBaubles,
-        defeated: true
+        defeated: !quit
       });
       renderRunEffects('gameOverEffects');
       const bankEl = document.getElementById('gameOverBankSummary');
@@ -355,12 +366,36 @@
       sfx.sfxGameOver();
       document.getElementById('pauseBtn').classList.add('hidden');
       lastGameOverReason = reason || '';
+      lastGameOverQuit = false;
       // Bank this run's baubles toward cosmetic wardrobe unlocks (win or lose).
       lastBankedBaubles = bankRunBaubles();
       lastBankedTotal = cosmeticsStore.getBank();
       // 1 last street is over the moment the tree is stripped: its score
       // counts here, before the card is drawn.
       if (isEndlessRun()) recordEndlessRunScore();
+      renderGameOverScreen();
+      if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
+      document.getElementById('gameOverOverlay').classList.remove('hidden');
+      document.getElementById('gameOverTitle').focus();
+    }
+
+    // 1 last street also ends when the player walks away: the pause screen's
+    // End Run / Restart asks first, then this card shows the score (and
+    // banks the baubles) — its own Try Again and Back to Main Menu buttons
+    // then finish whichever action was originally chosen.
+    function triggerEndlessQuitScreen() {
+      if (!isEndlessRun()) return;
+      gameState = 'GAMEOVER';
+      clearInputState();
+      sfx.sfxGameOver();
+      document.getElementById('pauseBtn').classList.add('hidden');
+      lastGameOverReason = '';
+      lastGameOverQuit = true;
+      // Bank this run's baubles toward cosmetic wardrobe unlocks, exactly
+      // once — the card's buttons never bank again.
+      lastBankedBaubles = bankRunBaubles();
+      lastBankedTotal = cosmeticsStore.getBank();
+      recordEndlessRunScore();
       renderGameOverScreen();
       if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
       document.getElementById('gameOverOverlay').classList.remove('hidden');
