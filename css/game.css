@@ -294,6 +294,13 @@
       max-width: 420px;
       margin: 0 auto 14px;
     }
+    /* On a narrow phone the title starts below the sound button, not under it */
+    @media (max-width: 640px) {
+      .calendar-card,
+      .custom-card {
+        padding-top: 42px;
+      }
+    }
     .effect-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

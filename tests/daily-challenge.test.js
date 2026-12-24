@@ -129,6 +129,7 @@ test('a lost daily run does not claim the completion bonus', () => {
   elements.get('dailyChallengeBtn').dispatch('click');
 
   context.__testPlayer.collectedBaubles.push({ name: 'Ruby', main: '#ef4444', light: '#fca5a5', dark: '#991b1b' });
+  context.__testPlayer.shieldCharges = 0; // some daily effects start the run with shields
   vm.runInNewContext('applyTreeDamage(500, "Test Crash")', context);
 
   assert.equal(context.__testState(), 'GAMEOVER');
