@@ -8,15 +8,18 @@ function getVictoryShareData() {
   // names the day rather than only the raw seed.
   const routeLabel = isSeeded
     ? (isDaily ? tr('share.dailySeed', { date: activeDailyDate }) : activeSeed)
-    : tr('share.campaign');
+    : isRemixRun() ? tr('share.remixSeed', { seed: activeSeed })
+      : tr('share.campaign');
   const seedLabel = activeCustom ? tr('share.custom', { run: routeLabel }) : routeLabel;
   const effects = activeEffects.map(effectLabel).join(' · ');
   const shareUrl = buildRunShareUrl(score.total);
-  const challenge = activeCustom ? tr('share.challengeCustom') : isSeeded
-    ? (isDaily
-      ? tr('share.challengeDaily', { seed: seedLabel })
-      : tr('share.challengeSeed', { seed: activeSeed }))
-    : tr('share.challengeCampaign');
+  const challenge = activeCustom ? tr('share.challengeCustom')
+    : isRemixRun() ? tr('share.challengeRemix', { seed: activeSeed })
+      : isSeeded
+        ? (isDaily
+          ? tr('share.challengeDaily', { seed: seedLabel })
+          : tr('share.challengeSeed', { seed: activeSeed }))
+        : tr('share.challengeCampaign');
   const text = [
     tr('share.intro'),
     `${tr('share.score')}: ${formatScore(score.total)}`,

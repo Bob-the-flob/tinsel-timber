@@ -98,6 +98,7 @@ test('a past daily pays no bonus, even after a restart, and keeps today\'s compl
   elements.get('pauseBtn').dispatch('click');
   elements.get('restartPausedBtn').dispatch('click');
   elements.get('runExitConfirmBtn').dispatch('click');
+  context.__testEarnAllFeats();
   run(context, 'triggerVictory()');
   assert.equal(context.cosmeticsStore.getBank(), 0);
   assert.equal(context.__testIsDailyCompleted(today), true);
@@ -109,6 +110,7 @@ test('today\'s daily link still pays the daily bonus', () => {
   const { context, elements } = open(`?daily=${new Date().toISOString().slice(0, 10)}`);
   assert.equal(isShown(elements, 'challengeHint'), false);
   elements.get('challengePlayBtn').dispatch('click');
+  context.__testEarnAllFeats();
   run(context, 'triggerVictory()');
   assert.equal(context.cosmeticsStore.getBank(), 10);
 });

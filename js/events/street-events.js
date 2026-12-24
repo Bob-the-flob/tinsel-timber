@@ -47,6 +47,7 @@
       if (hasEffect('glass')) amount = 100;
 
       player.treeFullness = Math.max(0, Math.round(player.treeFullness - amount));
+      player.hitsTaken = (player.hitsTaken || 0) + 1;
       player.invulnTimer = 1.15;
       shakeTime = 0.25;
       shakeIntensity = Math.min(12, 4 + amount * 0.25);
@@ -138,6 +139,7 @@
       if (bankEl) {
         bankEl.textContent = bankSummaryText(lastBankedBaubles, lastBankedTotal);
       }
+      renderFeatAwards('gameOverFeats');
     }
 
     // Only completed runs are scored, so the finish multiplier always applies here.
@@ -165,7 +167,9 @@
       const kind = activeCustom ? 'Custom' : isDaily ? 'Daily' : runMode === 'seeded' ? 'Seeded' : 'Campaign';
       document.getElementById('victoryTitle').textContent = tr(`victory.title${kind}`);
       document.getElementById('victorySubtitle').textContent = tr(
-        activeDailyPast ? 'victory.subtitlePastDaily' : `victory.subtitle${kind}`,
+        activeDailyPast ? 'victory.subtitlePastDaily'
+          : isRemixRun() && !activeCustom ? 'victory.subtitleRemix'
+            : `victory.subtitle${kind}`,
         { date: activeDailyDate, seed: activeSeed }
       );
       const scoreMode = currentScoreMode();
@@ -208,6 +212,8 @@
           dailyNoticeEl.classList.add('hidden');
         }
       }
+
+      renderFeatAwards('victoryFeats');
 
       document.getElementById('statFullnessPct').textContent = `${player.treeFullness}%`;
       document.getElementById('statFullnessPts').textContent = `+${formatScore(fullnessPts)}`;
@@ -256,9 +262,13 @@
         name: getBiomeName(level).toUpperCase()
       });
       // The usual line names the next area, which One area only has replaced.
+      // A remix's next area is wherever the seed put it, so its line names the
+      // actual next level instead of the classic order's.
       document.getElementById('levelCompleteSummary').textContent = hasEffect('onebiome')
         ? tr('levelComplete.oneArea')
-        : getBiomeClearMessage(level);
+        : isRemixRun() && nextLevel
+          ? tr('levelComplete.remixNext', { name: getBiomeName(nextLevel) })
+          : getBiomeClearMessage(level);
       document.getElementById('levelCarryoverSummary').textContent = tr('levelComplete.carryover', {
         fullness: player.treeFullness,
         baubles: player.collectedBaubles.length,
@@ -310,6 +320,7 @@
       lastGameOverReason = reason || '';
       // Bank this run's baubles toward cosmetic wardrobe unlocks (win or lose).
       lastBankedBaubles = bankRunBaubles();
+      evaluateFeats('gameover');
       lastBankedTotal = cosmeticsStore.getBank();
       renderGameOverScreen();
       if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
@@ -322,7 +333,8 @@
       gameState = 'VICTORY';
       clearInputState();
       document.getElementById('pauseBtn').classList.add('hidden');
-      const totalScore = calculateRunScore().total;
+      const finalScore = calculateRunScore();
+      const totalScore = finalScore.total;
       lastVictoryRecord = recordScore(currentScoreMode(), totalScore);
       if (currentScoreMode() === 'daily') recordDailyBest(activeDailyDate, totalScore);
       recordCampaignLevelCleared(activeLevels.length);
@@ -343,6 +355,8 @@
         }
         markDailyChallengeCompleted(activeDailyDate);
       }
+      // One-time feats pay into the jar too, before its total is reported.
+      evaluateFeats('victory', finalScore.isPerfect);
       lastBankedBaubles = banked;
       lastBankedTotal = cosmeticsStore.getBank();
       if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
@@ -476,9 +490,10 @@
 
     function initStreetEvents() {
       const se = streetEvents;
-      // Seeded runs replay the exact same event schedule; campaign runs roll a
-      // fresh internal seed so every playthrough feels different.
-      const seedSource = runMode === 'seeded' && activeSeed
+      // Seeded runs and remix campaigns replay the exact same event schedule
+      // for their seed; classic campaign runs (no seed) roll a fresh internal
+      // seed so every playthrough feels different.
+      const seedSource = activeSeed
         ? `events:${activeSeed}`
         : `events:run:${Math.floor(Math.random() * 0x100000000)}`;
       se.rng = createSeededRandom(hashLevelSeed(seedSource));

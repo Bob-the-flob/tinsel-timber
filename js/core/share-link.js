@@ -2,12 +2,13 @@
     // ----------------------------------------------------------------------------
     // A link names the run in its query string:
     //   ?campaign=1                 the five-level campaign
+    //   ?remix=winter-route-42      a remix campaign over that seed
     //   ?seed=winter-route-42       a seeded level
     //   ?daily=2026-12-20           that UTC day's daily challenge
     // plus the sharer's `difficulty` and `score`. `effects=dogs.wind` on a campaign
     // or seeded link makes it a custom challenge (effects.js lists the ids). Opening one shows a challenge
     // screen whose Play button starts the run (browsers need a tap for sound).
-    const SHARE_LINK_PARAMS = ['campaign', 'seed', 'daily', 'effects', 'difficulty', 'score'];
+    const SHARE_LINK_PARAMS = ['campaign', 'remix', 'seed', 'daily', 'effects', 'difficulty', 'score'];
     const SHARE_SEED_MAX_LENGTH = 32; // same limit as the seed box
 
     let sharedRun = null;               // the run offered on the challenge screen
@@ -36,6 +37,7 @@
       try {
         const url = cleanGameUrl();
         if (mode === 'campaign') url.searchParams.set('campaign', '1');
+        else if (mode === 'remix') url.searchParams.set('remix', seed);
         else if (mode === 'daily') url.searchParams.set('daily', dailyIsoDate(seed));
         else url.searchParams.set('seed', seed);
         if (effects.length) url.searchParams.set('effects', effects.join('.'));
@@ -49,7 +51,7 @@
 
     function buildRunShareUrl(score) {
       return buildRunUrl({
-        mode: activeDailyDate ? 'daily' : runMode,
+        mode: activeDailyDate ? 'daily' : isRemixRun() ? 'remix' : runMode,
         seed: activeSeed,
         effects: activeCustom ? activeEffects : [], // a daily's effect comes with its date
         difficulty: currentDifficulty.name.toLowerCase(),
@@ -69,6 +71,9 @@
       if (params.has('daily')) {
         run.mode = 'daily';
         run.seed = dailySeedFromIsoDate(params.get('daily'));
+      } else if (params.has('remix')) {
+        run.mode = 'remix';
+        run.seed = params.get('remix').trim();
       } else if (params.has('seed')) {
         run.mode = 'seeded';
         run.seed = params.get('seed').trim();
@@ -140,7 +145,9 @@
       const isCustom = effects.length > 0;
       const isPastDaily = mode === 'daily' && seed !== getDailyChallengeSeed();
       const runKey = isPastDaily ? 'challenge.pastDaily'
-        : isCustom ? (mode === 'seeded' ? 'challenge.customSeeded' : 'challenge.customCampaign')
+        : isCustom ? (mode === 'seeded' ? 'challenge.customSeeded'
+          : mode === 'remix' ? 'challenge.customRemix'
+            : 'challenge.customCampaign')
           : `challenge.${mode}`;
       document.getElementById('challengeRun').textContent = tr(runKey, { seed });
 
@@ -176,7 +183,7 @@
       if (!sharedRun) return;
       const { mode, seed, effects } = sharedRun;
       closeSharedRun();
-      startRun({ mode: mode === 'campaign' ? 'campaign' : 'seeded', seed, daily: mode === 'daily', effects });
+      startRun({ mode: mode === 'campaign' || mode === 'remix' ? 'campaign' : 'seeded', seed, daily: mode === 'daily', effects });
     }
 
     function declineSharedRun() {

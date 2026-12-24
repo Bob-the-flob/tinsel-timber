@@ -650,6 +650,7 @@
           player.baubleCombo = combo.combo;
           player.baubleComboTimer = combo.timer;
           player.baubleComboPoints += combo.points;
+          player.maxBaubleCombo = Math.max(player.maxBaubleCombo || 0, combo.combo);
           sfx.sfxBauble();
           spawnParticles(b.x, by, 14, b.color.light, 150, false);
           const comboNotice = combo.points > 0 ? tr('float.baubleCombo', { combo: combo.combo, points: combo.points }) : '';

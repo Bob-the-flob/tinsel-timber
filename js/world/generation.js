@@ -22,6 +22,8 @@
       player.baubleCombo = 0;
       player.baubleComboTimer = 0;
       player.baubleComboPoints = 0;
+      player.maxBaubleCombo = 0;
+      player.hitsTaken = 0;
       player.shieldCharges = hasEffect('present') ? 3 : 0;
       player.candyCaneCharges = hasEffect('present') ? 3 : 0;
       player.candyCaneFlickTimer = 0;
@@ -72,8 +74,9 @@
     }
 
     function buildWorld() {
-      const isSeeded = runMode === 'seeded';
-      const seedBase = isSeeded && activeSeed ? `seed:${activeSeed}` : 'campaign';
+      // Seeded runs and remix campaigns build their world from their seed; the
+      // classic campaign (no seed) always builds the same one.
+      const seedBase = activeSeed ? `seed:${activeSeed}` : 'campaign';
       const plan = planRoute();
 
       // Lay out the biome stretches end to end. The campaign plays them as five

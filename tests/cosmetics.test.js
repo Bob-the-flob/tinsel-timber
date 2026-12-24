@@ -447,6 +447,7 @@ test('a victory banks its collected baubles and reports the jar', () => {
   const { elements, context } = createContext('current');
   elements.get('startBtn').dispatch('click');
   context.__testPlayer.collectedBaubles.push({ name: 'Ruby', main: '#ef4444', light: '#fca5a5', dark: '#991b1b' });
+  context.__testEarnAllFeats();
 
   for (let level = 0; level < 5; level++) {
     context.__testPlayer.x = context.__testLevels[level].endX - context.__testPlayer.w + 1;

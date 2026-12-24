@@ -5,11 +5,18 @@
         ? (activeDailyDate
           ? tr('pause.levelDaily', { date: activeDailyDate })
           : tr('pause.levelSeeded', { seed: activeSeed }))
-        : tr('pause.levelCampaign', {
-          current: levelIndex + 1,
-          total: activeLevels.length,
-          name: getBiomeName(activeLevels[levelIndex])
-        });
+        : isRemixRun()
+          ? tr('pause.levelRemix', {
+            seed: activeSeed,
+            current: levelIndex + 1,
+            total: activeLevels.length,
+            name: getBiomeName(activeLevels[levelIndex])
+          })
+          : tr('pause.levelCampaign', {
+            current: levelIndex + 1,
+            total: activeLevels.length,
+            name: getBiomeName(activeLevels[levelIndex])
+          });
       document.getElementById('pauseSummary').textContent = tr('pause.summary', {
         levelSummary: activeCustom ? tr('pause.levelCustom', { level: levelSummary }) : levelSummary,
         difficulty: getDifficultyName(currentDifficulty)
@@ -139,6 +146,10 @@
     function startRun({ mode, seed = '', daily = false, effects = [] }) {
       runMode = mode;
       activeSeed = seed;
+      // A campaign run with a seed is a remix: the same five gated levels over
+      // a seeded, shuffled route. A seeded link or a custom campaign never
+      // carries one, so this stays false for both.
+      activeRemix = mode === 'campaign' && Boolean(seed);
       activeDailyDate = daily ? seed : '';
       activeDailyPast = daily && seed !== getDailyChallengeSeed();
       activeCustom = effects.length > 0;
@@ -150,6 +161,16 @@
 
     function startNewRun() {
       startRun({ mode: 'campaign' });
+    }
+
+    // The remix campaign uses the seeded-level seed box: type a seed to replay
+    // a friend's remix, or leave it blank for a fresh random shuffle. The seed
+    // is written back into the box so the remix can be shared and replayed.
+    function startRemixRun() {
+      const seedInput = document.getElementById('levelSeedInput');
+      const seed = String(seedInput.value).trim() || makeRandomLevelSeed();
+      seedInput.value = seed;
+      startRun({ mode: 'campaign', seed });
     }
 
     function startSeededRun(seedValue) {
@@ -184,6 +205,7 @@
       if (isCalendarOpen()) renderCalendarDay();
     });
     document.getElementById('startBtn').addEventListener('click', startNewRun);
+    document.getElementById('remixBtn').addEventListener('click', startRemixRun);
     document.getElementById('dailyChallengeBtn').addEventListener('click', startDailyChallenge);
     document.getElementById('generateLevelBtn').addEventListener('click', () => startSeededRun());
     document.getElementById('levelSeedInput').addEventListener('keydown', event => {
