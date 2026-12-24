@@ -6,11 +6,13 @@ function getVictoryShareData() {
   const isDaily = isSeeded && Boolean(activeDailyDate);
   // The daily challenge shares as "20/12/2026 daily challenge" so the card
   // names the day rather than only the raw seed.
-  const seedLabel = isSeeded
+  const routeLabel = isSeeded
     ? (isDaily ? tr('share.dailySeed', { date: activeDailyDate }) : activeSeed)
     : tr('share.campaign');
+  const seedLabel = activeCustom ? tr('share.custom', { run: routeLabel }) : routeLabel;
+  const effects = activeEffects.map(effectLabel).join(' · ');
   const shareUrl = buildRunShareUrl(score.total);
-  const challenge = isSeeded
+  const challenge = activeCustom ? tr('share.challengeCustom') : isSeeded
     ? (isDaily
       ? tr('share.challengeDaily', { seed: seedLabel })
       : tr('share.challengeSeed', { seed: activeSeed }))
@@ -20,6 +22,7 @@ function getVictoryShareData() {
     `${tr('share.score')}: ${formatScore(score.total)}`,
     `${tr('share.difficulty')}: ${getDifficultyName(currentDifficulty)}`,
     `${tr('share.seed')}: ${seedLabel}`,
+    ...(effects ? [`${tr('share.effects')}: ${effects}`] : []),
     `${tr('share.baubles')}: ${player.collectedBaubles.length}/${baubles.length}`,
     `${tr('share.star')}: ${score.isPerfect ? tr('share.starYes') : tr('share.starNo')}`,
     `${tr('share.companion')}: ${getCosmeticName(getCompanionSkin())}`,
@@ -32,6 +35,8 @@ function getVictoryShareData() {
     text,
     shareUrl,
     seedLabel,
+    effects,
+    isCustom: activeCustom,
     difficulty: getDifficultyName(currentDifficulty),
     scoreLabel: formatScore(score.total),
     baubleCount: player.collectedBaubles.length,
@@ -167,12 +172,17 @@ function createVictoryShareCanvas(data) {
   c.fillText(`${tr('share.outfit')}: ${outfitName}`, textX, 770, textWidth);
   c.fillText(`${tr('share.tree')}: ${treeName}`, textX, 800, textWidth);
   c.fillText(`${tr('share.companion')}: ${companionName}`, textX, 830, textWidth);
+  if (data.effects) {
+    c.fillStyle = '#7dd3fc';
+    c.font = '800 19px system-ui, sans-serif';
+    c.fillText(`${tr('share.effects')}: ${data.effects}`, textX, 860, textWidth);
+  }
   c.fillStyle = '#fde047';
   c.font = '800 19px system-ui, sans-serif';
-  const footerKey = data.isDaily
-    ? 'share.cardFooterDaily'
-    : data.isSeeded ? 'share.cardFooterSeed' : 'share.cardFooterCampaign';
-  c.fillText(tr(footerKey), textX, 884, textWidth);
+  const footerKey = data.isCustom
+    ? 'share.cardFooterCustom'
+    : data.isDaily ? 'share.cardFooterDaily' : data.isSeeded ? 'share.cardFooterSeed' : 'share.cardFooterCampaign';
+  c.fillText(tr(footerKey), textX, data.effects ? 896 : 884, textWidth);
   c.fillStyle = '#cbd5e1';
   c.font = '600 14px system-ui, sans-serif';
   c.fillText(`${tr('share.link')}: ${data.shareUrl}`, textX, 926, textWidth);

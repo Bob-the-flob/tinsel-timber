@@ -43,7 +43,8 @@
         spawnFloatingText(cx, player.y - 14, tr('float.shieldBlock'), '#67e8f9');
         return;
       }
-      amount = gameLogic.scaleDamage(amount, currentDifficulty);
+      amount = gameLogic.scaleDamage(amount, currentDifficulty) * (hasEffect('dry') ? 2 : 1);
+      if (hasEffect('glass')) amount = 100;
 
       player.treeFullness = Math.max(0, Math.round(player.treeFullness - amount));
       player.invulnTimer = 1.15;
@@ -70,7 +71,7 @@
     }
 
     function triggerTrafficWarden(tc) {
-      if (tc.jumpViolationCooldown > 0) return;
+      if (tc.jumpViolationCooldown > 0 || hasEffect('wardenoff')) return;
       tc.jumpViolationCooldown = 3.5;
 
       sfx.sfxWhistle();
@@ -101,7 +102,16 @@
     let lastVictoryRecord = false;
     let lastDailyBonus = 0;
 
+    // Every way a run can end puts its baubles in the wardrobe jar here. Custom
+    // challenges never do. Returns how many went in.
+    function bankRunBaubles(multiplier = 1) {
+      const banked = activeCustom ? 0 : player.collectedBaubles.length * multiplier;
+      if (banked > 0) cosmeticsStore.credit(banked);
+      return banked;
+    }
+
     function bankSummaryText(banked, bankTotal) {
+      if (activeCustom) return tr('custom.noRecords');
       if (banked <= 0) return tr('gameOver.bankNone', { total: bankTotal });
       const key = banked === 1 ? 'gameOver.bankedOne' : 'gameOver.bankedMany';
       return tr(key, { banked: formatScore(banked), total: formatScore(bankTotal) });
@@ -123,6 +133,7 @@
         collectedBaubles: player.collectedBaubles,
         defeated: true
       });
+      renderRunEffects('gameOverEffects');
       const bankEl = document.getElementById('gameOverBankSummary');
       if (bankEl) {
         bankEl.textContent = bankSummaryText(lastBankedBaubles, lastBankedTotal);
@@ -151,17 +162,21 @@
       const totalScore = score.total;
 
       const isDaily = runMode === 'seeded' && Boolean(activeDailyDate);
-      document.getElementById('victoryTitle').textContent = isDaily
-        ? tr('victory.titleDaily')
-        : runMode === 'seeded' ? tr('victory.titleSeeded') : tr('victory.titleCampaign');
-      document.getElementById('victorySubtitle').textContent = isDaily
-        ? tr(activeDailyPast ? 'victory.subtitlePastDaily' : 'victory.subtitleDaily', { date: activeDailyDate })
-        : runMode === 'seeded'
-          ? tr('victory.subtitleSeeded', { seed: activeSeed })
-          : tr('victory.subtitleCampaign');
+      const kind = activeCustom ? 'Custom' : isDaily ? 'Daily' : runMode === 'seeded' ? 'Seeded' : 'Campaign';
+      document.getElementById('victoryTitle').textContent = tr(`victory.title${kind}`);
+      document.getElementById('victorySubtitle').textContent = tr(
+        activeDailyPast ? 'victory.subtitlePastDaily' : `victory.subtitle${kind}`,
+        { date: activeDailyDate, seed: activeSeed }
+      );
       const scoreMode = currentScoreMode();
-      document.getElementById('statBestLabel').textContent = tr(`victory.statBest.${scoreMode}`);
-      document.getElementById('statBestScore').textContent = formatScore(bestScores[scoreMode]);
+      document.getElementById('statBestRow').classList.toggle('hidden', !scoreMode);
+      if (scoreMode) {
+        document.getElementById('statBestLabel').textContent = tr(`victory.statBest.${scoreMode}`);
+        document.getElementById('statBestScore').textContent = formatScore(bestScores[scoreMode]);
+      }
+      renderRunEffects('victoryEffects');
+      // A new random level would drop the chosen effects without saying so.
+      document.getElementById('newSeededLevelBtn').classList.toggle('hidden', activeCustom);
       document.getElementById('newRecordNotice').classList.toggle('hidden', !lastVictoryRecord);
 
       const victoryBankEl = document.getElementById('victoryBankSummary');
@@ -180,11 +195,13 @@
       // claimed earlier today — the run itself is still replayable).
       const dailyNoticeEl = document.getElementById('victoryDailyNotice');
       if (dailyNoticeEl) {
+        const saved = isDaily && getDailyBest(activeDailyDate);
+        const dayBest = saved ? tr('victory.dayBest', { score: formatScore(saved.score) }) : '';
         if (isDaily && lastDailyBonus > 0) {
-          dailyNoticeEl.textContent = tr('victory.dailyBonus', { bonus: formatScore(lastDailyBonus) });
+          dailyNoticeEl.textContent = `${tr('victory.dailyBonus', { bonus: formatScore(lastDailyBonus) })} ${dayBest}`;
           dailyNoticeEl.classList.remove('hidden');
         } else if (isDaily && !activeDailyPast) {
-          dailyNoticeEl.textContent = tr('victory.dailyBonusClaimed', { date: activeDailyDate });
+          dailyNoticeEl.textContent = `${tr('victory.dailyBonusClaimed', { date: activeDailyDate })} ${dayBest}`;
           dailyNoticeEl.classList.remove('hidden');
         } else {
           dailyNoticeEl.textContent = '';
@@ -198,6 +215,7 @@
       document.getElementById('statBaublesPts').textContent = `+${formatScore(baublesPts)}`;
       document.getElementById('statTimeSec').textContent = `${player.elapsedTime.toFixed(1)}s`;
       document.getElementById('statTimePts').textContent = `+${formatScore(timePts)}`;
+      document.getElementById('statExtraLabel').textContent = tr(hasEffect('golden') ? 'victory.statExtraGolden' : 'victory.statExtra');
       document.getElementById('statExtraPts').textContent = `+${formatScore(score.extraPoints)}`;
       document.getElementById('extraBonusRow').style.display = score.extraPoints > 0 ? 'flex' : 'none';
       document.getElementById('statComboPts').textContent = `+${formatScore(score.comboPoints)}`;
@@ -237,7 +255,10 @@
       document.getElementById('levelCompleteTitle').textContent = tr('levelComplete.title', {
         name: getBiomeName(level).toUpperCase()
       });
-      document.getElementById('levelCompleteSummary').textContent = getBiomeClearMessage(level);
+      // The usual line names the next area, which One area only has replaced.
+      document.getElementById('levelCompleteSummary').textContent = hasEffect('onebiome')
+        ? tr('levelComplete.oneArea')
+        : getBiomeClearMessage(level);
       document.getElementById('levelCarryoverSummary').textContent = tr('levelComplete.carryover', {
         fullness: player.treeFullness,
         baubles: player.collectedBaubles.length,
@@ -288,9 +309,7 @@
       document.getElementById('pauseBtn').classList.add('hidden');
       lastGameOverReason = reason || '';
       // Bank this run's baubles toward cosmetic wardrobe unlocks (win or lose).
-      const banked = player.collectedBaubles.length;
-      if (banked > 0) cosmeticsStore.credit(banked);
-      lastBankedBaubles = banked;
+      lastBankedBaubles = bankRunBaubles();
       lastBankedTotal = cosmeticsStore.getBank();
       renderGameOverScreen();
       if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
@@ -303,14 +322,15 @@
       gameState = 'VICTORY';
       clearInputState();
       document.getElementById('pauseBtn').classList.add('hidden');
-      lastVictoryRecord = recordScore(currentScoreMode(), calculateRunScore().total);
+      const totalScore = calculateRunScore().total;
+      lastVictoryRecord = recordScore(currentScoreMode(), totalScore);
+      if (currentScoreMode() === 'daily') recordDailyBest(activeDailyDate, totalScore);
       recordCampaignLevelCleared(activeLevels.length);
       renderBestScores();
 
       // Bank this run's baubles toward cosmetic wardrobe unlocks. Finishing a
       // Helpless run doubles them; quitting, restarting or losing never does.
-      const banked = player.collectedBaubles.length * getFinishMultiplier();
-      if (banked > 0) cosmeticsStore.credit(banked);
+      const banked = bankRunBaubles(getFinishMultiplier());
 
       // Daily challenge: track completion locally and pay a modest one-a-day
       // jar bonus. Replays finish the same route again without the bonus, so
@@ -428,7 +448,8 @@
     }
 
     function drawStreetEventDelay() {
-      return EVENT_MIN_DELAY + streetEvents.rng() * EVENT_DELAY_SPREAD;
+      const roll = streetEvents.rng();
+      return hasEffect('frenzy') ? 15 + roll * 5 : EVENT_MIN_DELAY + roll * EVENT_DELAY_SPREAD;
     }
 
     function clearStreetEventEntities() {
@@ -475,6 +496,7 @@
 
     function pickStreetEventType() {
       const se = streetEvents;
+      if (hasEffect('reindeer')) return STREET_EVENTS.find(event => event.id === 'reindeer');
       let index = Math.floor(se.rng() * STREET_EVENTS.length) % STREET_EVENTS.length;
       // Avoid the same surprise twice in a row when there is a choice.
       if (STREET_EVENTS.length > 1 && STREET_EVENTS[index].id === se.lastEventId) {
@@ -621,16 +643,7 @@
           break;
         }
         case 'reindeer': {
-          const chargeDir = player.facing >= 0 ? -1 : 1;
-          se.reindeer = {
-            x: clampWorldX(pCenter - chargeDir * 660),
-            dir: chargeDir,
-            speed: 590 + random() * 90,
-            w: 78,
-            h: 52,
-            hitDone: false
-          };
-          sfx.sfxReindeerCharge();
+          releaseReindeer(pCenter);
           break;
         }
         case 'snowplough': {
@@ -676,7 +689,12 @@
             gb.landed = true;
             spawnParticles(gb.x, gb.y, 8, '#fde047', 120, false);
           }
-        } else if (rectsOverlap(player.x, player.y, player.w, player.h, gb.x - gb.r, gb.y - gb.r, gb.r * 2, gb.r * 2)) {
+          continue;
+        }
+        const pull = magnetPull(gb.x, gb.y, dt);
+        gb.x += pull.x;
+        gb.y += pull.y;
+        if (rectsOverlap(player.x, player.y, player.w, player.h, gb.x - gb.r, gb.y - gb.r, gb.r * 2, gb.r * 2)) {
           se.eventBaubles.splice(i, 1);
           player.bonusPoints += 300;
           sfx.sfxBauble();
@@ -727,7 +745,9 @@
       const groupX = se.carolers.reduce((sum, c) => sum + c.x, 0) / se.carolers.length + 18;
       const near = Math.abs(pCenter - groupX) < 215;
 
-      if (near && player.isResting && player.treeFullness < 100) {
+      // Carriers who never rest only have to stand still.
+      const listening = player.isResting || (hasEffect('norest') && player.vx === 0);
+      if (near && listening && player.treeFullness < 100) {
         se.carolHealAcc += restoreTree(8 * dt);
         se.carolTextTimer -= dt;
         if (se.carolTextTimer <= 0) {
@@ -855,6 +875,20 @@
       }
     }
 
+    // It charges from in front of the carriers, whichever way they face.
+    function releaseReindeer(pCenter) {
+      const chargeDir = player.facing >= 0 ? -1 : 1;
+      streetEvents.reindeer = {
+        x: clampWorldX(pCenter - chargeDir * 660),
+        dir: chargeDir,
+        speed: 590 + streetEvents.rand() * 90,
+        w: 78,
+        h: 52,
+        hitDone: false
+      };
+      sfx.sfxReindeerCharge();
+    }
+
     function updateReindeerEvent(dt, gy, pCenter) {
       const se = streetEvents;
       const r = se.reindeer;
@@ -876,7 +910,11 @@
         r.hitDone = true;
         applyTreeDamage(14, 'CHARGED BY REINDEER!', r.dir * 250);
       }
-      if (Math.abs(r.x - pCenter) > 950) se.reindeer = null;
+      if (Math.abs(r.x - pCenter) > 950) {
+        se.reindeer = null;
+        // The Reindeer stampede effect sends another as long as the event lasts.
+        if (hasEffect('reindeer') && se.activeTimer > 1) releaseReindeer(pCenter);
+      }
     }
 
     function updateSnowploughEvent(dt, gy, pCenter) {

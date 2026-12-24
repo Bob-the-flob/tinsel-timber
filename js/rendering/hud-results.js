@@ -67,8 +67,11 @@
         if (player.isResting) {
           c.fillStyle = '#38bdf8';
           c.fillText(tr('hud.rest', { time: player.restTimer.toFixed(1) }), restMidX, centerY + (isCompact ? 18 : 21));
+        } else if (runRestInterval() === Infinity) {
+          c.fillStyle = '#4ade80';
+          c.fillText(tr('hud.noRest'), restMidX, centerY + (isCompact ? 18 : 21));
         } else {
-          const leftSec = Math.max(0, REST_INTERVAL - player.workTimer);
+          const leftSec = Math.max(0, runRestInterval() - player.workTimer);
           c.fillStyle = leftSec <= 3.0 ? '#fde047' : '#e2e8f0';
           c.fillText(tr('hud.restIn', { time: leftSec.toFixed(1) }), restMidX, centerY + (isCompact ? 18 : 21));
         }
@@ -80,7 +83,7 @@
 
         const ratio = player.isResting
           ? (player.restTimer / REST_DURATION)
-          : (1 - player.workTimer / REST_INTERVAL);
+          : (1 - player.workTimer / runRestInterval());
         c.fillStyle = player.isResting ? '#38bdf8' : (ratio < 0.3 ? '#f59e0b' : '#4ade80');
         c.beginPath();
         c.roundRect(centerX + 10, centerY + (isCompact ? 25 : 29), Math.max(0, (centerW - 20) * ratio), 10, 5);
@@ -127,7 +130,13 @@
         c.fillText(levelLabel, viewWidth * 0.5, progY + 13.5);
       }
 
-      // Random street event banner: flashing warning countdown, then active timer
+      drawStreetEventBanner(c);
+    }
+
+    // Random street event banner: flashing warning countdown, then active timer
+    function drawStreetEventBanner(c) {
+      const isCompact = viewWidth < 660;
+      const pad = isCompact ? 10 : 14;
       if (streetEvents.phase !== 'idle') {
         const isWarning = streetEvents.phase === 'warning';
         const def = isWarning ? (streetEvents.warningDef && streetEvents.warningDef.def) : streetEvents.active;

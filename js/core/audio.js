@@ -393,8 +393,9 @@
     }
 
     // Every heal goes through here. Returns how much was actually restored.
-    function restoreTree(amount) {
-      if (isHelplessRun()) return 0;
+    // `evenAtMidnight` is for heals a custom challenge asked for.
+    function restoreTree(amount, evenAtMidnight = false) {
+      if (isHelplessRun() && !evenAtMidnight) return 0;
       const before = player.treeFullness;
       player.treeFullness = Math.min(100, before + amount);
       return player.treeFullness - before;

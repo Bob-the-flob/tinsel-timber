@@ -6,8 +6,8 @@
     //
     // They show in exactly one campaign run per device: the first one started since
     // this feature shipped, so existing players get them once too. Restarting that
-    // run counts as a new run. Seeded levels and the daily challenge never show
-    // hints and never use up the campaign's one-time showing.
+    // run counts as a new run. Seeded levels, the daily challenge and custom
+    // challenges never show hints and never use up the campaign's one-time showing.
     const TUTORIAL_STORAGE_KEY = 'ttTutorialV1';
     const TUTORIAL_LOOKAHEAD = 420;       // px before a pit or crossing: ~1.4s of walking
     const TUTORIAL_REST_LEAD = 3;         // seconds, in step with the countdown ticks
@@ -120,7 +120,7 @@
 
     // Called for every new run, whatever its mode, once the world is built.
     function startTutorialForRun() {
-      tutorial.active = runMode === 'campaign' && !hasSeenTutorial();
+      tutorial.active = runMode === 'campaign' && !activeCustom && !hasSeenTutorial();
       tutorial.finished = new Set();
       tutorial.shownFor = {};
       tutorial.currentId = '';

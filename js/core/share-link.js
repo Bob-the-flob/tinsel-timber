@@ -4,9 +4,10 @@
     //   ?campaign=1                 the five-level campaign
     //   ?seed=winter-route-42       a seeded level
     //   ?daily=2026-12-20           that UTC day's daily challenge
-    // plus the sharer's `difficulty` and `score`. Opening one shows a challenge
+    // plus the sharer's `difficulty` and `score`. `effects=dogs.wind` on a campaign
+    // or seeded link makes it a custom challenge (effects.js lists the ids). Opening one shows a challenge
     // screen whose Play button starts the run (browsers need a tap for sound).
-    const SHARE_LINK_PARAMS = ['campaign', 'seed', 'daily', 'difficulty', 'score'];
+    const SHARE_LINK_PARAMS = ['campaign', 'seed', 'daily', 'effects', 'difficulty', 'score'];
     const SHARE_SEED_MAX_LENGTH = 32; // same limit as the seed box
 
     let sharedRun = null;               // the run offered on the challenge screen
@@ -30,18 +31,30 @@
       return url;
     }
 
-    function buildRunShareUrl(score) {
+    // The link to a run described the way parseRunShareUrl() returns it.
+    function buildRunUrl({ mode, seed, effects, difficulty, score }) {
       try {
         const url = cleanGameUrl();
-        if (runMode !== 'seeded') url.searchParams.set('campaign', '1');
-        else if (activeDailyDate) url.searchParams.set('daily', activeDailyDate.split('/').reverse().join('-'));
-        else url.searchParams.set('seed', activeSeed);
-        url.searchParams.set('difficulty', currentDifficulty.name.toLowerCase());
-        url.searchParams.set('score', String(score));
+        if (mode === 'campaign') url.searchParams.set('campaign', '1');
+        else if (mode === 'daily') url.searchParams.set('daily', dailyIsoDate(seed));
+        else url.searchParams.set('seed', seed);
+        if (effects.length) url.searchParams.set('effects', effects.join('.'));
+        url.searchParams.set('difficulty', difficulty);
+        if (score) url.searchParams.set('score', String(score));
         return url.toString();
       } catch (error) {
         return window.location ? window.location.href : '';
       }
+    }
+
+    function buildRunShareUrl(score) {
+      return buildRunUrl({
+        mode: activeDailyDate ? 'daily' : runMode,
+        seed: activeSeed,
+        effects: activeCustom ? activeEffects : [], // a daily's effect comes with its date
+        difficulty: currentDifficulty.name.toLowerCase(),
+        score
+      });
     }
 
     // Links are untrusted input: anything malformed yields null (title screen).
@@ -52,7 +65,7 @@
       } catch (error) {
         return null;
       }
-      const run = { mode: '', seed: '', difficulty: '', score: 0 };
+      const run = { mode: '', seed: '', effects: [], difficulty: '', score: 0 };
       if (params.has('daily')) {
         run.mode = 'daily';
         run.seed = dailySeedFromIsoDate(params.get('daily'));
@@ -65,6 +78,10 @@
         return null;
       }
       if (run.mode !== 'campaign' && (!run.seed || run.seed.length > SHARE_SEED_MAX_LENGTH)) return null;
+      if (params.has('effects') && run.mode !== 'daily') {
+        run.effects = parseEffectList(params.get('effects'));
+        if (!run.effects) return null;
+      }
 
       const difficulty = params.get('difficulty') || '';
       if (gameLogic.getDifficulty(difficulty).name.toLowerCase() === difficulty) run.difficulty = difficulty;
@@ -83,18 +100,48 @@
       }
     }
 
-    // The one difficulty picker moves between the title and challenge screens.
+    // The one difficulty picker moves between the title screen and the challenge,
+    // calendar and custom challenge screens.
     function moveDifficultyPickerAfter(anchorId) {
       const anchor = document.getElementById(anchorId);
       if (typeof anchor.after === 'function') anchor.after(document.getElementById('difficultyPicker'));
     }
 
+    // The calendar and custom challenge screens take the title screen's place.
+    function showMenuScreen(overlayId, pickerAnchorId, titleId) {
+      sfx.unlock();
+      moveDifficultyPickerAfter(pickerAnchorId);
+      document.getElementById('startOverlay').classList.add('hidden');
+      document.getElementById(overlayId).classList.remove('hidden');
+      document.getElementById(titleId).focus();
+    }
+
+    // Back to the title screen; `openerId` is the button that led away from it.
+    function hideMenuScreen(overlayId, openerId) {
+      document.getElementById(overlayId).classList.add('hidden');
+      moveDifficultyPickerAfter('startSubtitle');
+      document.getElementById('startOverlay').classList.remove('hidden');
+      document.getElementById(openerId).focus();
+    }
+
+    // What the offered run changes. Midnight can cancel a daily's effect, so this is
+    // refreshed when the player picks another difficulty.
+    function renderSharedRunEffects() {
+      if (!sharedRun) return;
+      const { mode, seed, effects } = sharedRun;
+      if (mode === 'daily') renderEffectList('challengeEffects', [dailyEffectId(seed)].filter(Boolean), false);
+      else renderEffectList('challengeEffects', effects, true);
+    }
+
     function openSharedRun() {
       sharedRun = window.location ? parseRunShareUrl(window.location.href) : null;
       if (!sharedRun) return;
-      const { mode, seed, difficulty, score } = sharedRun;
+      const { mode, seed, effects, difficulty, score } = sharedRun;
+      const isCustom = effects.length > 0;
       const isPastDaily = mode === 'daily' && seed !== getDailyChallengeSeed();
-      const runKey = isPastDaily ? 'challenge.pastDaily' : `challenge.${mode}`;
+      const runKey = isPastDaily ? 'challenge.pastDaily'
+        : isCustom ? (mode === 'seeded' ? 'challenge.customSeeded' : 'challenge.customCampaign')
+          : `challenge.${mode}`;
       document.getElementById('challengeRun').textContent = tr(runKey, { seed });
 
       const scoreLine = document.getElementById('challengeScore');
@@ -102,12 +149,15 @@
       scoreLine.textContent = difficulty
         ? tr('challenge.scoreOn', { score: formatScore(score), difficulty: getDifficultyName(gameLogic.getDifficulty(difficulty)) })
         : tr('challenge.score', { score: formatScore(score) });
-      document.getElementById('challengePastHint').classList.toggle('hidden', !isPastDaily);
+      const hint = document.getElementById('challengeHint');
+      hint.classList.toggle('hidden', !isPastDaily && !isCustom);
+      hint.textContent = tr(isCustom ? 'custom.noRecords' : 'challenge.pastHint');
 
       const select = document.getElementById('difficultySelect');
       difficultyBeforeChallenge = select.value;
       if (difficulty) select.value = difficulty;
-      moveDifficultyPickerAfter('challengePastHint');
+      moveDifficultyPickerAfter('challengeHint');
+      renderSharedRunEffects();
       refreshDifficultyTheme();
       document.getElementById('startOverlay').classList.add('hidden');
       document.getElementById('challengeOverlay').classList.remove('hidden');
@@ -124,10 +174,9 @@
     // the page in the background comes back to the challenge.
     function playSharedRun() {
       if (!sharedRun) return;
-      const { mode, seed } = sharedRun;
+      const { mode, seed, effects } = sharedRun;
       closeSharedRun();
-      if (mode === 'campaign') startNewRun();
-      else startSeededRun(seed, mode === 'daily' ? { daily: true, past: seed !== getDailyChallengeSeed() } : undefined);
+      startRun({ mode: mode === 'campaign' ? 'campaign' : 'seeded', seed, daily: mode === 'daily', effects });
     }
 
     function declineSharedRun() {

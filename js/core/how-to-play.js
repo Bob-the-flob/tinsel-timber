@@ -10,8 +10,10 @@
       rest: {
         paint: c => drawPlayerAndTree(c, {
           ...player,
-          x: -player.w / 2,
-          y: -player.h,
+          w: PLAYER_WIDTH,
+          h: PLAYER_HEIGHT,
+          x: -PLAYER_WIDTH / 2,
+          y: -PLAYER_HEIGHT,
           facing: 1,
           onGround: true,
           isResting: true,

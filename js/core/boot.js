@@ -11,9 +11,10 @@
           name: getBiomeName(activeLevels[levelIndex])
         });
       document.getElementById('pauseSummary').textContent = tr('pause.summary', {
-        levelSummary,
+        levelSummary: activeCustom ? tr('pause.levelCustom', { level: levelSummary }) : levelSummary,
         difficulty: getDifficultyName(currentDifficulty)
       });
+      renderEffectList('pauseEffects', activeEffects, activeCustom);
       document.getElementById('pauseTree').textContent = `${player.treeFullness}%`;
       document.getElementById('pauseBaubles').textContent = `${player.collectedBaubles.length}/${baubles.length}`;
       document.getElementById('pauseTime').textContent = formatRunTime(player.elapsedTime);
@@ -62,7 +63,7 @@
     function askToLeaveRun(openerId, restart) {
       if (gameState !== 'PAUSED' && gameState !== 'LEVEL_COMPLETE') return;
       runExit = { restart, openerId };
-      const count = player.collectedBaubles.length;
+      const count = activeCustom ? 0 : player.collectedBaubles.length; // custom runs bank nothing
       const textKey = count === 0 ? 'runExit.textNone' : count === 1 ? 'runExit.textOne' : 'runExit.textMany';
       document.getElementById('runExitTitle').textContent = tr(restart ? 'runExit.restartTitle' : 'runExit.endTitle');
       document.getElementById('runExitText').textContent = tr(textKey, { count });
@@ -81,7 +82,7 @@
       if (!runExit) return;
       const { restart } = runExit;
       closeRunExitPrompt();
-      cosmeticsStore.credit(player.collectedBaubles.length);
+      bankRunBaubles();
       if (restart) restartCurrentRun();
       else returnToMainMenu();
     }
@@ -122,57 +123,65 @@
       clearInputState();
       currentDifficulty = gameLogic.getDifficulty(document.getElementById('difficultySelect').value);
       resetGame();
-      document.getElementById('startOverlay').classList.add('hidden');
-      document.getElementById('pauseOverlay').classList.add('hidden');
-      document.getElementById('levelCompleteOverlay').classList.add('hidden');
-      document.getElementById('gameOverOverlay').classList.add('hidden');
-      document.getElementById('victoryOverlay').classList.add('hidden');
+      for (const overlayId of ['startOverlay', 'pauseOverlay', 'levelCompleteOverlay', 'gameOverOverlay', 'victoryOverlay']) {
+        document.getElementById(overlayId).classList.add('hidden');
+      }
       document.getElementById('pauseBtn').classList.remove('hidden');
       gameState = 'PLAYING';
       refreshDifficultyTheme();
       startTutorialForRun();
+      startEffectNotice();
       canvas.focus();
     }
 
-    function startNewRun() {
-      runMode = 'campaign';
-      activeSeed = '';
-      activeDailyDate = '';
-      activeDailyPast = false;
-      activeLevels = LEVELS;
+    // Every run starts here. `effects` are the ones picked for a custom challenge;
+    // a daily challenge brings its own.
+    function startRun({ mode, seed = '', daily = false, effects = [] }) {
+      runMode = mode;
+      activeSeed = seed;
+      activeDailyDate = daily ? seed : '';
+      activeDailyPast = daily && seed !== getDailyChallengeSeed();
+      activeCustom = effects.length > 0;
+      activeEffects = daily ? [dailyEffectId(seed)].filter(Boolean) : effects;
+      activeLevels = mode === 'seeded' ? [createSeededLevel(seed, planRoute())] : buildCampaignLevels(planRoute());
       levelIndex = 0;
       launchConfiguredRun();
     }
 
-    function startSeededRun(seedValue, options) {
+    function startNewRun() {
+      startRun({ mode: 'campaign' });
+    }
+
+    function startSeededRun(seedValue) {
       const seedInput = document.getElementById('levelSeedInput');
       const requestedSeed = seedValue === undefined ? seedInput.value : seedValue;
-      activeSeed = String(requestedSeed).trim() || makeRandomLevelSeed();
-      seedInput.value = activeSeed;
-      runMode = 'seeded';
-      // Only the daily challenge marks the run with a date; every other
-      // seeded run (typed seed, random, or restart) clears it.
-      activeDailyDate = options && options.daily ? activeSeed : '';
-      activeDailyPast = Boolean(options && options.daily && options.past);
-      activeLevels = [createSeededLevel(activeSeed)];
-      levelIndex = 0;
-      launchConfiguredRun();
+      const seed = String(requestedSeed).trim() || makeRandomLevelSeed();
+      seedInput.value = seed;
+      startRun({ mode: 'seeded', seed });
     }
 
-    // The daily challenge is just a seeded run whose seed is today's UTC
-    // date, so the whole world shares the same route until 00:00 UTC.
+    // The daily challenge is a seeded run whose seed is today's UTC date, so the
+    // whole world shares the same route and effect until 00:00 UTC.
     function startDailyChallenge() {
-      startSeededRun(getDailyChallengeSeed(), { daily: true });
+      startRun({ mode: 'seeded', seed: getDailyChallengeSeed(), daily: true });
     }
 
     function restartCurrentRun() {
-      if (runMode === 'seeded') startSeededRun(activeSeed, activeDailyDate ? { daily: true, past: activeDailyPast } : undefined);
-      else startNewRun();
+      startRun({
+        mode: runMode,
+        seed: activeSeed,
+        daily: Boolean(activeDailyDate),
+        effects: activeCustom ? activeEffects : []
+      });
     }
 
     document.getElementById('difficultySelect').addEventListener('change', () => {
       sfx.unlock(); // picking a mode is a gesture, so its title theme can start at once
       refreshDifficultyTheme();
+      // Midnight cancels some daily effects, so every line about one follows the pick.
+      refreshDailyChallengeButton();
+      renderSharedRunEffects();
+      if (isCalendarOpen()) renderCalendarDay();
     });
     document.getElementById('startBtn').addEventListener('click', startNewRun);
     document.getElementById('dailyChallengeBtn').addEventListener('click', startDailyChallenge);

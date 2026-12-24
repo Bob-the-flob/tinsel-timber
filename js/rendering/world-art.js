@@ -3393,6 +3393,19 @@
      * Draws the Two Winter Carriers + Horizontal Christmas Tree + Collected Baubles
      */
     function drawPlayerAndTree(c, p) {
+      // A Giant tree is the usual drawing enlarged from the carriers' feet.
+      const scale = p.w / PLAYER_WIDTH;
+      if (scale !== 1) {
+        const cx = p.x + p.w * 0.5;
+        const feet = p.y + p.h;
+        c.save();
+        c.translate(cx, feet);
+        c.scale(scale, scale);
+        c.translate(-cx, -feet);
+        drawPlayerAndTree(c, { ...p, x: cx - PLAYER_WIDTH * 0.5, y: feet - PLAYER_HEIGHT, w: PLAYER_WIDTH, h: PLAYER_HEIGHT });
+        c.restore();
+        return;
+      }
       if (p.candyCaneFlickTimer > 0) {
         c.save();
         c.globalAlpha = Math.min(1, p.candyCaneFlickTimer / 0.1);
@@ -3566,7 +3579,7 @@
         c.font = '900 11px sans-serif';
         c.textAlign = 'center';
         c.fillText(tr('world.resting', { time: p.restTimer.toFixed(1) }), p.x + p.w * 0.5, p.y - 14);
-      } else if (REST_INTERVAL - p.workTimer <= 3.0) {
+      } else if (runRestInterval() - p.workTimer <= 3.0) {
         c.fillStyle = 'rgba(127, 29, 29, 0.9)';
         c.beginPath();
         c.roundRect(p.x + p.w * 0.5 - 50, p.y - 28, 100, 20, 8);
@@ -3574,7 +3587,7 @@
         c.fillStyle = '#fde047';
         c.font = '900 10.5px sans-serif';
         c.textAlign = 'center';
-        c.fillText(tr('world.restIn', { time: (REST_INTERVAL - p.workTimer).toFixed(1) }), p.x + p.w * 0.5, p.y - 14);
+        c.fillText(tr('world.restIn', { time: (runRestInterval() - p.workTimer).toFixed(1) }), p.x + p.w * 0.5, p.y - 14);
       }
     }
 
@@ -3644,8 +3657,10 @@
       }, getCompanionSkin().render);
       drawPlayerAndTree(c, {
         ...player,
-        x: w / 2 - player.w / 2,
-        y: groundY - player.h,
+        w: PLAYER_WIDTH,
+        h: PLAYER_HEIGHT,
+        x: w / 2 - PLAYER_WIDTH / 2,
+        y: groundY - PLAYER_HEIGHT,
         facing: 1,
         onGround: true,
         walkCycle: walkTime * 8,
