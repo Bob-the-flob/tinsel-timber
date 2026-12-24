@@ -99,7 +99,8 @@
     }
 
     function resetRestAnimations() {
-      const seedSource = runMode === 'seeded' && activeSeed
+      // Seeded and endless runs share their rest quirks with their seed.
+      const seedSource = (runMode === 'seeded' || isEndlessRun()) && activeSeed
         ? `rest:${activeSeed}`
         : `rest:run:${Math.floor(Math.random() * 0x100000000)}`;
       restAnim.rng = createSeededRandom(hashLevelSeed(seedSource));

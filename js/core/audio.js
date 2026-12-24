@@ -353,6 +353,10 @@
       absorbShield: charges => charges > 0
         ? { absorbed: true, remainingCharges: charges - 1 }
         : { absorbed: false, remainingCharges: 0 },
+      calculateEndlessScore: ({ collectedBaubleCount, bonusPoints = 0, comboPoints = 0 }) => {
+        const baublePoints = collectedBaubleCount * 150;
+        return { baublePoints, extraPoints: bonusPoints, comboPoints, total: baublePoints + bonusPoints + comboPoints };
+      },
       calculateScore: ({ treeFullness, collectedBaubleCount, totalBaubleCount, timeBonus, bonusPoints, comboPoints = 0, finishMultiplier = 1 }) => {
         const fullnessPoints = treeFullness * 20;
         const baublePoints = collectedBaubleCount * 150;
@@ -379,6 +383,11 @@
     if (typeof loadedGameLogic.registerBaubleCombo !== 'function' || typeof loadedGameLogic.absorbShield !== 'function') {
       // A cached older helper may not know about the newest pickups or score fields.
       gameLogic.calculateScore = fallbackGameLogic.calculateScore;
+    }
+    if (typeof loadedGameLogic.calculateEndlessScore !== 'function') {
+      // Nor about the endless mode's score (Object.assign would keep the
+      // fallback anyway, but say so explicitly for clarity).
+      gameLogic.calculateEndlessScore = fallbackGameLogic.calculateEndlessScore;
     }
     let currentDifficulty = gameLogic.getDifficulty('normal');
 

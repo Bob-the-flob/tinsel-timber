@@ -22,7 +22,8 @@
     const BEST_SCORE_KEYS = Object.freeze({
       campaign: 'ttBestCampaignV1',
       daily: 'ttBestDailyV1',
-      seeded: 'ttBestSeededV1'
+      seeded: 'ttBestSeededV1',
+      endless: 'ttBestEndlessV1'
     });
     // Earlier versions kept a single best for every mode. Which mode set it was not
     // recorded, so it carries over as the campaign best rather than being lost.
@@ -38,9 +39,10 @@
     if (!bestScores.campaign) bestScores.campaign = readSavedCount(LEGACY_BEST_SCORE_KEY);
 
     // Which best score the current run can set: none for a custom challenge, or for
-    // a daily challenge whose day is over.
+    // a daily challenge whose day is over. 1 last street has its own category.
     function currentScoreMode() {
       if (activeCustom || activeDailyPast) return '';
+      if (isEndlessRun()) return 'endless';
       if (runMode !== 'seeded') return 'campaign';
       return activeDailyDate ? 'daily' : 'seeded';
     }

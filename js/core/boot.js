@@ -5,11 +5,15 @@
         ? (activeDailyDate
           ? tr('pause.levelDaily', { date: activeDailyDate })
           : tr('pause.levelSeeded', { seed: activeSeed }))
-        : tr('pause.levelCampaign', {
-          current: levelIndex + 1,
-          total: activeLevels.length,
-          name: getBiomeName(activeLevels[levelIndex])
-        });
+        : isEndlessRun()
+          ? tr('pause.levelEndless', {
+            name: getBiomeName(biomeAt(player.x + player.w * 0.5))
+          })
+          : tr('pause.levelCampaign', {
+            current: levelIndex + 1,
+            total: activeLevels.length,
+            name: getBiomeName(activeLevels[levelIndex])
+          });
       document.getElementById('pauseSummary').textContent = tr('pause.summary', {
         levelSummary: activeCustom ? tr('pause.levelCustom', { level: levelSummary }) : levelSummary,
         difficulty: getDifficultyName(currentDifficulty)
@@ -68,6 +72,19 @@
       document.getElementById('runExitTitle').textContent = tr(restart ? 'runExit.restartTitle' : 'runExit.endTitle');
       document.getElementById('runExitText').textContent = tr(textKey, { count });
       document.getElementById('runExitConfirmBtn').textContent = tr(restart ? 'pause.restartBtn' : 'runExit.endBtn');
+      // Leaving is one of the two ways a 1 last street run ends, so say what
+      // the score in its own category will be.
+      const scoreNote = document.getElementById('runExitScoreNote');
+      if (scoreNote) {
+        if (isEndlessRun()) {
+          scoreNote.textContent = tr('runExit.endlessNote', {
+            score: formatScore(calculateEndlessRunScore().total)
+          });
+          scoreNote.classList.remove('hidden');
+        } else {
+          scoreNote.classList.add('hidden');
+        }
+      }
       document.getElementById('runExitOverlay').classList.remove('hidden');
       document.getElementById('runExitCancelBtn').focus();
     }
@@ -82,6 +99,8 @@
       if (!runExit) return;
       const { restart } = runExit;
       closeRunExitPrompt();
+      // Leaving is a valid end of a 1 last street run: the score counts.
+      if (isEndlessRun()) recordEndlessRunScore();
       bankRunBaubles();
       if (restart) restartCurrentRun();
       else returnToMainMenu();
@@ -143,7 +162,11 @@
       activeDailyPast = daily && seed !== getDailyChallengeSeed();
       activeCustom = effects.length > 0;
       activeEffects = daily ? [dailyEffectId(seed)].filter(Boolean) : effects;
-      activeLevels = mode === 'seeded' ? [createSeededLevel(seed, planRoute())] : buildCampaignLevels(planRoute());
+      activeLevels = mode === 'seeded'
+        ? [createSeededLevel(seed, planRoute())]
+        : mode === 'endless'
+          ? [createEndlessLevel(planRoute())]
+          : buildCampaignLevels(planRoute());
       levelIndex = 0;
       launchConfiguredRun();
     }
@@ -166,6 +189,13 @@
       startRun({ mode: 'seeded', seed: getDailyChallengeSeed(), daily: true });
     }
 
+    // 1 last street: one shuffled street that keeps growing until the tree is
+    // stripped. Every visit gets a fresh seed; a retry replays that seed, so
+    // the same street (and street events) come back for another attempt.
+    function startEndlessRun() {
+      startRun({ mode: 'endless', seed: makeRandomLevelSeed() });
+    }
+
     function restartCurrentRun() {
       startRun({
         mode: runMode,
@@ -185,6 +215,7 @@
     });
     document.getElementById('startBtn').addEventListener('click', startNewRun);
     document.getElementById('dailyChallengeBtn').addEventListener('click', startDailyChallenge);
+    document.getElementById('endlessBtn').addEventListener('click', startEndlessRun);
     document.getElementById('generateLevelBtn').addEventListener('click', () => startSeededRun());
     document.getElementById('levelSeedInput').addEventListener('keydown', event => {
       if (event.key === 'Enter') {

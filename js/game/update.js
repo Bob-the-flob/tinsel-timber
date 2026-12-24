@@ -758,14 +758,20 @@
         lastBiomeId = playerBiome.id;
       }
 
-      // -------------------------------------------------------------------------- 
-      // CAMERA FOLLOW & VICTORY CHECK
+      // --------------------------------------------------------------------------
+      // CAMERA FOLLOW, STREET GROWTH & VICTORY CHECK
       // --------------------------------------------------------------------------
       updateCompanion(dt);
       const targetCamX = Math.max(0, Math.min(worldWidth - viewWidth, player.x - viewWidth * 0.34));
       cameraX += (targetCamX - cameraX) * Math.min(1, 8 * dt);
 
-      if (gameLogic.canEndRun(gameState) && player.x + player.w >= activeLevels[levelIndex].endX) {
+      if (isEndlessRun()) {
+        // 1 last street: remember how far the run got, and grow the next
+        // stretch while the current end is still a couple of screens away,
+        // so the street never runs out mid-jump. It has no gate to finish.
+        if (player.x > endlessMaxX) endlessMaxX = player.x;
+        if (worldWidth - player.x < Math.max(1400, viewWidth)) extendEndlessWorld();
+      } else if (gameLogic.canEndRun(gameState) && player.x + player.w >= activeLevels[levelIndex].endX) {
         completeCurrentLevel();
       }
     }

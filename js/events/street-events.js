@@ -101,6 +101,8 @@
     let lastBankedTotal = 0;
     let lastVictoryRecord = false;
     let lastDailyBonus = 0;
+    // Whether the endless run's score set a new best, for the results card.
+    let lastEndlessRecord = false;
 
     // Every way a run can end puts its baubles in the wardrobe jar here. Custom
     // challenges never do. Returns how many went in.
@@ -138,6 +140,30 @@
       if (bankEl) {
         bankEl.textContent = bankSummaryText(lastBankedBaubles, lastBankedTotal);
       }
+      renderGameOverEndlessStats();
+    }
+
+    // 1 last street gets its own results card: how far the run got, how long
+    // it lasted, and the score that now counts in its own best-score list.
+    function renderGameOverEndlessStats() {
+      const box = document.getElementById('gameOverEndlessStats');
+      if (!box) return;
+      const endless = isEndlessRun();
+      box.classList.toggle('hidden', !endless);
+      const recordEl = document.getElementById('gameOverRecordNotice');
+      if (recordEl) recordEl.classList.toggle('hidden', !endless || !lastEndlessRecord);
+      if (!endless) return;
+      const score = calculateEndlessRunScore();
+      document.getElementById('gameOverDistanceVal').textContent = `${formatScore(endlessDistanceMetres())} m`;
+      document.getElementById('gameOverTimeVal').textContent = formatRunTime(player.elapsedTime);
+      document.getElementById('gameOverBaublesVal').textContent = String(player.collectedBaubles.length);
+      document.getElementById('gameOverScoreVal').textContent = formatScore(score.total);
+      const bestRow = document.getElementById('gameOverBestRow');
+      const hasBest = bestScores.endless > 0;
+      bestRow.style.display = hasBest ? 'flex' : 'none';
+      if (hasBest) {
+        document.getElementById('gameOverBestVal').textContent = formatScore(bestScores.endless);
+      }
     }
 
     // Only completed runs are scored, so the finish multiplier always applies here.
@@ -151,6 +177,27 @@
         comboPoints: player.baubleComboPoints,
         finishMultiplier: getFinishMultiplier()
       });
+    }
+
+    // 1 last street is scored the moment it ends — defeat or a quit from the
+    // pause screen — because it can never be won: no time bonus, no tree
+    // payout, no finish multiplier, just baubles, streaks and bonuses.
+    function calculateEndlessRunScore() {
+      return gameLogic.calculateEndlessScore({
+        collectedBaubleCount: player.collectedBaubles.length,
+        bonusPoints: player.bonusPoints,
+        comboPoints: player.baubleComboPoints
+      });
+    }
+
+    // Records the endless score in its own best-score category. Returns the
+    // score, or null when the current run is not a 1 last street run.
+    function recordEndlessRunScore() {
+      if (!isEndlessRun()) return null;
+      const score = calculateEndlessRunScore();
+      lastEndlessRecord = recordScore('endless', score.total);
+      renderBestScores();
+      return score;
     }
 
     function renderVictoryScreen() {
@@ -311,6 +358,9 @@
       // Bank this run's baubles toward cosmetic wardrobe unlocks (win or lose).
       lastBankedBaubles = bankRunBaubles();
       lastBankedTotal = cosmeticsStore.getBank();
+      // 1 last street is over the moment the tree is stripped: its score
+      // counts here, before the card is drawn.
+      if (isEndlessRun()) recordEndlessRunScore();
       renderGameOverScreen();
       if (typeof refreshWardrobeButton === 'function') refreshWardrobeButton();
       document.getElementById('gameOverOverlay').classList.remove('hidden');
@@ -476,9 +526,10 @@
 
     function initStreetEvents() {
       const se = streetEvents;
-      // Seeded runs replay the exact same event schedule; campaign runs roll a
-      // fresh internal seed so every playthrough feels different.
-      const seedSource = runMode === 'seeded' && activeSeed
+      // Seeded and endless runs replay the exact same event schedule (both
+      // carry a run seed); campaign runs roll a fresh internal seed so every
+      // playthrough feels different.
+      const seedSource = (runMode === 'seeded' || isEndlessRun()) && activeSeed
         ? `events:${activeSeed}`
         : `events:run:${Math.floor(Math.random() * 0x100000000)}`;
       se.rng = createSeededRandom(hashLevelSeed(seedSource));

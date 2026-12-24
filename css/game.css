@@ -927,6 +927,12 @@
       color: #082f49;
       font-weight: 900;
     }
+    .endless-btn {
+      background: linear-gradient(180deg, #c4b5fd, #7c3aed);
+      border: 1px solid rgba(233, 213, 255, 0.85);
+      color: #2e1065;
+      font-weight: 900;
+    }
     .daily-hint {
       margin: 10px auto 0;
       max-width: 620px;

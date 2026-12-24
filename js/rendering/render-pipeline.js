@@ -312,7 +312,8 @@
       }
 
       // 9. Cozy Destination House atop the final hill, glowing gates between levels
-      drawDestinationHouse(ctx, HOME_X, gy - HILL_TOP_OFFSET);
+      // (1 last street never arrives home, so it has neither)
+      if (!isEndlessRun()) drawDestinationHouse(ctx, HOME_X, gy - HILL_TOP_OFFSET);
       for (let i = 0; i < activeLevels.length - 1; i++) {
         const gateX = activeLevels[i].endX - player.w * 0.5;
         if (gateX < cameraX - 120 || gateX > cameraX + viewWidth + 120) continue;
